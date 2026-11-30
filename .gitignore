@@ -21,6 +21,9 @@
 /vendor
 /legacy_static
 /scratch
+/docs
+/tests
+/test
 Homestead.json
 Homestead.yaml
 Thumbs.db
