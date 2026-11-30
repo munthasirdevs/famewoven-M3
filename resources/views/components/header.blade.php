@@ -3,7 +3,7 @@
 
     <!-- Brand Logo -->
     <a href="{{ route('home') }}" class="flex items-center group focus:outline-none" aria-label="Famewoven Home">
-      <img src="{{ asset('css/namelogo.png') }}" width="195" height="28" alt="Famewoven — Creator Marketing Agency Logo" class="h-7 w-auto object-contain transition-transform duration-300 group-hover:scale-105">
+      <img src="{{ asset('images/namelogo.png') }}" width="195" height="28" alt="Famewoven — Creator Marketing Agency Logo" class="h-7 w-auto object-contain transition-transform duration-300 group-hover:scale-105">
     </a>
 
     <!-- Desktop Nav Items Track with Sliding Lime Dot -->

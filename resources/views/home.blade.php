@@ -16,11 +16,11 @@
         "logo": {
           "@type": "ImageObject",
           "@id": "{{ route('home') }}#logo",
-          "url": "{{ asset('css/namelogo.png') }}",
-          "contentUrl": "{{ asset('css/namelogo.png') }}",
+          "url": "{{ asset('images/namelogo.png') }}",
+          "contentUrl": "{{ asset('images/namelogo.png') }}",
           "caption": "Famewoven Logo"
         },
-        "image": "{{ asset('css/namelogo.png') }}",
+        "image": "{{ asset('images/namelogo.png') }}",
         "description": "Famewoven is an elite creator marketing infrastructure agency that weaves AI, SaaS, and tech brands into creator culture with verifiable balance-sheet proof.",
         "founder": {
           "@id": "{{ route('home') }}#person"
@@ -95,8 +95,8 @@
       <!-- Hero Visual Backdrop: Neon Lime Planetary Horizon -->
       <div class="absolute inset-0 pointer-events-none z-0 overflow-hidden">
         <picture>
-          <source srcset="{{ asset('css/Neon_Lime_Planetary_Horizon.webp') }}" type="image/webp">
-          <img id="hero-bg-img" src="{{ asset('css/Neon_Lime_Planetary_Horizon.png') }}" width="1672" height="941" alt="Famewoven neon lime planetary horizon hero visual" class="w-full h-full object-cover object-center select-none opacity-85" loading="eager" fetchpriority="high">
+          <source srcset="{{ asset('images/Neon_Lime_Planetary_Horizon.webp') }}" type="image/webp">
+          <img id="hero-bg-img" src="{{ asset('images/Neon_Lime_Planetary_Horizon.png') }}" width="1672" height="941" alt="Famewoven neon lime planetary horizon hero visual" class="w-full h-full object-cover object-center select-none opacity-85" loading="eager" fetchpriority="high">
         </picture>
         <!-- Top gradient to protect header/navbar contrast -->
         <div class="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-[#080A07] via-[#080A07]/70 to-transparent"></div>
@@ -221,7 +221,7 @@
           
           <!-- Native Video Element -->
           <video id="brand-showcase-video"
-            poster="{{ asset('css/Neon_Lime_Planetary_Horizon.png') }}"
+            poster="{{ asset('images/Neon_Lime_Planetary_Horizon.png') }}"
             class="w-full h-full object-cover rounded-xl sm:rounded-2xl transition-transform duration-700 group-hover:scale-[1.01]"
             playsinline
             webkit-playsinline

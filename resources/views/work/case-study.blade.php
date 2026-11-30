@@ -16,11 +16,11 @@
         "logo": {
           "@type": "ImageObject",
           "@id": "https://famewoven.com/#logo",
-          "url": "{{ asset('css/namelogo.png') }}",
-          "contentUrl": "{{ asset('css/namelogo.png') }}",
+          "url": "{{ asset('images/namelogo.png') }}",
+          "contentUrl": "{{ asset('images/namelogo.png') }}",
           "caption": "Famewoven Logo"
         },
-        "image": "{{ asset('css/namelogo.png') }}",
+        "image": "{{ asset('images/namelogo.png') }}",
         "description": "Famewoven is an elite creator marketing infrastructure agency that weaves AI, SaaS, and tech brands into creator culture with verifiable balance-sheet proof.",
         "founder": {
           "@id": "https://famewoven.com/#person"
@@ -96,7 +96,7 @@
         "datePublished": "2026-10-15T00:00:00+06:00",
         "dateModified": "2026-11-01T00:00:00+06:00",
         "mainEntityOfPage": "{{ route('work.case-study') }}",
-        "image": "{{ asset('css/namelogo.png') }}"
+        "image": "{{ asset('images/namelogo.png') }}"
       }
     ]
   }

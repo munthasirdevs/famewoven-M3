@@ -6,7 +6,7 @@
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <meta name="robots" content="noindex, nofollow">
   <title>@yield('title', 'Dashboard') — Famewoven Command Center</title>
-  <link rel="icon" type="image/png" href="{{ asset('css/iconnn.png') }}">
+  <link rel="icon" type="image/png" href="{{ asset('images/icon.png') }}">
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -52,7 +52,7 @@
       <!-- Brand Logo & Badge -->
       <div class="p-6 border-b border-white/[0.08] flex items-center justify-between">
         <a href="{{ route('admin.dashboard') }}" class="flex items-center gap-2 group">
-          <img src="{{ asset('css/namelogo.png') }}" width="167" height="24" alt="Famewoven — Creator Marketing Agency Logo" class="h-6 w-auto object-contain">
+          <img src="{{ asset('images/namelogo.png') }}" width="167" height="24" alt="Famewoven — Creator Marketing Agency Logo" class="h-6 w-auto object-contain">
         </a>
         <div class="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#D4F54F]/10 border border-[#D4F54F]/30 text-[#D4F54F] text-[10px] font-mono uppercase font-bold tracking-wider">
           <span class="w-1.5 h-1.5 rounded-full bg-[#D4F54F] animate-pulse"></span>

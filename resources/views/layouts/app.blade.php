@@ -8,7 +8,9 @@
   <meta name="description" content="@yield('description', 'Famewoven weaves brands into creator culture, and tracks every dollar of it. Creator marketing, influencer campaigns, UGC production, and paid amplification for high-growth AI and tech companies.')">
   <link rel="canonical" href="@yield('canonical', url()->current())">
   <meta name="robots" content="@yield('robots', 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1')">
-  <link rel="icon" type="image/png" href="{{ asset('css/iconnn.png') }}">
+  <link rel="icon" type="image/png" href="{{ asset('images/icon.png') }}">
+  <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
+  <link rel="apple-touch-icon" href="{{ asset('images/icon.png') }}">
   @if(config('services.google.site_verification', env('GOOGLE_SITE_VERIFICATION')))
   <meta name="google-site-verification" content="{{ config('services.google.site_verification', env('GOOGLE_SITE_VERIFICATION')) }}">
   @endif
@@ -20,7 +22,7 @@
   <meta property="og:title" content="{!! $__env->hasSection('og_title') ? $__env->yieldContent('og_title') : $__env->yieldContent('title', 'Famewoven — Where Influence Is Woven | Creator Marketing Agency') !!}">
   <meta property="og:description" content="{!! $__env->hasSection('og_description') ? $__env->yieldContent('og_description') : $__env->yieldContent('description', 'Famewoven weaves brands into creator culture, and tracks every dollar of it. Creator marketing, influencer campaigns, UGC production, and paid amplification for high-growth AI and tech companies.') !!}">
   <meta property="og:url" content="@yield('canonical', url()->current())">
-  <meta property="og:image" content="@yield('og_image', asset('css/namelogo.png'))">
+  <meta property="og:image" content="@yield('og_image', asset('images/namelogo.png'))">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Famewoven — Where Influence Is Woven">
@@ -31,7 +33,7 @@
   <meta name="twitter:creator" content="@Famewoven">
   <meta name="twitter:title" content="{!! $__env->hasSection('og_title') ? $__env->yieldContent('og_title') : $__env->yieldContent('title', 'Famewoven — Where Influence Is Woven | Creator Marketing Agency') !!}">
   <meta name="twitter:description" content="{!! $__env->hasSection('og_description') ? $__env->yieldContent('og_description') : $__env->yieldContent('description', 'Famewoven weaves brands into creator culture, and tracks every dollar of it.') !!}">
-  <meta name="twitter:image" content="@yield('og_image', asset('css/namelogo.png'))">
+  <meta name="twitter:image" content="@yield('og_image', asset('images/namelogo.png'))">
 
   @yield('schema')
 
