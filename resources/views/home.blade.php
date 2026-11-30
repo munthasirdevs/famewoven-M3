@@ -116,11 +116,11 @@
 
         <!-- Split-Flap Airport Roller Board (Section 10.1) -->
         <div id="hero-audience-line"
-          class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-lg sm:text-2xl font-mono text-[#F2F5EC] my-4 text-center"
+          class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 text-base sm:text-xl md:text-2xl font-mono text-[#F2F5EC] my-4 text-center"
           aria-live="polite">
           <span class="text-[#9AA391]">Built for</span>
-          <div id="flap-container" class="inline-flex items-center min-h-[2.25rem]" aria-label="Built for AI Tools">
-            <span id="flap-board" class="flap-board min-h-[2.25rem]">AI Tools</span>
+          <div id="flap-container" class="inline-flex items-center min-h-[2.5rem]" aria-label="Built for AI Tools">
+            <span id="flap-board" class="flap-board min-h-[2.5rem]"><span class="flap-cell"><span class="flap-strip"><i>A</i></span></span><span class="flap-cell"><span class="flap-strip"><i>I</i></span></span><span class="flap-cell flap-space">&nbsp;</span><span class="flap-cell"><span class="flap-strip"><i>T</i></span></span><span class="flap-cell"><span class="flap-strip"><i>O</i></span></span><span class="flap-cell"><span class="flap-strip"><i>O</i></span></span><span class="flap-cell"><span class="flap-strip"><i>L</i></span></span><span class="flap-cell"><span class="flap-strip"><i>S</i></span></span></span>
           </div>
         </div>
 

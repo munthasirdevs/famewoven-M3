@@ -44,10 +44,18 @@ window.playLoader = function (done) {
   const barWrap = document.getElementById('loader-bar-wrap');
   const limeLetters = document.querySelectorAll('.loader-lime');
 
-  const tl = gsap.timeline({
-    onComplete: function () {
+  let doneFired = false;
+  function triggerDone() {
+    if (!doneFired) {
+      doneFired = true;
       sessionStorage.setItem('fw_seen', '1');
       if (typeof done === 'function') done();
+    }
+  }
+
+  const tl = gsap.timeline({
+    onComplete: function () {
+      triggerDone();
     }
   });
 
@@ -72,7 +80,7 @@ window.playLoader = function (done) {
     // Progress bar fills across smoothly
     .to(bar, {
       scaleX: 1,
-      duration: 1.1,
+      duration: 1.0,
       ease: 'power2.inOut'
     }, '-=0.55')
     // Subtle lime accent glow breath across "woven"
@@ -87,13 +95,17 @@ window.playLoader = function (done) {
     .to([word, barWrap], {
       y: -18,
       opacity: 0,
-      duration: 0.4,
+      duration: 0.35,
       ease: 'power2.in'
-    }, '+=0.15')
-    // Curtain lifts
+    }, '+=0.1')
+    // Start hero entrance right as curtain begins lifting
+    .add(function () {
+      triggerDone();
+    })
+    // Curtain lifts smoothly
     .to(loader, {
       yPercent: -100,
-      duration: 0.8,
+      duration: 0.75,
       ease: 'expo.inOut'
     })
     .set(loader, {
