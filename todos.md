@@ -14,7 +14,7 @@
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  22   |   0    |  100.0%  |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  13   |   5    |  72.2%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   3   |   14    |  17.6%   |
-| [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   10  |   9     |  52.6%   |
+| [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   12  |   7     |  63.2%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   6   |   11    |  35.3%   |
 | [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |   0   |   20    |   0.0%   |
 | [Feature 7: Sheets](#feature-7-sheets)                                            |   20    |   0   |   20    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **55** | **256** | **17.7%** |
+| **TOTAL PLATFORM**                                                                | **311** | **57** | **254** | **18.3%** |
 
 ---
 
@@ -299,7 +299,7 @@ _Progress: 3 / 17 completed_
 
 ## Feature 4: Enterprise Task Management
 
-_Progress: 10 / 19 completed_
+_Progress: 12 / 19 completed_
 
 ### Build Tasks
 
@@ -331,7 +331,9 @@ _Progress: 10 / 19 completed_
 
   **Verified.** Staff comments default to internal. Staff can mention only active colleagues who already have task access. Administrators can share a curated task title and summary with a specific client, and each client conversation belongs to that grant. Revocation removes access immediately. A new grant begins a new conversation. Work attachments are disabled. The focused suite passed 26 tests with 981 assertions. Isolated Chromium verified keyboard sharing, internal and client replies, revocation, and reflow at 320 CSS pixels with 200% text.
 
-- [ ] **`4.08`** Record an activity history for assignment, dates, status, dependency, visibility, and attachment changes. Each entry identifies the actor, action, time, and relevant old and new value. Ordinary users cannot rewrite history. This operational history complements the separate security audit trail. _(Spec L653)_
+- [x] **`4.08`** Record an activity history for assignment, dates, status, dependency, visibility, and attachment changes. Each entry identifies the actor, action, time, and relevant old and new value. Ordinary users cannot rewrite history. This operational history complements the separate security audit trail. _(Spec L653)_
+
+  **Verified.** The task detail displays append-only status, assignment, schedule, dependency, and client-sharing changes with the actor, UTC time, and before and after values. Viewers receive restricted references as neutral labels. The history tests passed 132 assertions, including former actors, independent pagination, and client and prerequisite boundaries. Isolated Chromium verified keyboard pagination and reflow at 320 CSS pixels with 200% text.
 
 - [ ] **`4.09` Implement presence as an approximate availability indicator.** Suggested defaults are a connection check every 30 seconds, Active recently after interaction within two minutes, Away after inactivity, and Offline after missed checks for two minutes. Show Unknown after service failure. These configurable defaults are not evidence of productivity or hours worked. _(Spec L656)_
 
@@ -340,6 +342,8 @@ _Progress: 10 / 19 completed_
 - [ ] **`4.11` Add workload and progress summaries with defined denominators.** Count active required deliverables consistently, exclude cancelled work, and disclose whether estimates or task counts determine progress. Display overdue and blocked work separately from completion percentage. _(Spec L664)_
 
 - [ ] **`4.12` Handle editing conflicts and deletion safely.** If another person changes a task while a user edits it, compare versions and explain the conflict before overwriting the newer value. Archive completed projects. Restore accidentally archived items through an authorized action; enforce the retention policy for permanent deletion. _(Spec L667)_
+
+  **Progress.** Managers can edit task dates. A stale submission preserves the saved version and shows the current and proposed dates for explicit review. A successful edit records only changed fields with their previous and new values. Project archiving, restoration, and approved permanent deletion remain open.
 
 - [ ] **`4.13`** Add recurring tasks only with clear recurrence rules, timezone, next occurrence, and a stable occurrence identity. A repeated background attempt must not create duplicate tasks. A paused project must not keep assigning new work silently. _(Spec L671)_
 
@@ -357,7 +361,9 @@ _Progress: 10 / 19 completed_
 
   **Verified.** Four client discussion tests passed with 192 assertions. The client saw their shared task and conversation. The internal comment, private project data, and a task shared with a different client in another project stayed unavailable. Work attachments are disabled and the attempted attachment address returned 404.
 
-- [ ] Simulate two people editing the same due date and confirm that the later save cannot silently erase an intervening change. _(Spec L680)_
+- [x] Simulate two people editing the same due date and confirm that the later save cannot silently erase an intervening change. _(Spec L680)_
+
+  **Verified.** Two schedule tests passed 92 assertions. Separate authenticated editors opened the same task revision. The second submission received a conflict and preserved the first save. The editor then reviewed both versions and explicitly submitted against the latest revision. Isolated Chromium verified the same native form at 320 CSS pixels with 200% text.
 
 - [ ] Lose the presence connection and verify that the interface moves to Unknown or Offline without marking tasks late or staff absent. _(Spec L682)_
 

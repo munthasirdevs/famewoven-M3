@@ -9,6 +9,9 @@
   <div class="work-page" data-work-task data-work-task-revision="{{ $task->revision }}" data-portal-session-private>
     <div class="work-actions">
       <a class="work-link" href="{{ route('admin.work.projects.show', ['project' => $project->id]) }}">Back to project</a>
+      @if ($canEditSchedule)
+        <a class="workspace-action" href="{{ route('admin.work.tasks.schedule.edit', ['task' => $task->id]) }}" data-work-schedule-edit>Edit schedule</a>
+      @endif
     </div>
     @if (session()->has('workStatus'))
       <p class="workspace-panel" role="status" data-work-feedback>{{ session('workStatus') }}</p>
@@ -102,5 +105,6 @@
       @include('admin.work.tasks.shares')
     @endif
     @include('admin.work.tasks.history')
+    @include('admin.work.tasks.activity')
   </div>
 @endsection

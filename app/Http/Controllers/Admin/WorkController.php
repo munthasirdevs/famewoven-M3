@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\PortalSession;
+use App\Support\WorkTaskActivity;
 use App\Support\WorkTaskDependencies;
 use App\Support\WorkTaskDiscussion;
 use App\Support\WorkTaskFilters;
@@ -231,6 +232,99 @@ class WorkController extends Controller
             return redirect()->to($returnUrl, 303, self::HEADERS)
                 ->with('workStatus', $changed ? 'Assignment updated.' : 'Assignment is unchanged.');
         });
+    }
+
+    public function editSchedule(Request $request, string $task): Response
+    {
+        return $this->inAdmin($request, function (User $actor, string $role, int $workspace) use ($task): Response {
+            $record = $this->requiredRow($this->tasks($actor, $role, $workspace)->where('work_tasks.id', strtolower($task)));
+            $this->project($actor, $role, $workspace, $record->project_id, managed: true);
+            $this->assertScheduleEditable($record);
+
+            return $this->view('tasks.schedule', ['task' => $record, 'schedule' => $this->scheduleSnapshot($record), 'proposed' => null]);
+        });
+    }
+
+    public function updateSchedule(Request $request, string $task): Response
+    {
+        return $this->inAdmin($request, function (User $actor, string $role, int $workspace) use ($request, $task): Response {
+            $task = strtolower($task);
+            $returnUrl = route('admin.work.tasks.schedule.edit', ['task' => $task]);
+            $input = $this->body($request);
+            $result = $this->write($actor, function (User $current, string $currentRole) use ($workspace, $task, $input, $returnUrl): array|bool {
+                [$record] = $this->lockTask($current, $currentRole, $workspace, $task, managed: true);
+                $this->assertScheduleEditable($record);
+                $data = $this->validateInput($input, ['revision' => ['required', 'integer', 'min:1', 'max:4294967295']] + $this->scheduleRules($input), $returnUrl);
+                $proposed = $this->scheduleValues($data);
+                $schedule = $this->scheduleSnapshot($record);
+                $revision = (int) $data['revision'];
+                if ((int) $record->revision !== $revision) {
+                    return ['task' => $record, 'schedule' => $schedule, 'proposed' => $proposed];
+                }
+
+                $changes = [];
+                foreach ($proposed as $field => $value) {
+                    if ($schedule[$field] !== $value) {
+                        $changes[$field] = ['old' => $schedule[$field], 'new' => $value];
+                    }
+                }
+                if ($changes === []) {
+                    return false;
+                }
+
+                $this->assertCurrentRevision($revision < 4294967295);
+                $at = Date::now('UTC')->toDateTimeString();
+                $saved = DB::table('work_tasks')->where('id', $record->id)->where('revision', $revision)
+                    ->update($proposed + ['revision' => $revision + 1, 'updated_at' => $at]);
+                $this->assertCurrentRevision($saved === 1);
+                DB::table('work_task_activity')->insert([
+                    'task_id' => $record->id, 'actor_user_id' => $current->getKey(), 'revision' => $revision + 1,
+                    'action' => 'schedule_changed', 'changes' => json_encode($changes, JSON_THROW_ON_ERROR), 'created_at' => $at,
+                ]);
+
+                return true;
+            }, workspace: $workspace);
+
+            if (is_array($result)) {
+                return $request->expectsJson() ? response()->json([
+                    'message' => 'Task dates changed while you were editing. Compare the current and proposed dates before saving again.',
+                    'current_revision' => (int) $result['task']->revision,
+                    'current' => $result['schedule'], 'proposed' => $result['proposed'],
+                ], 409, self::HEADERS) : $this->view('tasks.schedule', $result, 409);
+            }
+
+            return redirect()->route('admin.work.tasks.show', ['task' => $task], 303)->withHeaders(self::HEADERS)
+                ->with('workStatus', $result ? 'Task dates updated.' : 'Task dates are unchanged.');
+        });
+    }
+
+    private function assertScheduleEditable(stdClass $task): void
+    {
+        abort_unless(isset(WorkTaskWorkflow::ACTIVE_STATES[$task->status]), 409, 'Reopen this task before changing its dates.', self::HEADERS);
+    }
+
+    private function scheduleSnapshot(stdClass $task): array
+    {
+        return [
+            'start_date' => $task->start_date,
+            'deadline_kind' => $task->deadline_kind,
+            'due_on' => $task->due_on,
+            'due_at' => $task->due_at,
+            'due_timezone' => $task->due_timezone,
+        ];
+    }
+
+    private function scheduleValues(array $data): array
+    {
+        $kind = $data['deadline_kind'];
+
+        return [
+            'start_date' => $data['start_date'] ?? null,
+            'deadline_kind' => $kind,
+            'due_on' => $kind === 'date' ? $data['due_date'] : null,
+            'due_at' => $kind === 'time' ? $data['due_date'].' '.$data['due_time'].':00' : null,
+            'due_timezone' => $kind === 'time' ? 'UTC' : null,
+        ];
     }
 
     public function storeComment(Request $request, string $task): Response
@@ -619,8 +713,6 @@ class WorkController extends Controller
         if ($reviewer !== null && $reviewer !== $assignee) {
             $this->assertActiveStaff($workspace, $reviewer, 'reviewer_id', $returnUrl);
         }
-        $kind = $data['deadline_kind'];
-
         $id = $this->insert('work_tasks', $identity + [
             'title' => $data['title'],
             'description' => $data['description'] ?? null,
@@ -629,13 +721,8 @@ class WorkController extends Controller
             'reviewer_user_id' => $reviewer,
             'status' => $data['status'],
             'priority' => $data['priority'] ?? 'normal',
-            'start_date' => $data['start_date'] ?? null,
-            'deadline_kind' => $kind,
-            'due_on' => $kind === 'date' ? $data['due_date'] : null,
-            'due_at' => $kind === 'time' ? $data['due_date'].' '.$data['due_time'].':00' : null,
-            'due_timezone' => $kind === 'time' ? 'UTC' : null,
             'request_hash' => $hash,
-        ]);
+        ] + $this->scheduleValues($data));
         if ($parent !== null) {
             DB::table('work_task_subtasks')->insert(['parent_task_id' => $parent->id, 'child_task_id' => $id, 'is_required' => $required]);
         }
@@ -736,7 +823,9 @@ class WorkController extends Controller
                 'priorities' => WorkTaskFilters::PRIORITIES,
                 'blockers' => isset($item->available_actions['block']) ? $staffChoices : [],
                 'transitions' => $this->taskTransitions($item->id, $workspace),
+                'activities' => $this->taskActivities($actor, $role, $workspace, $item->id),
                 'canManageAssignment' => $canManageAssignment,
+                'canEditSchedule' => $editable && $manager,
                 'assignmentChoices' => $staffChoices,
                 'canCreateSubtask' => $editable && $manager,
                 'canEditChecklist' => $editable && $this->managesChecklist($actor, $role, $record, $item),
@@ -864,6 +953,28 @@ class WorkController extends Controller
                 'transitions.revision', 'transitions.actor_user_id', 'transitions.action', 'transitions.old_status',
                 'transitions.new_status', 'transitions.reason', 'transitions.created_at', 'actors.name as actor_name',
             ], 'history_page');
+    }
+
+    private function taskActivities(User $actor, string $role, int $workspace, string $task): LengthAwarePaginator
+    {
+        $activities = WorkTaskActivity::page($task);
+        if ($activities->isEmpty()) {
+            return $activities;
+        }
+
+        $staffIds = array_unique([...$activities->pluck('actor_user_id')->all(), ...WorkTaskActivity::referenceIds($activities, 'assignee_user_id')]);
+        $staff = $this->activeMembers($workspace, array_keys(User::roles()))->whereIn('users.id', $staffIds)->pluck('users.name', 'users.id')->all();
+        $prerequisiteIds = WorkTaskActivity::referenceIds($activities, 'prerequisite_id');
+        $prerequisites = $prerequisiteIds !== [] ? $this->tasks($actor, $role, $workspace)->whereIn('work_tasks.id', $prerequisiteIds)
+            ->select(['work_tasks.id', 'work_tasks.title'])->pluck('work_tasks.title', 'work_tasks.id')->all() : [];
+        $clients = [];
+        if ($this->administrator($role)) {
+            $clientIds = WorkTaskActivity::referenceIds($activities, 'client_user_id');
+            $clients = $clientIds === [] ? [] : $this->activeMembers($workspace, Portal::Client->roles())
+                ->whereIn('users.id', $clientIds)->pluck('users.name', 'users.id')->all();
+        }
+
+        return $activities->through(fn (stdClass $event): stdClass => WorkTaskActivity::present($event, $staff, $prerequisites, $clients));
     }
 
     private function filterChoices(User $actor, string $role, int $workspace): array
@@ -1099,6 +1210,12 @@ class WorkController extends Controller
             'priority' => ['nullable', 'string', Rule::in(array_keys(WorkTaskFilters::PRIORITIES))],
             'assignee_id' => ['nullable', 'integer', 'min:1'],
             'reviewer_id' => ['nullable', 'integer', 'min:1'],
+        ] + $this->scheduleRules($input);
+    }
+
+    private function scheduleRules(array $input): array
+    {
+        return [
             'start_date' => ['nullable', 'string', 'date_format:Y-m-d'],
             'deadline_kind' => ['required', 'string', Rule::in(['none', 'date', 'time'])],
             'due_date' => [Rule::excludeIf(! in_array($input['deadline_kind'] ?? null, ['date', 'time'], true)), 'required', 'string', 'date_format:Y-m-d'],
