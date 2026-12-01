@@ -48,6 +48,8 @@
 .about-team__initials { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border: 1px solid #D4F54F; color: #D4F54F; font: 700 .8rem 'JetBrains Mono', monospace; }
 .about-team__list h3 { margin: 0 0 .25rem; color: #F2F5EC; font: 700 1.3rem 'Space Grotesk', sans-serif; letter-spacing: -.035em; }
 .about-team__list p { margin: 0; color: #B5BEAA; font: 400 .92rem/1.6 Georgia, serif; }
+.about-team__link { display: inline-flex; align-items: center; gap: .35rem; margin-top: .55rem; padding-bottom: .15rem; border-bottom: 1px solid rgba(212,245,79,.4); color: #D4F54F; font: 600 .66rem/1.3 'JetBrains Mono', monospace; letter-spacing: .06em; text-decoration: none; text-transform: uppercase; transition: color .2s ease, border-color .2s ease; }
+.about-team__link:hover { color: #F0FFB0; border-color: #D4F54F; }
 .about-page :is(a, button):focus-visible { outline: 2px solid #D4F54F; outline-offset: 4px; }
 
 @media (max-width: 900px) {

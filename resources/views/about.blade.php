@@ -23,7 +23,7 @@
         "image": "{{ asset('images/namelogo.png') }}",
         "description": "Famewoven helps AI, SaaS, and technology brands build measurable creator marketing campaigns through strategy, creator selection, content, and performance reporting.",
         "founder": {
-          "@id": "https://famewoven.com/#person"
+          "@id": "https://famewoven.com/#founder"
         },
         "address": {
           "@type": "PostalAddress",
@@ -33,6 +33,19 @@
         "sameAs": [
           "https://x.com/famewoven",
           "https://www.linkedin.com/company/famewoven"
+        ]
+      },
+      {
+        "@type": "Person",
+        "@id": "https://famewoven.com/#founder",
+        "name": "Zayven Knox",
+        "jobTitle": "Founder",
+        "worksFor": {
+          "@id": "https://famewoven.com/#organization"
+        },
+        "url": "https://x.com/ZayvenKnox",
+        "sameAs": [
+          "https://x.com/ZayvenKnox"
         ]
       },
       {
@@ -47,15 +60,15 @@
           "Md Muntasir",
           "Montasir"
         ],
-        "jobTitle": "Managing Partner & Systems Architect",
+        "jobTitle": "CTO",
         "worksFor": {
           "@id": "https://famewoven.com/#organization"
         },
         "url": "{{ route('about') }}",
-        "disambiguatingDescription": "Founder and Systems Architect of Famewoven, leading creator distribution strategy, campaign systems, and attribution for technology brands.",
+        "disambiguatingDescription": "Chief Technology Officer of Famewoven, leading creator distribution architecture, campaign systems, and attribution engineering.",
         "sameAs": [
           "{{ route('about') }}",
-          "https://github.com/munthasir"
+          "https://github.com/munthasirdevs"
         ]
       },
       {
@@ -186,19 +199,40 @@
     </div>
     <div class="about-team__list">
       <article>
-        <span class="about-team__initials" aria-hidden="true">MR</span>
-        <div><h3>Munthasir Rahman</h3><p>Managing Partner &amp; Systems Architect</p></div>
-        <p>Munthasir founded Famewoven and leads its creator distribution strategy, campaign systems, and attribution architecture for growing technology brands.</p>
-      </article>
-      <article>
-        <span class="about-team__initials" aria-hidden="true">NK</span>
-        <div><h3>Nabila Khan</h3><p>Head of Creator Talent &amp; Quality Assurance</p></div>
-        <p>Nabila leads creator sourcing, audience vetting, brand-safety reviews, and contract execution across a curated network of more than 500 verified creators on X.</p>
-      </article>
-      <article>
         <span class="about-team__initials" aria-hidden="true">ZK</span>
-        <div><h3>Zain Karim</h3><p>Performance Media &amp; Growth</p></div>
-        <p>Zain oversees creator content usage rights, paid amplification, conversion tracking, and multi-touch attribution to help teams understand campaign performance.</p>
+        <div>
+          <h3>Zayven Knox</h3>
+          <p>Founder</p>
+          <a class="about-team__link" href="https://x.com/ZayvenKnox" target="_blank" rel="noopener noreferrer">X / @ZayvenKnox <span aria-hidden="true">↗</span></a>
+        </div>
+        <p>Founder of Famewoven, shaping the agency's creator growth thesis, partner relationships, and strategic direction across AI, SaaS, and technology brands.</p>
+      </article>
+      <article>
+        <span class="about-team__initials" aria-hidden="true">CR</span>
+        <div>
+          <h3>Cyrus Rex</h3>
+          <p>Creative Director</p>
+          <a class="about-team__link" href="https://www.instagram.com/soulofcyrus/" target="_blank" rel="noopener noreferrer">Instagram / @soulofcyrus <span aria-hidden="true">↗</span></a>
+        </div>
+        <p>Creative Director leading campaign storytelling, visual craft, and creator-native creative direction so every brand narrative feels authentic to the feed.</p>
+      </article>
+      <article>
+        <span class="about-team__initials" aria-hidden="true">MR</span>
+        <div>
+          <h3>Munthasir Rahman</h3>
+          <p>CTO</p>
+          <a class="about-team__link" href="https://github.com/munthasirdevs" target="_blank" rel="noopener noreferrer">GitHub / @munthasirdevs <span aria-hidden="true">↗</span></a>
+        </div>
+        <p>Chief Technology Officer architecting Famewoven's internal operations platform, creator intelligence tooling, and multi-touch campaign attribution systems.</p>
+      </article>
+      <article>
+        <span class="about-team__initials" aria-hidden="true">IM</span>
+        <div>
+          <h3>Irfan S. Mahi</h3>
+          <p>COO</p>
+          <a class="about-team__link" href="https://www.facebook.com/irfansadiqmahi7" target="_blank" rel="noopener noreferrer">Facebook / @irfansadiqmahi7 <span aria-hidden="true">↗</span></a>
+        </div>
+        <p>Chief Operating Officer overseeing campaign delivery, creator coordination, quality assurance, and client execution from brief to final reporting.</p>
       </article>
     </div>
   </section>
