@@ -187,6 +187,36 @@ class RequestForgeryTest extends TestCase
             ->assertOk()->assertCookie(AnalyticsConsent::COOKIE_NAME);
     }
 
+    public function test_local_environment_accepts_loopback_origin_aliases_while_rejecting_foreign_origins(): void
+    {
+        $client = User::factory()->create(['role' => 'client', 'status' => 'active']);
+        $previousEnv = $this->app['env'];
+        $this->app['env'] = 'local';
+
+        try {
+            config(['app.url' => 'http://localhost:8000', 'app.trusted_origins' => []]);
+            $this->get('http://127.0.0.1:8000/client/login')->assertOk();
+            $this->withCookie(config('session.cookie'), session()->getId());
+            $token = session()->token();
+
+            $this->post('http://127.0.0.1:8000/client/login', [
+                'email' => $client->email,
+                'password' => 'password',
+                '_token' => $token,
+            ], [
+                'Origin' => 'http://127.0.0.1:8000',
+                'Referer' => 'http://127.0.0.1:8000/client/login',
+                'Sec-Fetch-Site' => 'same-origin',
+            ])->assertRedirect('http://127.0.0.1:8000/client');
+
+            $this->post('http://127.0.0.1:8000/client/logout', ['_token' => session()->token()], [
+                'Origin' => self::OTHER_ORIGIN,
+            ])->assertStatus(419);
+        } finally {
+            $this->app['env'] = $previousEnv;
+        }
+    }
+
     private function openForm(string $path): string
     {
         $this->get(self::ORIGIN.$path)->assertOk();

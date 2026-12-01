@@ -19,10 +19,7 @@ class VerifyPortalRequestForgery extends PreventRequestForgery
             throw new TokenMismatchException('CSRF token mismatch.');
         }
 
-        $approvedOrigins = array_map($this->normalizeOrigin(...), [
-            config('app.url'),
-            ...(array) config('app.trusted_origins', []),
-        ]);
+        $approvedOrigins = $this->approvedOrigins();
 
         foreach (['Origin', 'Referer'] as $header) {
             if (! $request->headers->has($header)) {
@@ -44,6 +41,36 @@ class VerifyPortalRequestForgery extends PreventRequestForgery
 
         // Returning false makes Laravel verify the session token for every write.
         return false;
+    }
+
+    /** @return list<string> */
+    private function approvedOrigins(): array
+    {
+        $configured = array_values(array_filter(array_map($this->normalizeOrigin(...), [
+            config('app.url'),
+            ...(array) config('app.trusted_origins', []),
+        ])));
+
+        if (! $this->app->isLocal()) {
+            return $configured;
+        }
+
+        $loopbacks = ['localhost', '127.0.0.1', '[::1]'];
+        $expanded = $configured;
+
+        foreach ($configured as $origin) {
+            $host = parse_url($origin, PHP_URL_HOST);
+            $scheme = parse_url($origin, PHP_URL_SCHEME);
+            $port = parse_url($origin, PHP_URL_PORT);
+
+            if (is_string($host) && in_array($host, $loopbacks, true) && is_string($scheme) && is_int($port)) {
+                foreach ($loopbacks as $alias) {
+                    $expanded[] = "{$scheme}://{$alias}:{$port}";
+                }
+            }
+        }
+
+        return array_values(array_unique($expanded));
     }
 
     private function normalizeOrigin(mixed $url, bool $originOnly = false): ?string
