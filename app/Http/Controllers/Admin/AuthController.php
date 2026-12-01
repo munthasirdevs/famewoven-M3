@@ -13,10 +13,12 @@ use App\Services\LoginThrottle;
 use App\Services\MultiFactorSession;
 use App\Services\PortalSession;
 use App\Services\PortalSignIn;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class AuthController extends Controller
@@ -34,16 +36,24 @@ class AuthController extends Controller
     public function showPortal(Request $request)
     {
         $portal = Portal::forRequest($request);
-        $accessRequests = OnboardingRequest::query()
-            ->where('workspace_id', Workspace::defaultId())
-            ->where('user_id', $request->user()->getKey())
-            ->where('purpose', $portal->value)
-            ->whereIn('role', $portal->roles())
-            ->whereNotNull('verified_at')
-            ->latest('verified_at')
-            ->latest('id')
-            ->limit(5)
-            ->get(['status', 'verified_at', 'reviewed_at']);
+        try {
+            $accessRequests = OnboardingRequest::query()
+                ->where('workspace_id', Workspace::defaultId())
+                ->where('user_id', $request->user()->getKey())
+                ->where('purpose', $portal->value)
+                ->whereIn('role', $portal->roles())
+                ->whereNotNull('verified_at')
+                ->latest('verified_at')
+                ->latest('id')
+                ->limit(5)
+                ->get(['status', 'verified_at', 'reviewed_at']);
+        } catch (QueryException $error) {
+            Log::warning('Dashboard data source unavailable.', [
+                'source' => 'portal-access-requests',
+                'failure_type' => $error::class,
+            ]);
+            $accessRequests = null;
+        }
 
         return view('portals.home', [
             'portal' => $portal->viewData(),

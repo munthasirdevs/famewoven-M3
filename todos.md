@@ -193,6 +193,8 @@ _Progress: 8 / 18 completed_
 
 - [ ] **`2.08` Add useful empty and error states.** Distinguish no records, no matching records, no permission, loading, unavailable service, and incomplete setup. Explain the next valid action. Keep working cards usable when one source fails. _(Spec L466)_
 
+  **Progress.** Staff previews distinguish an empty queue, a selected date range with no matches, and an unavailable source. Manual refresh announces loading, and permission loss, session expiry, and connection failure have distinct next actions. External workspaces retain navigation and offer a retry when access history is unavailable. All 222 tests passed with 4,411 assertions, and Chromium verified retry, keyboard focus, sign-in recovery, and permission-loss behavior. Setup-specific feedback remains open for modules that require configuration.
+
 - [ ] **`2.09` Add scoped search and quick actions.** Search should cover only permitted records and should not reveal restricted titles, snippets, owners, or counts. Creation actions open the relevant module with clear ownership and required fields rather than creating incomplete records silently. _(Spec L469)_
 
 - [ ] **`2.10` Add a notification centre.** Group repeated reminders, mark items read, and link to permitted records. A task assignment or failed export can notify its responsible user. Sensitive details stay out of notification previews when the recipient no longer has access. Group chat is excluded. _(Spec L472)_

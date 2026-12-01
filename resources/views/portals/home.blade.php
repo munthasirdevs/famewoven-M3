@@ -19,7 +19,12 @@
   <section class="workspace-panel portal-access-requests" aria-labelledby="portal-access-requests-heading" data-access-requests>
     <h2 id="portal-access-requests-heading">Access requests</h2>
 
-    @if ($accessRequests->isEmpty())
+    @if ($accessRequests === null)
+      <div class="workspace-empty">
+        <p>Access request history is temporarily unavailable.</p>
+        <a class="workspace-action" href="{{ route($portal['home']) }}">Retry access history</a>
+      </div>
+    @elseif ($accessRequests->isEmpty())
       <p class="workspace-empty">No verified access requests for this workspace yet.</p>
     @else
       <ul class="portal-access-list" role="list">

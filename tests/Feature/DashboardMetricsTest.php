@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\PortalSessionRecord;
+use App\Models\StrategyCall;
 use App\Models\User;
 use App\Models\VisitorTraffic;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -80,5 +81,43 @@ class DashboardMetricsTest extends TestCase
             ->assertJsonPath('cards.traffic-today.value', 0)
             ->assertJsonPath('cards.traffic-today.checkedAt', now()->toIso8601String())
             ->assertJsonPath('trafficRecordedAt', null);
+    }
+
+    public function test_empty_filtered_and_unavailable_previews_give_distinct_feedback(): void
+    {
+        $viewer = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'active']);
+        $this->actingAsInPortal($viewer);
+        $dashboard = route('admin.dashboard');
+        $this->get($dashboard)->assertOk()->assertSeeText('No strategy inquiries have been submitted yet.');
+
+        StrategyCall::query()->create([
+            'name' => 'Open strategy fixture',
+            'company_name' => 'Strategy fixture company',
+            'email' => 'strategy-fixture@example.test',
+            'phone' => '15550101010',
+            'goal' => 'Campaign',
+            'budget' => 'Fixed',
+            'details' => 'A fixture outside the selected report dates.',
+            'status' => 'pending',
+        ]);
+        $this->get($dashboard)->assertOk()->assertSeeText('Strategy fixture company');
+        $previousDay = now()->subDay()->toDateString();
+        $this->get(route('admin.dashboard', [
+            'dashboard_date_range' => 'custom',
+            'dashboard_from' => $previousDay,
+            'dashboard_to' => $previousDay,
+        ]))->assertOk()->assertDontSee('Strategy fixture company')
+            ->assertSeeText('No strategy inquiries match these dates.')->assertSeeText('Reset to default');
+
+        Schema::rename('strategy_calls', 'strategy_outage_fixture');
+        try {
+            $this->get($dashboard)->assertOk()
+                ->assertSeeText('Strategy inquiries are temporarily unavailable.')
+                ->assertDontSeeText('No strategy inquiries have been submitted yet.')
+                ->assertSeeText('No creator applications have been submitted yet.')
+                ->assertDontSee('SQLSTATE');
+        } finally {
+            Schema::rename('strategy_outage_fixture', 'strategy_calls');
+        }
     }
 }

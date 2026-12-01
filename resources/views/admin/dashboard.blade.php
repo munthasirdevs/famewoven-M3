@@ -18,6 +18,9 @@
   $listFilters = ($pendingOnly ? ['status' => 'pending'] : []) + $resolvedDates;
   $recordFilters = ($pendingOnly ? ['list_status' => 'pending'] : []) + $resolvedDates;
   $cardsByKey = collect($cards)->keyBy('key');
+  $hasUnavailableCards = $cardsByKey->contains(fn ($card) => $card['value'] === null);
+  $dashboardReset = route('admin.dashboard');
+  $dashboardReload = route('admin.dashboard', $resolvedDates);
   $trafficEmpty = $dashboardDateRange ? 'No traffic recorded in this period.' : 'No traffic recorded today.';
   $trafficTimePrefix = $dashboardDateRange ? 'Last recorded ' : 'Today · Last recorded ';
   $recordLists = [
@@ -32,6 +35,7 @@
       'titleField' => 'company_name',
       'detailField' => 'name',
       'unavailable' => 'Strategy inquiries are temporarily unavailable.',
+      'noMatch' => $pendingOnly ? 'No pending strategy inquiries match these dates.' : 'No strategy inquiries match these dates.',
       'empty' => $pendingOnly ? 'No strategy inquiries are awaiting review.' : 'No strategy inquiries have been submitted yet.',
     ],
     [
@@ -45,6 +49,7 @@
       'titleField' => 'name',
       'detailField' => 'handle',
       'unavailable' => 'Creator applications are temporarily unavailable.',
+      'noMatch' => $pendingOnly ? 'No pending creator applications match these dates.' : 'No creator applications match these dates.',
       'empty' => $pendingOnly ? 'No creator applications are awaiting review.' : 'No creator applications have been submitted yet.',
     ],
   ];
@@ -74,7 +79,9 @@
     .dashboard-card-note, .dashboard-record-note, .dashboard-read-only { color: var(--workspace-muted); font-size: .875rem; }
     .dashboard-stale { color: var(--workspace-error); font-weight: 600; }
     .dashboard-metrics-status:not(:empty) { margin-top: .5rem; }
-    [data-dashboard-refresh-metrics][hidden] { display: none; }
+    :is([data-dashboard-refresh-metrics], [data-dashboard-refresh], [data-dashboard-sign-in])[hidden] { display: none; }
+    [data-dashboard-refresh-metrics][aria-busy="true"] { cursor: progress; }
+    .dashboard-preview-action { display: inline-block; margin-top: .5rem; color: var(--workspace-accent); text-decoration: underline; text-underline-offset: .2em; }
     .dashboard-definitions { padding-block: .625rem; }
     .dashboard-definitions summary { padding-block: .5rem; font-weight: 600; cursor: pointer; }
     .dashboard-definitions dl { margin: .25rem 0 0; }
@@ -102,10 +109,11 @@
         <p class="dashboard-date-copy" data-dashboard-refresh-note>Cards update when this page loads. Refresh after changing a record.</p>
         <div class="dashboard-date-actions">
           <button class="workspace-action" type="button" data-dashboard-refresh-metrics hidden>Refresh metrics</button>
-          <a class="workspace-action" href="{{ route('admin.dashboard', $resolvedDates) }}" data-dashboard-refresh>Refresh dashboard</a>
+          <a class="workspace-action" href="{{ $dashboardReload }}" data-dashboard-refresh>Refresh dashboard</a>
+          <a class="workspace-action" href="{{ route('admin.login') }}" data-dashboard-sign-in hidden>Sign in again</a>
         </div>
       </div>
-      <p class="dashboard-date-copy dashboard-metrics-status" role="status" data-dashboard-metrics-status></p>
+      <p class="dashboard-date-copy dashboard-metrics-status" role="status" tabindex="-1" data-dashboard-metrics-status>{{ $hasUnavailableCards ? 'Some dashboard metrics are temporarily unavailable. Try refreshing the dashboard.' : '' }}</p>
     </div>
 
     <form class="workspace-panel dashboard-date-filter" method="GET" action="{{ route('admin.dashboard') }}"
@@ -156,7 +164,7 @@
 
       <div class="dashboard-date-actions">
         <button class="workspace-action workspace-action--primary" type="submit">Apply date range</button>
-        <a class="workspace-action" href="{{ route('admin.dashboard') }}" data-dashboard-date-reset>Reset to default</a>
+        <a class="workspace-action" href="{{ $dashboardReset }}" data-dashboard-date-reset>Reset to default</a>
       </div>
 
       @if ($dashboardDateRange)
@@ -222,9 +230,19 @@
           </div>
 
           @if ($cardsByKey[$list['cardKey']]['value'] === null)
-            <p class="workspace-empty">{{ $list['unavailable'] }}</p>
+            <p class="workspace-empty" data-dashboard-preview-state="unavailable">
+              {{ $list['unavailable'] }}<br>
+              <a class="dashboard-preview-action" href="{{ $dashboardReload }}">Reload preview</a>
+            </p>
           @elseif ($list['records']->isEmpty())
-            <p class="workspace-empty">{{ $list['empty'] }}</p>
+            @if ($dashboardDateRange)
+              <p class="workspace-empty" data-dashboard-preview-state="no-match">
+                {{ $list['noMatch'] }}<br>
+                <a class="dashboard-preview-action" href="{{ $dashboardReset }}">Clear date filter</a>
+              </p>
+            @else
+              <p class="workspace-empty" data-dashboard-preview-state="empty">{{ $list['empty'] }}</p>
+            @endif
           @else
             <ul class="dashboard-record-list" role="list">
               @foreach ($list['records'] as $record)

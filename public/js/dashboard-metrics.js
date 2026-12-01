@@ -4,6 +4,8 @@
 
   const portalSession = document.querySelector('[data-portal-session]');
   const refreshButton = dashboard.querySelector('[data-dashboard-refresh-metrics]');
+  const reloadLink = dashboard.querySelector('[data-dashboard-refresh]');
+  const signInLink = dashboard.querySelector('[data-dashboard-sign-in]');
   const refreshNote = dashboard.querySelector('[data-dashboard-refresh-note]');
   const feedback = dashboard.querySelector('[data-dashboard-metrics-status]');
   const cards = new Map(Array.from(dashboard.querySelectorAll('[data-dashboard-card]'), (card) => [
@@ -22,9 +24,12 @@
   const isoTimestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
   const numberFormat = new Intl.NumberFormat('en-US');
   const accessChanged = 'Your workspace access could not be confirmed. Reload the dashboard to continue.';
+  const permissionDenied = 'You do not have permission to view dashboard metrics. Contact your workspace administrator if you need access.';
   const sessionEnded = 'Your session ended. Sign in to view dashboard metrics.';
+  const offlineMessage = 'You are offline. Reconnect, then select Refresh metrics.';
 
   let stopped = false;
+  let manualPending = false;
   let timer;
   let inFlight;
   let endpoint;
@@ -34,29 +39,43 @@
     if (feedback.textContent !== message) feedback.textContent = message;
   }
 
-  function clearDashboard(message) {
+  function setManualPending(pending) {
+    manualPending = pending;
+    refreshButton.setAttribute('aria-busy', String(pending));
+    refreshButton.setAttribute('aria-disabled', String(pending));
+  }
+
+  function clearDashboard(message, { signIn = false } = {}) {
     if (stopped) return;
 
     stopped = true;
     window.clearTimeout(timer);
     inFlight?.abort();
-    for (const section of dashboard.querySelectorAll('[data-dashboard-protected]')) {
+    const protectedSections = Array.from(dashboard.querySelectorAll('[data-dashboard-protected]'));
+    const focused = document.activeElement;
+    const focusWasRemoved = focused === refreshButton || (signIn && focused === reloadLink)
+      || protectedSections.some((section) => section.contains(focused));
+    for (const section of protectedSections) {
       section.replaceChildren();
       section.remove();
     }
     cards.clear();
+    setManualPending(false);
     refreshNote.hidden = true;
     refreshButton.hidden = true;
+    reloadLink.hidden = signIn;
+    signInLink.hidden = !signIn;
     announce(message);
+    if (focusWasRemoved && !portalSession?.open) feedback.focus({ preventScroll: true });
   }
 
   function staleCard(card) {
     card.stale.hidden = card.lastCheck.hidden;
   }
 
-  function staleDashboard() {
+  function staleDashboard(message) {
     for (const card of cards.values()) staleCard(card);
-    announce('Dashboard metrics could not be refreshed.');
+    announce(message);
   }
 
   function sourceTime(value) {
@@ -141,7 +160,11 @@
       if (key === 'traffic-today') updateTraffic(snapshot.trafficRecordedAt, result.value);
     }
 
-    announce(hasFailure ? 'Some dashboard metrics could not be refreshed.' : '');
+    if (hasFailure) {
+      announce('Some dashboard metrics are temporarily unavailable. Select Refresh metrics to try again.');
+    } else {
+      announce(manualPending ? 'Metrics refreshed.' : '');
+    }
   }
 
   function canRefresh() {
@@ -178,22 +201,33 @@
           signal: request.signal,
         });
       } catch {
-        if (current()) staleDashboard();
+        if (current()) {
+          staleDashboard(navigator.onLine
+            ? 'Could not reach the dashboard. Select Refresh metrics to try again.'
+            : offlineMessage);
+        }
         return;
       }
 
       if (!current()) return;
-      if (response.status === 401) {
-        clearDashboard(sessionEnded);
+      if (response.type === 'opaqueredirect' || response.url !== endpoint.href) {
+        clearDashboard(accessChanged);
         return;
       }
-      if (response.type === 'opaqueredirect' || response.url !== endpoint.href
-        || (response.status < 500 && response.status !== 429 && !response.ok)) {
+      if (response.status === 401) {
+        clearDashboard(sessionEnded, { signIn: true });
+        return;
+      }
+      if (response.status === 403) {
+        clearDashboard(permissionDenied);
+        return;
+      }
+      if (!response.ok && response.status < 500 && response.status !== 429) {
         clearDashboard(accessChanged);
         return;
       }
       if (!response.ok) {
-        staleDashboard();
+        staleDashboard('Dashboard metrics are temporarily unavailable. Select Refresh metrics to try again.');
         return;
       }
 
@@ -210,16 +244,17 @@
     } finally {
       window.clearTimeout(timeout);
       inFlight = undefined;
+      if (manualPending) setManualPending(false);
       schedule(Math.max(0, interval - (performance.now() - started)));
     }
   }
 
   document.addEventListener('portal-session-expired', () => {
-    clearDashboard(sessionEnded);
+    clearDashboard(sessionEnded, { signIn: true });
   });
 
   if (portalSession?.querySelector('[data-session-sign-in]')?.hidden === false) {
-    clearDashboard(sessionEnded);
+    clearDashboard(sessionEnded, { signIn: true });
     return;
   }
 
@@ -247,7 +282,12 @@
 
   refreshNote.textContent = 'Metrics refresh every minute while this page is visible. Recent records update when you reload the dashboard.';
   refreshButton.hidden = false;
-  refreshButton.addEventListener('click', () => void refresh());
+  refreshButton.addEventListener('click', () => {
+    if (!canRefresh() || document.hidden || manualPending) return;
+    setManualPending(true);
+    announce('Refreshing metrics…');
+    void refresh();
+  });
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) window.clearTimeout(timer);
@@ -257,7 +297,7 @@
     if (event.persisted) void refresh();
   });
   window.addEventListener('offline', () => {
-    if (canRefresh()) staleDashboard();
+    if (canRefresh()) staleDashboard(offlineMessage);
   });
   window.addEventListener('online', () => void refresh());
 
