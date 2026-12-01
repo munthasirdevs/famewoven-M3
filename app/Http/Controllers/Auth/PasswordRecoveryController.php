@@ -5,21 +5,25 @@ namespace App\Http\Controllers\Auth;
 use App\Enums\AccountStatus;
 use App\Enums\Portal;
 use App\Http\Controllers\Controller;
+use App\Jobs\SendPasswordRecoveryLink;
 use App\Models\User;
+use App\Notifications\PasswordChangedNotice;
+use App\Services\ActivityLogger;
+use App\Services\LoginThrottle;
 use App\Services\PasswordRecoveryThrottle;
+use App\Services\PasswordRecoveryTransactions;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Support\ViewErrorBag;
 use Illuminate\Validation\Rules\Password as PasswordRule;
-use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
+use Throwable;
 
 class PasswordRecoveryController extends Controller
 {
@@ -28,20 +32,17 @@ class PasswordRecoveryController extends Controller
         return response()->view('auth.password-request', ['portal' => $this->portal($request)]);
     }
 
-    public function sendLink(Request $request, PasswordRecoveryThrottle $throttle): RedirectResponse
+    public function sendLink(Request $request, PasswordRecoveryThrottle $throttle, LoginThrottle $availability): RedirectResponse
     {
         $validated = $request->validate(['email' => ['required', 'email', 'max:255']]);
-        $email = $validated['email'];
+        $email = Str::lower($validated['email']);
 
-        // The shipped failover mailer can also write mail bodies to the application log.
-        if ($throttle->allows($email, $request->ip() ?? '') && ! in_array(config('mail.default'), ['log', 'failover'], true)) {
-            Cache::lock($this->lockKey($email), 30)->get(function () use ($email): void {
-                try {
-                    Password::sendResetLink($this->accountCredentials($email));
-                } catch (TransportExceptionInterface) {
-                    Log::warning('A password recovery email could not be delivered.');
-                }
-            });
+        if ($throttle->allows($email, $request->ip() ?? '')) {
+            try {
+                Bus::dispatch(new SendPasswordRecoveryLink($email, $this->portal($request)?->value));
+            } catch (Throwable $error) {
+                $availability->reportUnavailable($error);
+            }
         }
 
         return redirect()->route('password.request', $this->portalParameters($request))
@@ -53,7 +54,7 @@ class PasswordRecoveryController extends Controller
         return $this->resetForm($request, $token, $request->query('email'));
     }
 
-    public function reset(Request $request): Response|RedirectResponse
+    public function reset(Request $request, PasswordRecoveryTransactions $transactions, LoginThrottle $availability): Response|RedirectResponse
     {
         $validator = Validator::make($request->all(), [
             'email' => ['required', 'email', 'max:255'],
@@ -74,23 +75,42 @@ class PasswordRecoveryController extends Controller
         }
 
         $validated = $validator->validated();
-        $email = $validated['email'];
-        $status = Cache::lock($this->lockKey($email), 30)->get(fn () => DB::transaction(
-            fn () => Password::reset([
-                ...$validated,
-                ...$this->accountCredentials($email),
-            ], function (User $user, #[\SensitiveParameter] string $password): void {
-                $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
-            }),
-        ));
+        $email = Str::lower($validated['email']);
+        try {
+            [$status, $recipient] = $transactions->locked($email, function () use ($validated, $email): array {
+                $recipient = null;
+                $status = Password::reset([
+                    ...$validated,
+                    ...$this->accountCredentials($email),
+                ], function (User $user, #[\SensitiveParameter] string $password) use (&$recipient): void {
+                    $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
+                    ActivityLogger::log('auth.password_reset', 'Verified password recovery completed', null, $user);
+                    $recipient = $user->email;
+                });
 
-        if ($status !== Password::PASSWORD_RESET) {
+                return [$status, $recipient];
+            });
+        } catch (Throwable $error) {
+            $availability->reportUnavailable($error);
+
+            return redirect()->route('password.request', $this->portalParameters($request))
+                ->withErrors(['email' => 'Password recovery is temporarily unavailable. Try again shortly.']);
+        }
+
+        if ($status !== Password::PASSWORD_RESET || $recipient === null) {
             return redirect()->route('password.request', $this->portalParameters($request))
                 ->withErrors(['email' => 'This reset link could not be used. Request a new link and try again.']);
         }
 
-        return redirect()->route('password.request', $this->portalParameters($request))
-            ->with('success', 'Your password has been updated. You can now return to sign in.');
+        $notice = 'Your password has been updated. You can now return to sign in.';
+        try {
+            Notification::route('mail', $recipient)->notify(new PasswordChangedNotice);
+        } catch (Throwable $error) {
+            $availability->reportUnavailable($error);
+            $notice = 'Your password has been updated. The confirmation email is temporarily unavailable.';
+        }
+
+        return redirect()->route('password.request', $this->portalParameters($request))->with('success', $notice);
     }
 
     private function resetForm(Request $request, mixed $token, mixed $email, ?ViewErrorBag $errors = null): Response
@@ -124,12 +144,8 @@ class PasswordRecoveryController extends Controller
         return [
             'email' => $email,
             'status' => AccountStatus::Active->value,
-            static fn (Builder $query) => $query->whereNotNull('email_verified_at'),
+            static fn (Builder $query) => $query->whereNotNull('email_verified_at')->lockForUpdate(),
         ];
     }
 
-    private function lockKey(string $email): string
-    {
-        return 'password-recovery:'.hash('sha256', Str::lower($email));
-    }
 }

@@ -2,10 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendPasswordRecoveryLink;
 use App\Models\User;
 use App\Services\PasswordRecoveryThrottle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class PasswordRecoveryThrottleTest extends TestCase
@@ -55,7 +56,7 @@ class PasswordRecoveryThrottleTest extends TestCase
 
     public function test_public_response_is_the_same_when_source_quota_suppresses_delivery(): void
     {
-        Notification::fake();
+        Queue::fake();
         $account = User::factory()->create(['email' => 'recipient@example.test', 'status' => 'active']);
         $start = now()->startOfSecond();
         $this->travelTo($start);
@@ -69,12 +70,12 @@ class PasswordRecoveryThrottleTest extends TestCase
         $this->post('/forgot-password', ['email' => $account->email])
             ->assertRedirect('/forgot-password')
             ->assertSessionHas('success', $message);
-        Notification::assertNothingSent();
+        Queue::assertPushed(SendPasswordRecoveryLink::class, 10);
 
         $this->travelTo($start->copy()->addHour());
         $this->post('/forgot-password', ['email' => $account->email])
             ->assertRedirect('/forgot-password')
             ->assertSessionHas('success', $message);
-        Notification::assertCount(1);
+        Queue::assertPushed(SendPasswordRecoveryLink::class, 11);
     }
 }
