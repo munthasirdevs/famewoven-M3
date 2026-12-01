@@ -4,44 +4,83 @@
 @section('header_title', 'Traffic Analytics & Visitor Intelligence')
 
 @section('content')
-<div class="space-y-8">
+@php
+  $filterParams = [
+    'period' => $period,
+    'timezone' => $timezone,
+    'filter_bot' => $filterBot ? '1' : '0',
+    'include_uncertain' => $includeUncertain ? '1' : '0',
+    'include_internal' => $includeInternal ? '1' : '0',
+  ];
+@endphp
+<div class="space-y-8" data-traffic-dashboard data-snapshot-url="{{ route('admin.traffic.snapshot', $filterParams) }}">
 
-  <!-- Header Controls: Time Period, Bot Toggle, CSV Export -->
+  <!-- Header Controls: Time Period, Timezone, Bot/Uncertain/Internal Toggles, Refresh, CSV Export -->
   <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
     <div>
       <div class="label-caps text-[#D4F54F] mb-1">Audience & Reach Telemetry</div>
       <h2 class="font-head text-2xl font-bold text-[#F2F5EC]">Platform Traffic Intelligence</h2>
-      <p class="text-xs text-[#9AA391] mt-1">Recorded public traffic by page, source, and device category.</p>
+      <p class="text-xs text-[#9AA391] mt-1">Recorded public traffic by page, source category, and device category.</p>
     </div>
 
     <!-- Actions & Filter Controls -->
     <div class="flex flex-wrap items-center gap-3">
       <!-- Period Selector -->
       <div class="flex items-center rounded-xl bg-white/[0.03] border border-white/10 p-1 text-xs font-mono">
-        <a href="{{ route('admin.traffic.index', ['period' => 'today', 'filter_bot' => $filterBot ? '1' : '0']) }}"
+        <a href="{{ route('admin.traffic.index', ['period' => 'today'] + $filterParams) }}"
            class="px-3 py-1.5 rounded-lg transition-colors {{ $period === 'today' ? 'bg-[#D4F54F] text-[#101210] font-bold' : 'text-[#9AA391] hover:text-white' }}">
           Today
         </a>
-        <a href="{{ route('admin.traffic.index', ['period' => '7d', 'filter_bot' => $filterBot ? '1' : '0']) }}"
+        <a href="{{ route('admin.traffic.index', ['period' => '7d'] + $filterParams) }}"
            class="px-3 py-1.5 rounded-lg transition-colors {{ $period === '7d' ? 'bg-[#D4F54F] text-[#101210] font-bold' : 'text-[#9AA391] hover:text-white' }}">
           7 Days
         </a>
-        <a href="{{ route('admin.traffic.index', ['period' => '30d', 'filter_bot' => $filterBot ? '1' : '0']) }}"
+        <a href="{{ route('admin.traffic.index', ['period' => '30d'] + $filterParams) }}"
            class="px-3 py-1.5 rounded-lg transition-colors {{ $period === '30d' ? 'bg-[#D4F54F] text-[#101210] font-bold' : 'text-[#9AA391] hover:text-white' }}">
           30 Days
         </a>
-        <a href="{{ route('admin.traffic.index', ['period' => 'all', 'filter_bot' => $filterBot ? '1' : '0']) }}"
+        <a href="{{ route('admin.traffic.index', ['period' => 'all'] + $filterParams) }}"
            class="px-3 py-1.5 rounded-lg transition-colors {{ $period === 'all' ? 'bg-[#D4F54F] text-[#101210] font-bold' : 'text-[#9AA391] hover:text-white' }}">
           All Time
         </a>
       </div>
 
+      <!-- Reporting Timezone Selector -->
+      <form action="{{ route('admin.traffic.index') }}" method="GET" class="flex items-center gap-1.5">
+        <input type="hidden" name="period" value="{{ $period }}">
+        <input type="hidden" name="filter_bot" value="{{ $filterBot ? '1' : '0' }}">
+        <input type="hidden" name="include_uncertain" value="{{ $includeUncertain ? '1' : '0' }}">
+        <input type="hidden" name="include_internal" value="{{ $includeInternal ? '1' : '0' }}">
+        <label for="traffic-timezone" class="sr-only">Reporting timezone</label>
+        <select id="traffic-timezone" name="timezone" onchange="this.form.submit()"
+          class="px-3 py-2 rounded-xl bg-white/[0.03] border border-white/10 text-xs font-mono text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
+          @foreach(['Asia/Dhaka', 'UTC', 'America/New_York', 'Europe/London', 'Asia/Singapore'] as $tz)
+            <option value="{{ $tz }}" @selected($timezone === $tz) class="bg-[#101210]">{{ $tz }}</option>
+          @endforeach
+          @if(!in_array($timezone, ['Asia/Dhaka', 'UTC', 'America/New_York', 'Europe/London', 'Asia/Singapore'], true))
+            <option value="{{ $timezone }}" selected class="bg-[#101210]">{{ $timezone }}</option>
+          @endif
+        </select>
+      </form>
+
       <!-- Bot Filter Toggle -->
-      <a href="{{ route('admin.traffic.index', ['period' => $period, 'filter_bot' => $filterBot ? '0' : '1']) }}"
+      <a href="{{ route('admin.traffic.index', ['filter_bot' => $filterBot ? '0' : '1'] + $filterParams) }}"
          class="px-3.5 py-2 rounded-xl border text-xs font-mono flex items-center gap-2 transition-colors {{ $filterBot ? 'bg-amber-500/10 border-amber-500/30 text-amber-300' : 'bg-white/[0.03] border-white/10 text-[#9AA391] hover:text-white' }}">
         <span class="w-1.5 h-1.5 rounded-full {{ $filterBot ? 'bg-amber-400' : 'bg-emerald-400' }}"></span>
-        <span>{{ $filterBot ? 'Including bot signals' : 'Excluding bot signals' }}</span>
+        <span>{{ $filterBot ? 'Including known bots' : 'Excluding known bots' }} ({{ number_format($categoryCounts['known_bot'] ?? 0) }})</span>
       </a>
+
+      <!-- Uncertain Classification Toggle -->
+      <a href="{{ route('admin.traffic.index', ['include_uncertain' => $includeUncertain ? '0' : '1'] + $filterParams) }}"
+         class="px-3.5 py-2 rounded-xl border text-xs font-mono flex items-center gap-2 transition-colors {{ $includeUncertain ? 'bg-white/[0.03] border-white/10 text-[#9AA391] hover:text-white' : 'bg-purple-500/10 border-purple-500/30 text-purple-300' }}">
+        <span>{{ $includeUncertain ? 'Including uncertain' : 'Excluding uncertain' }} ({{ number_format($categoryCounts['uncertain'] ?? 0) }})</span>
+      </a>
+
+      <!-- Manual Refresh -->
+      <button type="button" data-traffic-refresh
+         class="px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-[#F2F5EC] border border-white/10 text-xs font-mono transition-colors">
+        Refresh now
+      </button>
 
       <!-- Full Visitor Logs Link -->
       <a href="{{ route('admin.traffic.visitors') }}"
@@ -51,7 +90,7 @@
       </a>
 
       <!-- Export CSV -->
-      <a href="{{ route('admin.traffic.export', ['period' => $period, 'filter_bot' => $filterBot ? '1' : '0']) }}"
+      <a href="{{ route('admin.traffic.export', $filterParams) }}"
          class="px-3.5 py-2 rounded-xl bg-[#D4F54F] text-[#101210] font-mono text-xs font-bold uppercase tracking-wider hover:bg-[#F0FFB0] transition-colors flex items-center gap-1.5 shadow-lg shadow-[#D4F54F]/10">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
         <span>Export CSV</span>
@@ -59,20 +98,42 @@
     </div>
   </div>
 
-  <!-- Primary KPI Cards Grid -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-    <!-- Recorded traffic events -->
+  <!-- Freshness, Event Delay & Ingestion Health Status Bar (TRF07 / TRF09) -->
+  <div class="glass px-5 py-3.5 rounded-2xl border border-white/10 flex flex-wrap items-center justify-between gap-4 text-xs font-mono">
+    <div class="flex flex-wrap items-center gap-4 text-[#9AA391]">
+      <span class="px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300" data-traffic-freshness="live">
+        Live · 60s refresh
+      </span>
+      <span>Timezone: <strong class="text-[#F2F5EC]">{{ $timezone }}</strong></span>
+      <span>Interval: <strong class="text-[#F2F5EC]">{{ strtoupper($period) }}</strong></span>
+      <span>Last updated: <strong class="text-[#F2F5EC]" data-traffic-updated>{{ $lastUpdatedDisplay }}</strong></span>
+      <span>Event delay: <strong class="text-[#F2F5EC]" data-traffic-delay>{{ $eventDelaySeconds === null ? 'Unavailable' : $eventDelaySeconds.'s' }}</strong></span>
+    </div>
+    <div class="flex flex-wrap items-center gap-4 text-[#9AA391]">
+      <span>Internal staff excluded: <strong class="text-[#F2F5EC]">{{ number_format($categoryCounts['internal'] ?? 0) }}</strong></span>
+      <span>Quarantined (24h): <strong class="{{ $quarantined24h > 0 ? 'text-amber-300' : 'text-[#F2F5EC]' }}">{{ number_format($quarantined24h) }}</strong></span>
+      <span>Ingestion errors (24h): <strong class="{{ $ingestionFailures24h > 0 ? 'text-red-400' : 'text-[#F2F5EC]' }}">{{ number_format($ingestionFailures24h) }}</strong></span>
+    </div>
+  </div>
+
+  <div data-traffic-stale-banner hidden role="status" class="px-5 py-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 text-amber-200 text-xs font-mono">
+    Stale: Live refresh could not reach the traffic source. Showing the last confirmed totals from {{ $lastUpdatedDisplay }}.
+  </div>
+
+  <!-- Primary KPI Cards Grid (TRF06 / TRF10) -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+    <!-- Recorded page views -->
     <div class="glass p-5 rounded-2xl border border-white/10 relative overflow-hidden group hover:border-[#D4F54F]/30 transition-colors">
       <div class="text-[10px] font-mono uppercase tracking-wider text-[#9AA391] mb-2 flex items-center justify-between">
         <span>Recorded traffic events</span>
         <span class="w-2 h-2 rounded-full bg-[#D4F54F]"></span>
       </div>
-      <div class="font-head text-3xl font-bold text-[#F2F5EC] tracking-tight">
+      <div class="font-head text-3xl font-bold text-[#F2F5EC] tracking-tight" data-metric="pageviews">
         {{ number_format($totalPageviews) }}
       </div>
       <div class="mt-2 text-xs font-mono text-[#D4F54F] flex items-center gap-1.5">
         <span class="w-1.5 h-1.5 rounded-full bg-[#D4F54F] animate-pulse"></span>
-        <span>{{ number_format($todayPageviews) }} recorded today</span>
+        <span data-metric="today_pageviews">{{ number_format($todayPageviews) }} recorded today</span>
       </div>
     </div>
 
@@ -82,44 +143,58 @@
         <span>Distinct visitor tokens</span>
         <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
       </div>
-      <div class="font-head text-3xl font-bold text-[#F2F5EC] tracking-tight">
-        {{ number_format($uniqueVisitors) }}
+      <div class="font-head text-3xl font-bold text-[#F2F5EC] tracking-tight" data-metric="uniques">
+        {{ $uniqueVisitorsDisplay }}
       </div>
       <div class="mt-2 text-xs font-mono text-cyan-400 flex items-center gap-1.5">
         <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
-        <span>{{ number_format($todayUniques) }} visitor tokens today</span>
+        <span data-metric="today_uniques">{{ $uniqueVisitorsDisplay === 'Unavailable' ? 'Measurement unavailable' : number_format($todayUniques).' visitor tokens today' }}</span>
       </div>
     </div>
 
-    <!-- Total Sessions -->
+    <!-- Total Sessions (30-min inactivity window) -->
     <div class="glass p-5 rounded-2xl border border-white/10 relative overflow-hidden group hover:border-purple-500/30 transition-colors">
       <div class="text-[10px] font-mono uppercase tracking-wider text-[#9AA391] mb-2 flex items-center justify-between">
         <span>Distinct analytics sessions</span>
         <span class="w-2 h-2 rounded-full bg-purple-400"></span>
       </div>
-      <div class="font-head text-3xl font-bold text-[#F2F5EC] tracking-tight">
+      <div class="font-head text-3xl font-bold text-[#F2F5EC] tracking-tight" data-metric="sessions">
         {{ number_format($totalSessions) }}
       </div>
-      <div class="mt-2 text-xs font-mono text-purple-300">
+      <div class="mt-2 text-xs font-mono text-purple-300" data-metric="avg_views">
         @if ($totalSessions > 0)
-          {{ $avgViewsPerSession }} events per recorded session
+          {{ $avgViewsPerSession }} events / 30m session
         @else
           Average unavailable
         @endif
       </div>
     </div>
 
-    <!-- Network address display -->
+    <!-- Recent Activity (5-min window) -->
     <div class="glass p-5 rounded-2xl border border-white/10 relative overflow-hidden group hover:border-emerald-500/30 transition-colors">
       <div class="text-[10px] font-mono uppercase tracking-wider text-[#9AA391] mb-2 flex items-center justify-between">
-        <span>Network addresses</span>
+        <span>Recent activity (5m)</span>
         <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
       </div>
-      <div class="font-head text-xl font-bold text-emerald-400 tracking-tight flex items-center gap-2">
-        <span>Masked IP address</span>
+      <div class="font-head text-3xl font-bold text-[#F2F5EC] tracking-tight" data-metric="recent_activity">
+        {{ number_format($recentActivity5m) }}
       </div>
       <div class="mt-2 text-xs font-mono text-[#9AA391]">
-        Missing addresses appear as Unavailable.
+        Masked IP address active
+      </div>
+    </div>
+
+    <!-- Defined Conversions -->
+    <div class="glass p-5 rounded-2xl border border-white/10 relative overflow-hidden group hover:border-[#D4F54F]/30 transition-colors">
+      <div class="text-[10px] font-mono uppercase tracking-wider text-[#9AA391] mb-2 flex items-center justify-between">
+        <span>Defined conversions</span>
+        <span class="w-2 h-2 rounded-full bg-[#D4F54F]"></span>
+      </div>
+      <div class="font-head text-3xl font-bold text-[#F2F5EC] tracking-tight" data-metric="conversions">
+        {{ number_format($conversionsCount) }}
+      </div>
+      <div class="mt-2 text-xs font-mono text-[#9AA391]">
+        {{ number_format($conversionBreakdown['inquiry_submitted'] ?? 0) }} calls · {{ number_format($conversionBreakdown['creator_application_submitted'] ?? 0) }} creators
       </div>
     </div>
   </div>
@@ -266,8 +341,8 @@
               <span class="text-[#F2F5EC] font-medium truncate max-w-[280px]">{{ $pathLabel }}</span>
               @endif
               <div class="flex items-center gap-3 text-right">
-                <span class="text-[#9AA391]">{{ number_format($page->uniques) }} tokens</span>
-                <span class="text-white font-bold">{{ number_format($page->views) }}</span>
+                <span class="text-[#9AA391]" title="Counts below 3 are masked for visitor privacy">{{ \App\Services\TrafficAnalyticsService::formatMaskedCount((int) $page->uniques) }} tokens</span>
+                <span class="text-white font-bold">{{ \App\Services\TrafficAnalyticsService::formatMaskedCount((int) $page->views) }}</span>
                 <span class="text-[10px] text-[#D4F54F] w-10 text-right">{{ $percentage }}%</span>
               </div>
             </div>
@@ -284,37 +359,48 @@
       </div>
     </div>
 
-    <!-- Top Traffic Sources / Referrers -->
+    <!-- Referral Categories & Referrers -->
     <div class="glass p-6 sm:p-8 rounded-3xl border border-white/10">
       <div class="flex items-center justify-between mb-6 pb-4 border-b border-white/[0.08]">
         <div>
           <div class="label-caps text-cyan-400 mb-1">Inbound Attribution</div>
-          <h3 class="font-head text-lg font-bold text-[#F2F5EC]">Acquisition Channels & Referrers</h3>
+          <h3 class="font-head text-lg font-bold text-[#F2F5EC]">Approved Referral Categories & Sources</h3>
         </div>
         <span class="text-xs font-mono text-[#9AA391]">{{ count($topReferrers) }} sources</span>
       </div>
 
+      @if(count($referralCategories) > 0)
+        <div class="grid grid-cols-2 gap-2.5 mb-6">
+          @foreach($referralCategories as $cat)
+            <div class="px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/10 text-xs font-mono flex items-center justify-between">
+              <span class="text-[#9AA391]">{{ $cat->label }}</span>
+              <span class="text-[#F2F5EC] font-bold">{{ \App\Services\TrafficAnalyticsService::formatMaskedCount((int) $cat->count) }}</span>
+            </div>
+          @endforeach
+        </div>
+      @endif
+
       <div class="space-y-4">
         @forelse($topReferrers as $ref)
           @php
-            $share = $totalPageviews > 0 ? round(($ref->count / $totalPageviews) * 100, 1) : 0;
+            $share = $totalEvents > 0 ? round(($ref->count / $totalEvents) * 100, 1) : 0;
           @endphp
           <div class="space-y-1.5">
             <div class="flex items-center justify-between text-xs font-mono">
               <span class="text-[#F2F5EC] font-medium flex items-center gap-2">
-                @if(str_contains($ref->referer_domain, 'Direct'))
+                @if(str_contains((string) $ref->referer_domain, 'Direct'))
                   <span class="w-2 h-2 rounded-full bg-[#D4F54F]"></span>
-                @elseif(str_contains($ref->referer_domain, 'Search') || str_contains($ref->referer_domain, 'Google'))
+                @elseif(str_contains((string) $ref->referer_domain, 'Search') || str_contains((string) $ref->referer_domain, 'Google'))
                   <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
-                @elseif(str_contains($ref->referer_domain, 'Twitter') || str_contains($ref->referer_domain, 'X'))
+                @elseif(str_contains((string) $ref->referer_domain, 'Twitter') || str_contains((string) $ref->referer_domain, 'X'))
                   <span class="w-2 h-2 rounded-full bg-white"></span>
                 @else
                   <span class="w-2 h-2 rounded-full bg-purple-400"></span>
                 @endif
-                {{ $ref->referer_domain }}
+                {{ $ref->referer_domain ?? 'Direct / None' }}
               </span>
               <div class="flex items-center gap-3">
-                <span class="text-white font-bold">{{ number_format($ref->count) }}</span>
+                <span class="text-white font-bold">{{ \App\Services\TrafficAnalyticsService::formatMaskedCount((int) $ref->count) }}</span>
                 <span class="text-[10px] text-cyan-400 w-10 text-right">{{ $share }}%</span>
               </div>
             </div>
@@ -476,6 +562,39 @@
     </div>
   </div>
 
+  <!-- Published Metric Definitions & Privacy Aggregation Notice (TRF06 / TRF10) -->
+  <section class="glass p-6 rounded-3xl border border-white/10" aria-labelledby="metric-definitions-heading">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-white/[0.08]">
+      <div>
+        <div class="label-caps text-[#D4F54F] mb-0.5">Measurement Transparency</div>
+        <h3 id="metric-definitions-heading" class="font-head text-base font-bold text-[#F2F5EC]">Published Metric Definitions</h3>
+      </div>
+      <span class="text-xs font-mono text-[#9AA391]">Small-group privacy threshold: cohorts &lt; {{ $cohortThreshold }} masked</span>
+    </div>
+    <dl class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
+      <div class="p-3.5 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
+        <dt class="font-mono font-bold text-[#F2F5EC]">Page View</dt>
+        <dd class="mt-1 text-[#9AA391]">Accepted <code>page_view</code> events after deduplication by event ID and transparent bot/uncertain/internal filtering.</dd>
+      </div>
+      <div class="p-3.5 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
+        <dt class="font-mono font-bold text-[#F2F5EC]">Session (30m Inactivity)</dt>
+        <dd class="mt-1 text-[#9AA391]">Consecutive eligible events grouped per visitor token using a 30-minute inactivity window.</dd>
+      </div>
+      <div class="p-3.5 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
+        <dt class="font-mono font-bold text-[#F2F5EC]">Distinct Visitor Token</dt>
+        <dd class="mt-1 text-[#9AA391]">Distinguishable consented identifier within the selected interval, not a verified person. Shown as Unavailable when absent.</dd>
+      </div>
+      <div class="p-3.5 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
+        <dt class="font-mono font-bold text-[#F2F5EC]">Recent Activity (5m)</dt>
+        <dd class="mt-1 text-[#9AA391]">Eligible public traffic accepted within the trailing 5-minute window prior to refresh.</dd>
+      </div>
+    </dl>
+  </section>
+
 </div>
 @endsection
+
+@push('scripts')
+  <script src="{{ asset('js/traffic-dashboard.js') }}" defer></script>
+@endpush
 

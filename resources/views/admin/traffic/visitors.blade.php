@@ -79,9 +79,12 @@
       <div>
         <label for="visitor-bot-filter" class="block text-[10px] font-mono uppercase tracking-wider text-[#9AA391] mb-1">Bot detection</label>
         <select id="visitor-bot-filter" name="bot_filter" class="w-full px-3 py-2 bg-[#101210] border border-white/10 rounded-xl text-xs font-mono text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
-          <option value="" {{ !request('bot_filter') ? 'selected' : '' }}>All traffic</option>
-          <option value="humans" {{ request('bot_filter') === 'humans' ? 'selected' : '' }}>No bot signal</option>
-          <option value="bots" {{ request('bot_filter') === 'bots' ? 'selected' : '' }}>Bot signal detected</option>
+          <option value="" {{ !request('bot_filter') ? 'selected' : '' }}>Public traffic (excl. internal)</option>
+          <option value="humans" {{ request('bot_filter') === 'humans' ? 'selected' : '' }}>Human verified</option>
+          <option value="uncertain" {{ request('bot_filter') === 'uncertain' ? 'selected' : '' }}>Uncertain signal</option>
+          <option value="bots" {{ in_array(request('bot_filter'), ['bots', 'known_bots'], true) ? 'selected' : '' }}>Known bot signal</option>
+          <option value="internal" {{ request('bot_filter') === 'internal' ? 'selected' : '' }}>Internal staff</option>
+          <option value="all" {{ request('bot_filter') === 'all' ? 'selected' : '' }}>All classifications</option>
         </select>
       </div>
 

@@ -191,6 +191,7 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
 
     // Traffic & Visitor Intelligence
     Route::get('/traffic', [TrafficController::class, 'index'])->name('traffic.index');
+    Route::get('/traffic/snapshot', [TrafficController::class, 'snapshot'])->middleware('throttle:30,1,traffic-snapshot:')->name('traffic.snapshot');
     Route::get('/traffic/visitors', [TrafficController::class, 'visitors'])->name('traffic.visitors');
     Route::get('/traffic/export', [TrafficController::class, 'export'])->name('traffic.export')->middleware('role:super_admin,admin');
     Route::post('/traffic/purge', [TrafficController::class, 'purge'])->name('traffic.purge')->middleware('role:super_admin,admin');

@@ -5,13 +5,16 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\VisitorTraffic;
 use App\Services\ActivityLogger;
+use App\Services\TrafficAnalyticsService;
 use App\Support\DashboardDateRange;
 use App\Support\SpreadsheetCsv;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class TrafficController extends Controller
 {
@@ -20,221 +23,61 @@ class TrafficController extends Controller
     /**
      * Executive Traffic Overview Dashboard.
      */
-    public function index(Request $request)
+    public function index(Request $request, TrafficAnalyticsService $analytics)
     {
-        $period = $request->input('period', '30d');
-        $filterBot = $request->input('filter_bot', '0') === '1'; // default false: humans only
+        $data = $analytics->snapshot($request);
 
-        // Base query
-        $baseQuery = VisitorTraffic::query();
-        if (!$filterBot) {
-            $baseQuery->humans();
-        }
-        $baseQuery->period($period);
+        return view('admin.traffic.index', $data);
+    }
 
-        // Core KPIs
-        $totalPageviews = (clone $baseQuery)->count();
-        $uniqueVisitors = (clone $baseQuery)->distinct('visitor_id')->count('visitor_id');
-        $totalSessions = (clone $baseQuery)->whereNotNull('session_id')->distinct('session_id')->count('session_id');
-        $avgViewsPerSession = $totalSessions > 0 ? round($totalPageviews / $totalSessions, 1) : ($totalPageviews > 0 ? 1.0 : 0.0);
-
-        // Today's Real-time Live Counters
-        $todayPageviews = VisitorTraffic::humans()->whereDate('created_at', today())->count();
-        $todayUniques = VisitorTraffic::humans()->whereDate('created_at', today())->distinct('visitor_id')->count('visitor_id');
-        $todayBots = VisitorTraffic::bots()->whereDate('created_at', today())->count();
-
-        // Top Visited Pages (Paths)
-        $topPages = (clone $baseQuery)
-            ->select('path', DB::raw('count(*) as views'), DB::raw('count(distinct visitor_id) as uniques'))
-            ->groupBy('path')
-            ->orderByDesc('views')
-            ->limit(10)
-            ->get();
-
-        // Top Referrers
-        $topReferrers = (clone $baseQuery)
-            ->select('referer_domain', DB::raw('count(*) as count'))
-            ->groupBy('referer_domain')
-            ->orderByDesc('count')
-            ->limit(8)
-            ->get();
-
-        // Device Breakdown
-        $devices = (clone $baseQuery)
-            ->selectRaw(self::DEVICE_CATEGORY.' as device_type, count(*) as count')
-            ->groupByRaw(self::DEVICE_CATEGORY)
-            ->orderByDesc('count')
-            ->get();
-
-        $browsers = $this->familyBreakdown(clone $baseQuery, 'browser', VisitorTraffic::BROWSER_FAMILIES);
-        $operatingSystems = $this->familyBreakdown(clone $baseQuery, 'os', VisitorTraffic::OS_FAMILIES);
-
-        // Daily Traffic Trend (last 14 days or chosen period)
-        $timelineDays = match ($period) {
-            'today', '24h' => 1,
-            '7d' => 7,
-            '30d' => 14,
-            default => 14,
-        };
-
-        $chartData = [];
-        $maxDailyViews = 1;
-
-        for ($i = $timelineDays - 1; $i >= 0; $i--) {
-            $date = Carbon::today()->subDays($i);
-            $dateStr = $date->format('Y-m-d');
-            $label = $date->format('M d');
-
-            $dayViews = VisitorTraffic::query()
-                ->when(!$filterBot, fn($q) => $q->humans())
-                ->whereDate('created_at', $date)
-                ->count();
-
-            $dayUniques = VisitorTraffic::query()
-                ->when(!$filterBot, fn($q) => $q->humans())
-                ->whereDate('created_at', $date)
-                ->distinct('visitor_id')
-                ->count('visitor_id');
-
-            if ($dayViews > $maxDailyViews) {
-                $maxDailyViews = $dayViews;
-            }
-
-            $chartData[] = [
-                'date' => $dateStr,
-                'label' => $label,
-                'views' => $dayViews,
-                'uniques' => $dayUniques,
-            ];
+    /**
+     * Minute-refresh live snapshot endpoint (TRF09).
+     */
+    public function snapshot(Request $request, TrafficAnalyticsService $analytics): JsonResponse
+    {
+        try {
+            $data = $analytics->snapshot($request);
+        } catch (Throwable) {
+            return response()->json([
+                'status' => 'unavailable',
+                'message' => 'Traffic data source temporarily unavailable.',
+            ], 503, ['Cache-Control' => 'no-store, private']);
         }
 
-        // Recent 10 Live Visitor Hits
-        $recentHits = VisitorTraffic::latest()->limit(10)->get();
-
-        // -------------------------------------------------------------
-        // SVG Smooth Line Graph Coordinates Calculation
-        // -------------------------------------------------------------
-        $svgWidth = 1000;
-        $svgHeight = 260;
-        $padLeft = 48;
-        $padRight = 32;
-        $padTop = 24;
-        $padBottom = 48;
-        $plotW = $svgWidth - $padLeft - $padRight;
-        $plotH = $svgHeight - $padTop - $padBottom;
-        $zeroY = $padTop + $plotH; // 212
-
-        $pointCount = count($chartData);
-        $viewsPoints = [];
-        $uniquesPoints = [];
-
-        foreach ($chartData as $index => $item) {
-            $x = $pointCount > 1
-                ? $padLeft + ($index / ($pointCount - 1)) * $plotW
-                : $padLeft + ($plotW / 2);
-
-            $vRatio = $maxDailyViews > 0 ? ($item['views'] / $maxDailyViews) : 0;
-            $uRatio = $maxDailyViews > 0 ? ($item['uniques'] / $maxDailyViews) : 0;
-
-            $yV = $zeroY - ($vRatio * $plotH);
-            $yU = $zeroY - ($uRatio * $plotH);
-
-            $viewsPoints[] = [
-                'x' => round($x, 1),
-                'y' => round($yV, 1),
-                'val' => $item['views'],
-                'label' => $item['label'],
-                'date' => $item['date'],
-            ];
-
-            $uniquesPoints[] = [
-                'x' => round($x, 1),
-                'y' => round($yU, 1),
-                'val' => $item['uniques'],
-                'label' => $item['label'],
-                'date' => $item['date'],
-            ];
-        }
-
-        $buildSmoothPaths = function (array $points) use ($zeroY) {
-            if (empty($points)) {
-                return ['line' => '', 'area' => ''];
-            }
-
-            $n = count($points);
-            if ($n === 1) {
-                $p = $points[0];
-                return [
-                    'line' => "M {$p['x']},{$p['y']} L {$p['x']},{$p['y']}",
-                    'area' => "M {$p['x']},{$zeroY} L {$p['x']},{$p['y']} L {$p['x']},{$zeroY} Z",
-                ];
-            }
-
-            $linePath = "M {$points[0]['x']},{$points[0]['y']}";
-            for ($i = 0; $i < $n - 1; $i++) {
-                $curr = $points[$i];
-                $next = $points[$i + 1];
-                $cp1x = round($curr['x'] + ($next['x'] - $curr['x']) * 0.5, 1);
-                $cp1y = $curr['y'];
-                $cp2x = round($curr['x'] + ($next['x'] - $curr['x']) * 0.5, 1);
-                $cp2y = $next['y'];
-                $linePath .= " C {$cp1x},{$cp1y} {$cp2x},{$cp2y} {$next['x']},{$next['y']}";
-            }
-
-            $firstX = $points[0]['x'];
-            $lastX = $points[$n - 1]['x'];
-            $areaPath = "M {$firstX},{$zeroY} L {$points[0]['x']},{$points[0]['y']}";
-            for ($i = 0; $i < $n - 1; $i++) {
-                $curr = $points[$i];
-                $next = $points[$i + 1];
-                $cp1x = round($curr['x'] + ($next['x'] - $curr['x']) * 0.5, 1);
-                $cp1y = $curr['y'];
-                $cp2x = round($curr['x'] + ($next['x'] - $curr['x']) * 0.5, 1);
-                $cp2y = $next['y'];
-                $areaPath .= " C {$cp1x},{$cp1y} {$cp2x},{$cp2y} {$next['x']},{$next['y']}";
-            }
-            $areaPath .= " L {$lastX},{$zeroY} Z";
-
-            return ['line' => $linePath, 'area' => $areaPath];
-        };
-
-        $viewsSvg = $buildSmoothPaths($viewsPoints);
-        $uniquesSvg = $buildSmoothPaths($uniquesPoints);
-
-        $yTicks = [
-            ['y' => $padTop, 'val' => number_format($maxDailyViews)],
-            ['y' => round($padTop + $plotH * 0.33), 'val' => number_format(round($maxDailyViews * 0.67))],
-            ['y' => round($padTop + $plotH * 0.66), 'val' => number_format(round($maxDailyViews * 0.33))],
-            ['y' => $zeroY, 'val' => '0'],
-        ];
-
-        return view('admin.traffic.index', compact(
-            'period',
-            'filterBot',
-            'totalPageviews',
-            'uniqueVisitors',
-            'totalSessions',
-            'avgViewsPerSession',
-            'todayPageviews',
-            'todayUniques',
-            'todayBots',
-            'topPages',
-            'topReferrers',
-            'devices',
-            'browsers',
-            'operatingSystems',
-            'chartData',
-            'maxDailyViews',
-            'recentHits',
-            'viewsSvg',
-            'uniquesSvg',
-            'viewsPoints',
-            'uniquesPoints',
-            'yTicks',
-            'svgWidth',
-            'svgHeight',
-            'zeroY'
-        ));
+        return response()->json([
+            'status' => 'ok',
+            'period' => $data['period'],
+            'timezone' => $data['timezone'],
+            'filter_bot' => $data['filterBot'],
+            'include_uncertain' => $data['includeUncertain'],
+            'include_internal' => $data['includeInternal'],
+            'last_updated_iso' => $data['lastUpdatedIso'],
+            'last_updated_display' => $data['lastUpdatedDisplay'],
+            'latest_event_display' => $data['latestEventIso'],
+            'event_delay_seconds' => $data['eventDelaySeconds'],
+            'ingestion_failures_24h' => $data['ingestionFailures24h'],
+            'quarantined_24h' => $data['quarantined24h'],
+            'kpis' => [
+                'total_pageviews' => $data['totalPageviews'],
+                'total_pageviews_display' => number_format($data['totalPageviews']),
+                'today_pageviews_display' => number_format($data['todayPageviews']).' recorded today',
+                'unique_visitors' => $data['uniqueVisitors'],
+                'unique_visitors_display' => $data['uniqueVisitorsDisplay'],
+                'today_uniques_display' => $data['uniqueVisitorsDisplay'] === 'Unavailable'
+                    ? 'Measurement unavailable'
+                    : number_format($data['todayUniques']).' visitor tokens today',
+                'total_sessions' => $data['totalSessions'],
+                'total_sessions_display' => number_format($data['totalSessions']),
+                'avg_views_display' => $data['totalSessions'] > 0
+                    ? $data['avgViewsPerSession'].' events / 30m session'
+                    : 'Average unavailable',
+                'recent_activity_5m' => $data['recentActivity5m'],
+                'recent_activity_display' => number_format($data['recentActivity5m']),
+                'conversions_count' => $data['conversionsCount'],
+                'conversions_display' => number_format($data['conversionsCount']),
+            ],
+            'category_counts' => $data['categoryCounts'],
+        ], 200, ['Cache-Control' => 'no-store, private']);
     }
 
     /**
@@ -273,13 +116,18 @@ class TrafficController extends Controller
             $query->whereRaw('('.$expression.') = ?', [...$bindings, $browserFamily]);
         }
 
-        // Filter by Bot vs Human
-        if ($request->filled('bot_filter')) {
-            if ($request->bot_filter === 'humans') {
-                $query->humans();
-            } elseif ($request->bot_filter === 'bots') {
-                $query->bots();
-            }
+        // Filter by Bot vs Human / Uncertain / Internal
+        $botFilter = $request->input('bot_filter');
+        if ($botFilter === 'humans') {
+            $query->verifiedHumans();
+        } elseif ($botFilter === 'known_bots' || $botFilter === 'bots') {
+            $query->bots();
+        } elseif ($botFilter === 'uncertain') {
+            $query->uncertain();
+        } elseif ($botFilter === 'internal') {
+            $query->internal();
+        } elseif ($botFilter !== 'all') {
+            $query->where('traffic_classification', '!=', VisitorTraffic::CLASS_INTERNAL);
         }
 
         // Filter by Status Code
@@ -335,8 +183,16 @@ class TrafficController extends Controller
         $query = VisitorTraffic::latest();
         DashboardDateRange::fromRequest($request)?->apply($query);
 
+        if ($request->input('include_internal', '0') !== '1') {
+            $query->where('traffic_classification', '!=', VisitorTraffic::CLASS_INTERNAL);
+        }
+
         if ($request->input('filter_bot', '0') === '0') {
             $query->humans();
+        }
+
+        if ($request->input('include_uncertain', '1') !== '1') {
+            $query->where('traffic_classification', '!=', VisitorTraffic::CLASS_UNCERTAIN);
         }
 
         if ($request->filled('period') && $request->period !== 'all') {
