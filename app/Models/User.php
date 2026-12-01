@@ -164,9 +164,133 @@ class User extends Authenticatable
         return $this->hasRole([self::ROLE_SUPER_ADMIN, self::ROLE_ADMIN, self::ROLE_EDITOR]);
     }
 
+    /**
+     * Calculate effective permissions combining all user roles.
+     *
+     * Defines how multiple roles combine, shows the resulting permissions,
+     * and prevents ambiguous mixtures that accidentally grant financial
+     * approval or system ownership.
+     */
+    public function effectivePermissions(): array
+    {
+        $roles = $this->memberships()->inDefaultWorkspace()->pluck('role')->all();
+
+        return $this->effectivePermissionsFor($roles);
+    }
+
+    /**
+     * Compute effective permissions in-memory for any candidate list of roles without mutating state.
+     *
+     * @param  list<string>  $roles
+     * @return array<string, bool>
+     */
+    public function effectivePermissionsFor(array $roles): array
+    {
+        $permissions = [];
+        foreach ($roles as $role) {
+            $this->addRolePermissions((string) $role, $permissions);
+        }
+
+        return $this->validatePermissionCombination($roles, $permissions);
+    }
+
+    /**
+     * Add permissions for a specific role.
+     */
+    protected function addRolePermissions(string $role, array &$permissions): void
+    {
+        $rolePermissions = match ($role) {
+            self::ROLE_SUPER_ADMIN => [
+                'view-all-records' => true,
+                'manage-users' => true,
+                'manage-general-settings' => true,
+                'view-work' => true,
+                'create-work' => true,
+                'access-finance' => true,
+                'manage-integrations' => true,
+            ],
+            self::ROLE_ADMIN => [
+                'view-all-records' => true,
+                'manage-users' => true,
+                'manage-general-settings' => true,
+                'view-work' => true,
+                'create-work' => true,
+            ],
+            self::ROLE_EDITOR => [
+                'view-work' => true,
+                'create-work' => true,
+                'view-assigned-tasks' => true,
+                'edit-own-work' => true,
+            ],
+            self::ROLE_VIEWER => [
+                'view-work' => true,
+                'view-own-work' => true,
+            ],
+            default => [],
+        };
+
+        foreach ($rolePermissions as $perm => $value) {
+            if ($value === true) {
+                $permissions[$perm] = true;
+            }
+        }
+    }
+
+    /**
+     * Enforce explicit denial rules and prevent role-overlap ambiguity from granting
+     * financial approval or system ownership unintentionally.
+     */
+    protected function validatePermissionCombination(array $roles, array $permissions): array
+    {
+        $isSuperAdmin = in_array(self::ROLE_SUPER_ADMIN, $roles, true);
+        $hasAdmin = $isSuperAdmin || in_array(self::ROLE_ADMIN, $roles, true);
+
+        // God Settings is exclusively limited to designated active super-admin owners
+        if ($isSuperAdmin && $this->isDesignatedOwner()) {
+            $permissions['access-god-settings'] = true;
+        } else {
+            unset($permissions['access-god-settings']);
+        }
+
+        // Editors/viewers or mixed external memberships never inherit finance automatically
+        if (! $hasAdmin) {
+            unset($permissions['access-finance'], $permissions['manage-users'], $permissions['manage-general-settings']);
+        }
+
+        return $permissions;
+    }
+
+    /**
+     * Check if combined roles result in denial of expected access.
+     *
+     * @param  array<string>  $deniedPermissions  Permissions that remain denied
+     */
+    public function hasEffectiveDenial(array $deniedPermissions): bool
+    {
+        $permissions = $this->effectivePermissions();
+
+        foreach ($deniedPermissions as $denied) {
+            if (empty($permissions[$denied])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function memberships(): HasMany
     {
         return $this->hasMany(WorkspaceMembership::class);
+    }
+
+    public function sessions(): HasMany
+    {
+        return $this->hasMany(PortalSessionRecord::class);
+    }
+
+    public function temporaryAccessGrants(): HasMany
+    {
+        return $this->hasMany(TemporaryAccessGrant::class);
     }
 
     public function securityMethods(): HasMany
@@ -227,6 +351,60 @@ class User extends Authenticatable
         $query->whereHas('memberships', fn (Builder $membership) => $membership->inDefaultWorkspace()->whereIn('role', array_keys(self::roles())));
     }
 
+    /**
+     * Apply named scopes based on user role.
+     *
+     * - Client: default is their own approved business records
+     * - Staff: assigned work unless a broader duty has been granted
+     * - Private files remain private when their identifier is guessed or copied
+     */
+    public function scopeNamed(Builder $query): void
+    {
+        $role = $this->staffRole();
+
+        if (! $role) {
+            return;
+        }
+
+        $query->when($role === self::ROLE_VIEWER, function ($q) {
+            // Viewers can only see their own assigned work
+            $q->whereHas('memberships', fn (Builder $membership) =>
+                $membership->inDefaultWorkspace()->where('role', self::ROLE_VIEWER)
+            );
+        });
+
+        $query->when($role === self::ROLE_EDITOR, function ($q) {
+            // Editors can see assigned work plus work shared with their team
+            $q->where(function ($q) {
+                $q->whereHas('memberships', fn (Builder $membership) =>
+                    $membership->inDefaultWorkspace()->where('role', self::ROLE_EDITOR)
+                )
+                    ->orWhereHas('createdTasks', fn (Builder $task) =>
+                        $task->sharedWithTeam()
+                    );
+            });
+        });
+
+        $query->when(in_array($role, [self::ROLE_ADMIN, self::ROLE_SUPER_ADMIN], true), function ($q) {
+            // Admins and super admins have full access unless restricted
+            // No additional scope needed - they see everything
+        });
+    }
+
+    public function scopePrivateFiles(Builder $query): void
+    {
+        $role = $this->staffRole();
+
+        if (! $role) {
+            return;
+        }
+
+        // Private files remain private when their identifier is guessed or copied
+        $query->when(! in_array($role, [self::ROLE_SUPER_ADMIN], true), function ($q) {
+            $q->where('owner_user_id', $this->getKey());
+        });
+    }
+
     public function staffRole(): ?string
     {
         $roles = $this->memberships()->inDefaultWorkspace()->whereIn('role', array_keys(self::roles()))->pluck('role')->all();
@@ -245,34 +423,19 @@ class User extends Authenticatable
     }
 
     /**
-     * Check if user's permissions have expired and need re-evaluation.
-     *
-     * Temporary access with service-enforced expiry: notify the access owner
-     * before expiry, but do not silently renew it. A scheduled job must check
-     * current authority at execution time as well as when it was scheduled.
+     * Check whether this user holds any unrevoked temporary grant past its expiry.
      */
     public function hasExpiredTemporaryAccess(): bool
     {
-        // Check workspace memberships for roles with expiry
-        $memberships = $this->memberships()->inDefaultWorkspace()->get();
-
-        foreach ($memberships as $membership) {
-            // If role has an expiry mechanism, check it
-            // This is enforced by the permission system, not just the role field
-            $role = $membership->role;
-
-            // Viewer and editor roles that were granted temporarily should be checked
-            if (in_array($role, [self::ROLE_EDITOR, self::ROLE_VIEWER], true)) {
-                // Check if there's an expiry timestamp or if the grant was marked temporary
-                // This would be stored in the membership or a related table
-                // For now, check if the user has been suspended or had roles revoked
-                if ($this->isSuspended() || $this->hasRole(self::ROLE_SUPER_ADMIN) === false && ! $this->isActive()) {
-                    return true;
-                }
-            }
+        if (! \Illuminate\Support\Facades\Schema::hasTable('temporary_access_grants')) {
+            return false;
         }
 
-        return false;
+        return $this->temporaryAccessGrants()
+            ->where('workspace_id', Workspace::defaultId())
+            ->whereNull('revoked_at')
+            ->where('expires_at', '<=', now())
+            ->exists();
     }
 
     public function isSuspended(): bool

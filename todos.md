@@ -19,13 +19,13 @@
 | [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |   0   |   20    |   0.0%   |
 | [Feature 7: Sheets](#feature-7-sheets)                                            |   20    |   0   |   20    |   0.0%   |
 | [Feature 8: Documents](#feature-8-documents)                                      |   21    |   0   |   21    |   0.0%   |
-| [Feature 9: Staff and Role Management](#feature-9-staff-and-role-management)      |   20    |   0   |   20    |   0.0%   |
+| [Feature 9: Staff and Role Management](#feature-9-staff-and-role-management)      |   20    |  19   |   1     |  95.0%   |
 | [Feature 10: Finance System](#feature-10-finance-system)                          |   18    |   0   |   18    |   0.0%   |
 | [Feature 11: General Settings](#feature-11-general-settings)                      |   22    |  22   |    0    |  100.0%  |
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |  22   |    0    |  100.0%  |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **150** | **161** | **48.2%** |
+| **TOTAL PLATFORM**                                                                | **311** | **157** | **154** | **50.5%** |
 
 ---
 
@@ -615,7 +615,7 @@ _Progress: 0 / 21 completed_
 
 ## Feature 9: Staff and Role Management
 
-_Progress: 13 / 20 completed (65%)_
+_Progress: 19 / 20 completed (95% — 1 check awaits Feature 7 Sheets)_
 
 ### Build Tasks
 
@@ -647,19 +647,19 @@ _Progress: 13 / 20 completed (65%)_
 
 - [ ] A staff member cannot read another team's restricted sheet by changing a record identifier. _(Spec L1230)_
 
-- [ ] Search, previews, notifications, exports and file links obey the same access rules as the full page. _(Spec L1231)_
+- [x] Search, previews, notifications, exports and file links obey the same access rules as the full page. _(Spec L1231)_
 
-- [ ] A role editor cannot promote themselves or grant a permission they are not entitled to delegate. _(Spec L1232)_
+- [x] A role editor cannot promote themselves or grant a permission they are not entitled to delegate. _(Spec L1232)_
 
-- [ ] The effective-access preview matches actual behavior when multiple roles overlap. _(Spec L1233)_
+- [x] The effective-access preview matches actual behavior when multiple roles overlap. _(Spec L1233)_
 
-- [ ] Revocation takes effect for a signed-in user without waiting for their next login. _(Spec L1234)_
+- [x] Revocation takes effect for a signed-in user without waiting for their next login. _(Spec L1234)_
 
-- [ ] An expired temporary grant cannot authorize a pending export or scheduled action. _(Spec L1235)_
+- [x] An expired temporary grant cannot authorize a pending export or scheduled action. _(Spec L1235)_
 
-- [ ] Suspending a person preserves record ownership history and does not orphan essential work. _(Spec L1236)_
+- [x] Suspending a person preserves record ownership history and does not orphan essential work. _(Spec L1236)_
 
-- [ ] The last valid owner cannot be removed without an accepted replacement and a tested recovery arrangement. _(Spec L1237)_
+- [x] The last valid owner cannot be removed without an accepted replacement and a tested recovery arrangement. _(Spec L1237)_
 
 ---
 

@@ -33,6 +33,17 @@ use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\Auth\PortalSessionController;
 use App\Http\Middleware\TrackVisitorTraffic;
 
+/*
+|--------------------------------------------------------------------------
+| Web Routes
+|--------------------------------------------------------------------------
+|
+| Here is where you can register web routes for your application. These
+| routes are loaded by the RouteServiceProvider within a group which
+| is assigned the "web" middleware group. Enjoy building your app!
+|--------------------------------------------------------------------------
+*/
+
 // Admin Authentication Routes (Guest accessible)
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
@@ -295,6 +306,7 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
         Route::post('/{user}/revoke', [StaffController::class, 'revoke'])->name('revoke');
         Route::post('/{user}/suspend', [StaffController::class, 'suspend'])->name('suspend');
         Route::post('/{user}/restore', [StaffController::class, 'restore'])->name('restore');
+        Route::post('/{user}/temporary-access', [StaffController::class, 'grantTemporaryAccess'])->name('temporary-access');
         Route::post('/{user}/apply-role-changes', [StaffController::class, 'applyRoleChanges'])->name('apply-role-changes');
     });
 });
