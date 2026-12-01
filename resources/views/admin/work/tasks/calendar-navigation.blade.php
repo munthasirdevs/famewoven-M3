@@ -3,7 +3,7 @@
   $monthFilters = ['view' => 'calendar'] + array_diff_key($taskFilters, ['month' => true]);
 @endphp
 
-<section class="workspace-panel work-stack" aria-labelledby="work-calendar-month-heading">
+<section class="workspace-panel work-stack work-calendar-controls" aria-labelledby="work-calendar-month-heading">
   <h2 id="work-calendar-month-heading">{{ $month->format('F Y') }}</h2>
   <p class="work-muted">Timed deadlines are shown in UTC.</p>
   <nav class="work-actions" aria-label="Calendar months">
