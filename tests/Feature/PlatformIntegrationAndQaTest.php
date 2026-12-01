@@ -241,6 +241,11 @@ class PlatformIntegrationAndQaTest extends TestCase
         $this->assertStringContainsString('cursor: pointer', $workspaceCss);
         $this->assertStringContainsString('cursor: not-allowed', $workspaceCss);
 
-        $this->get(route('home'))->assertOk()->assertSee('id="custom-cursor-dot" aria-hidden="true"', false);
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSee('id="custom-cursor-dot" aria-hidden="true"', false)
+            ->assertDontSee('id="bg"', false)
+            ->assertDontSee('js/bg.js', false);
+        $this->assertFileDoesNotExist(public_path('js/bg.js'));
     }
 }

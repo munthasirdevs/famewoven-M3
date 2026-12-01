@@ -87,9 +87,6 @@
   <div id="custom-cursor-dot" aria-hidden="true"></div>
   <div id="custom-cursor-ring" aria-hidden="true"></div>
 
-  <!-- Background Weave Helix Canvas -->
-  <canvas id="bg" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
-
   @if(request()->is('/') && (!isset($hideLoader) || !$hideLoader))
   <!-- Loading Screen (Session controlled) -->
   <div id="loader" class="fixed inset-0 z-[999] bg-[#080A07] grid place-items-center">
@@ -122,7 +119,6 @@
   @include('components.cookie-banner')
 
   <!-- Scripts -->
-  <script defer src="{{ asset('js/bg.js') }}"></script>
   <script defer src="{{ asset('js/loader.js') }}"></script>
   <script defer src="{{ asset('js/header.js') }}"></script>
   <script defer src="{{ asset('js/hero.js') }}"></script>
