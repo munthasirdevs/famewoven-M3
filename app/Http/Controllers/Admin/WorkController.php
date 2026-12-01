@@ -17,6 +17,7 @@ use App\Support\WorkTaskNotices;
 use App\Support\WorkTaskWorkflow;
 use Carbon\CarbonImmutable;
 use Closure;
+use DateTimeZone;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
@@ -838,6 +839,10 @@ class WorkController extends Controller
             $item = $this->schedule($item, $actor, $role, $asOf);
             $canManageAssignment = $editable && $manager;
             $staffChoices = $canManageAssignment ? $this->activeStaffChoices($workspace) : [];
+            $canManageRecurrence = $manager && $record->archived_at === null;
+            $recurrence = $canManageRecurrence ? DB::table('work_task_recurrences')->where('template_task_id', $item->id)->first([
+                'revision', 'frequency', 'timezone', 'local_time', 'next_local_date', 'next_at', 'disabled_at', 'hold_reason',
+            ]) : null;
 
             return $this->view('tasks.show', [
                 'project' => $record,
@@ -849,6 +854,10 @@ class WorkController extends Controller
                 'activities' => $this->taskActivities($actor, $role, $workspace, $item->id),
                 'canManageAssignment' => $canManageAssignment,
                 'canEditSchedule' => $editable && $manager,
+                'canManageRecurrence' => $canManageRecurrence,
+                'recurrence' => $recurrence,
+                'recurrenceTimezones' => $canManageRecurrence && ($recurrence === null || $recurrence->disabled_at !== null)
+                    ? DateTimeZone::listIdentifiers() : [],
                 'assignmentChoices' => $staffChoices,
                 'canCreateSubtask' => $editable && $manager,
                 'canEditChecklist' => $editable && $this->managesChecklist($actor, $role, $record, $item),

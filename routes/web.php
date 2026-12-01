@@ -133,6 +133,10 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
                 Route::patch('/tasks/{task}/assignment', 'updateAssignment')->whereUuid('task')->name('tasks.assignment');
                 Route::get('/tasks/{task}/schedule', 'editSchedule')->whereUuid('task')->name('tasks.schedule.edit');
                 Route::patch('/tasks/{task}/schedule', 'updateSchedule')->whereUuid('task')->name('tasks.schedule.update');
+                Route::post('/tasks/{task}/recurrence', [\App\Http\Controllers\Admin\WorkTaskRecurrenceController::class, 'store'])
+                    ->whereUuid('task')->name('tasks.recurrence.store');
+                Route::delete('/tasks/{task}/recurrence', [\App\Http\Controllers\Admin\WorkTaskRecurrenceController::class, 'stop'])
+                    ->whereUuid('task')->name('tasks.recurrence.stop');
                 Route::post('/tasks/{task}/shares', 'storeShare')->whereUuid('task')->name('tasks.shares.store');
                 Route::delete('/tasks/{task}/shares/{share}', 'destroyShare')->whereUuid(['task', 'share'])->name('tasks.shares.destroy');
             });

@@ -6,6 +6,7 @@ use App\Services\OnboardingService;
 use App\Services\PortalSessionRegistry;
 use App\Services\TrafficRetentionService;
 use App\Support\WorkTaskNotices;
+use App\Support\WorkTaskRecurrences;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -63,3 +64,12 @@ Artisan::command('work:deliver-notices', function (): int {
 })->purpose('Queue due reminders and deliver pending in-app Work notifications');
 
 Schedule::command('work:deliver-notices')->everyMinute();
+
+Artisan::command('work:run-recurrences', function (): int {
+    $counts = WorkTaskRecurrences::run(Workspace::defaultId());
+    $this->info(sprintf('%d occurrence(s) created, %d rule(s) held.', $counts['created'], $counts['held']));
+
+    return 0;
+})->purpose('Create due recurring Work tasks');
+
+Schedule::command('work:run-recurrences')->everyMinute();

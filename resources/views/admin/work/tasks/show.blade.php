@@ -97,6 +97,9 @@
     @if ($task->available_actions !== [])
       @include('admin.work.tasks.transition-actions')
     @endif
+    @if ($canManageRecurrence)
+      @include('admin.work.tasks.recurrence')
+    @endif
     @include('admin.work.tasks.subtasks')
     @include('admin.work.tasks.checklist')
     @include('admin.work.tasks.dependencies')

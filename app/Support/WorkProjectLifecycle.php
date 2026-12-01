@@ -39,7 +39,8 @@ final class WorkProjectLifecycle
         abort_if($action === 'archive' && ! self::canArchive($project->id), 409, 'Finish or cancel active tasks before archiving this project.', self::HEADERS);
         abort_unless($revision < 4294967295, 409, 'This project cannot accept another revision.', self::HEADERS);
 
-        $at = Date::now('UTC')->toDateTimeString();
+        $now = Date::now('UTC')->toImmutable();
+        $at = $now->toDateTimeString();
         $fields = match ($action) {
             'archive' => ['archived_at' => $at],
             'restore' => ['archived_at' => null],
@@ -50,6 +51,9 @@ final class WorkProjectLifecycle
             ->update($fields + ['revision' => $revision + 1, 'updated_at' => $at]);
         abort_unless($saved === 1, 409, 'This project changed. Reload it before trying again.', self::HEADERS);
         $after = self::state((object) ($fields + (array) $project));
+        if ($after === 'active') {
+            WorkTaskRecurrences::skipMissed($project->id, $now);
+        }
         DB::table('work_project_events')->insert([
             'project_id' => $project->id,
             'revision' => $revision + 1,

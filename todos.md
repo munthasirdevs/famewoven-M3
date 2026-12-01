@@ -14,7 +14,7 @@
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  22   |   0    |  100.0%  |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  13   |   5    |  72.2%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   3   |   14    |  17.6%   |
-| [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   16  |   3     |  84.2%   |
+| [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   18  |   1     |  94.7%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |  17   |   0    |  100.0%  |
 | [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |   0   |   20    |   0.0%   |
 | [Feature 7: Sheets](#feature-7-sheets)                                            |   20    |   0   |   20    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **72** | **239** | **23.2%** |
+| **TOTAL PLATFORM**                                                                | **311** | **74** | **237** | **23.8%** |
 
 ---
 
@@ -299,7 +299,7 @@ _Progress: 3 / 17 completed_
 
 ## Feature 4: Enterprise Task Management
 
-_Progress: 16 / 19 completed_
+_Progress: 18 / 19 completed_
 
 ### Build Tasks
 
@@ -351,7 +351,9 @@ _Progress: 16 / 19 completed_
 
   **Progress.** Managers can edit task dates. A stale submission preserves the saved version and shows the current and proposed dates for explicit review. A successful edit records only changed fields with their previous and new values. Managers can archive completed projects, open their read-only history, and restore them with a recorded reason. A restored project keeps its prior pause state. The isolated Work suite passed 51 tests with 2,146 assertions, including archive guards, permissions, restoration, and preserved task and client conversation records. Permanent deletion requires an approved retention policy.
 
-- [ ] **`4.13`** Add recurring tasks only with clear recurrence rules, timezone, next occurrence, and a stable occurrence identity. A repeated background attempt must not create duplicate tasks. A paused project must not keep assigning new work silently. _(Spec L671)_
+- [x] **`4.13`** Add recurring tasks only with clear recurrence rules, timezone, next occurrence, and a stable occurrence identity. A repeated background attempt must not create duplicate tasks. A paused project must not keep assigning new work silently. _(Spec L671)_
+
+  **Verified.** Managers can schedule or stop daily and weekly rules with an IANA timezone and displayed next occurrence. The worker uses a durable identity for each scheduled time. Paused and archived projects do not generate work, and reopening scheduling skips past slots. Three recurrence tests passed with 115 assertions, including daylight-saving transitions, current permissions, restart, and paused projects. Isolated Chromium verified keyboard setup and stopping, local and UTC times, and viewer access at 320 CSS pixels with 200% text.
 
 ### Acceptance Checks
 
@@ -375,7 +377,9 @@ _Progress: 16 / 19 completed_
 
   **Verified.** The scoped HTTP tests covered expired check-ins, role revocation, and a failing presence store. Isolated Chromium showed Offline for a missed check and Unknown after a service error. Reconnecting restored the roster. Task status, assignment, revision, and dates were preserved.
 
-- [ ] Run a recurring-task job twice and confirm exactly one occurrence is created. _(Spec L684)_
+- [x] Run a recurring-task job twice and confirm exactly one occurrence is created. _(Spec L684)_
+
+  **Verified.** Two runs of the due-task command produced one task, one occurrence record, and one assignment notice. Replaying an already recorded slot reused the same occurrence identity without producing another task.
 
 ---
 
