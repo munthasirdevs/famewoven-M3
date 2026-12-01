@@ -11,7 +11,7 @@
 | Section / Module                                                                  |  Total  | Done  | Pending | Progress |
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
-| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  15   |   7    |  68.2%   |
+| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  16   |   6    |  72.7%   |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   0   |   18    |   0.0%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **19** | **292** | **6.1%** |
+| **TOTAL PLATFORM**                                                                | **311** | **20** | **291** | **6.4%** |
 
 ---
 
@@ -63,7 +63,7 @@ _Progress: 1 / 11 completed_
 
 ## Feature 1: Separate Role Logins
 
-_Progress: 15 / 22 completed_
+_Progress: 16 / 22 completed_
 
 ### Build Tasks
 
@@ -129,7 +129,9 @@ _Progress: 15 / 22 completed_
 
   **Verified.** Independent PHP processes on the same SQLite database overlapped admin and client sign-in attempts after four failures. Exactly one reached the password checker. The competing request received a one-second retry, and the database recorded one violation, a 300-second block, and no outstanding leases.
 
-- [ ] Rotating login pages, addresses or browser identifiers does not remove every protection. _(Spec L407)_
+- [x] Rotating login pages, addresses or browser identifiers does not remove every protection. _(Spec L407)_
+
+  **Verified.** A database-backed HTTP test rotated five distinct cookies and browser identifiers across the four portals. A sixth browser still received a 300-second restriction, was blocked at 299 seconds, and could sign in at expiry. Existing tests cover source and account limits across changing network addresses. The focused suite passed eight tests with 446 assertions.
 
 - [ ] A malicious stranger cannot disable the legitimate person's entire account just by entering their email repeatedly. _(Spec L408)_
 

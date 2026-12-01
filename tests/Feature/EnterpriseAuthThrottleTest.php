@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -68,6 +69,41 @@ class EnterpriseAuthThrottleTest extends TestCase
         $blocked = $this->submitPassword($client->email, self::PASSWORD)->assertStatus(429)->assertHeader('Retry-After');
         $this->assertGreaterThan(0, (int) $blocked->headers->get('Retry-After'));
         $this->assertGuest();
+    }
+
+    public function test_rotating_browser_sessions_and_portals_does_not_reset_the_account_origin_limit(): void
+    {
+        $this->freezeSecond();
+        config([
+            'session.driver' => 'database',
+            'session.connection' => null,
+            'auth_throttle.password_short_delay' => 1,
+        ]);
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.24']);
+        $client = $this->client();
+        $sessions = [];
+
+        foreach (['admin', 'influencer', 'partner', 'client', 'admin'] as $attempt => $portal) {
+            if ($attempt >= 3) {
+                $this->travel(1)->seconds();
+            }
+
+            $session = $this->openDistinctBrowser($portal, 'ThrottleFixtureBrowser/'.($attempt + 1));
+            $sessions[] = $session;
+            $this->failPassword($client->email, $portal)->assertCookie(config('session.cookie'), $session);
+        }
+
+        $blockedAt = now()->toImmutable();
+        $sixthBrowser = $this->openDistinctBrowser('client', 'ThrottleFixtureBrowser/6');
+        $this->assertCount(6, array_unique([...$sessions, $sixthBrowser]));
+        $this->assertRestricted($client->email, 300)->assertCookie(config('session.cookie'), $sixthBrowser);
+        $this->assertGuest();
+
+        $this->travelTo($blockedAt->addSeconds(299));
+        $this->assertRestricted($client->email, 1);
+        $this->travelTo($blockedAt->addSeconds(300));
+        $this->submitPassword($client->email, self::PASSWORD)->assertRedirect('/client');
+        $this->assertAuthenticatedAs($client);
     }
 
     public function test_twenty_distributed_failures_restrict_password_sign_in_without_disabling_the_account(): void
@@ -215,6 +251,21 @@ class EnterpriseAuthThrottleTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->app['session']->forgetDrivers();
         $this->app->forgetInstance('session.store');
+    }
+
+    private function openDistinctBrowser(string $portal, string $userAgent): string
+    {
+        $this->clearResolvedBrowserSession();
+        $this->app->forgetInstance('auth.driver');
+        $this->app->forgetInstance('redirect');
+        $session = Str::random(40);
+        $this->withCredentials()->withCookie(config('session.cookie'), $session)
+            ->withHeader('User-Agent', $userAgent)
+            ->get("/{$portal}/login")
+            ->assertOk()->assertCookie(config('session.cookie'), $session);
+        $this->assertDatabaseHas('sessions', ['id' => $session, 'user_agent' => $userAgent, 'ip_address' => '192.0.2.24']);
+
+        return $session;
     }
 
     private function failPassword(string $email, string $portal = 'client'): TestResponse
