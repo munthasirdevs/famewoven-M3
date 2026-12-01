@@ -148,6 +148,116 @@ class RoleDashboardTest extends TestCase
         $this->assertCount(0, $xpath->query('//*[@data-dashboard-card]'));
     }
 
+    public function test_viewer_refresh_ignores_requested_governance_and_finance_cards(): void
+    {
+        config(['session.driver' => 'database', 'session.connection' => null]);
+        $viewer = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'active']);
+        $this->accessRequest(['name' => 'Private governance applicant fixture']);
+        $this->useBrowser()->post(route('admin.login.submit'), ['email' => $viewer->email, 'password' => 'password'])
+            ->assertRedirect(route('admin.dashboard'));
+        $cookie = session()->getId();
+
+        DB::enableQueryLog();
+        $response = $this->useBrowser($cookie)->get(route('admin.dashboard', [
+            'dashboardMode' => 'administrator',
+            'cards' => ['access-requests', 'active-staff', 'outstanding-invoices'],
+            'include_finance' => 1,
+        ]));
+        $queries = array_column(DB::getQueryLog(), 'query');
+        DB::disableQueryLog();
+        DB::flushQueryLog();
+
+        $this->assertViewerDashboard($response);
+        $response->assertDontSee('Private governance applicant fixture')
+            ->assertDontSee('outstanding-invoices');
+        $restrictedQueries = array_filter($queries, fn (string $sql) => preg_match('/\b(?:onboarding_requests|invoices|invoice_items|invoice_payments)\b|\bselect\s+count\(\*\).*?\bfrom\s+["`]?users\b/i', $sql));
+        $this->assertSame([], $restrictedQueries);
+    }
+
+    public function test_demotion_revokes_dashboard_refresh_and_saved_governance_link_before_fresh_viewer_sign_in(): void
+    {
+        config(['session.driver' => 'database', 'session.connection' => null]);
+        $administrator = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
+        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $this->accessRequest(['name' => 'Private governance applicant fixture']);
+
+        $refreshCookie = $this->persistAdministratorBrowser($administrator);
+        $governanceCookie = $this->persistAdministratorBrowser($administrator);
+        $this->assertNotSame($refreshCookie, $governanceCookie);
+        $initial = $this->useBrowser($refreshCookie)->get(route('admin.dashboard'))->assertOk()
+            ->assertViewHas('dashboardMode', 'administrator');
+        $this->assertPrivateNoStore($initial);
+        $xpath = $this->document($initial);
+        $refreshLink = $xpath->query('//a[@data-dashboard-refresh]/@href');
+        $governanceLink = $xpath->query('//a[@data-dashboard-card="access-requests"]/@href');
+        $this->assertCount(1, $refreshLink);
+        $this->assertCount(1, $governanceLink);
+        $refreshUrl = $refreshLink->item(0)->nodeValue;
+        $governanceUrl = $governanceLink->item(0)->nodeValue;
+        $this->assertSame(route('admin.dashboard'), $refreshUrl);
+        $this->assertSame(route('admin.onboarding.index'), $governanceUrl);
+        $this->useBrowser($governanceCookie)->get($governanceUrl)->assertOk()->assertSee('Private governance applicant fixture');
+
+        $directory = route('admin.users.index');
+        $this->useBrowser()->actingAsWithMfa($owner)->from($directory)
+            ->patch(route('admin.users.update', $administrator), ['role' => User::ROLE_VIEWER, 'status' => 'active'])
+            ->assertRedirect($directory)->assertSessionDoesntHaveErrors();
+        $this->assertSame(User::ROLE_VIEWER, $administrator->fresh()->staffRole());
+
+        $this->useBrowser($refreshCookie)->get($refreshUrl)->assertRedirect(route('admin.login'));
+        $this->assertGuest();
+        $this->useBrowser($governanceCookie)->get($governanceUrl)->assertRedirect(route('admin.login'));
+        $this->assertGuest();
+
+        $this->useBrowser()->post(route('admin.login.submit'), ['email' => $administrator->email, 'password' => 'password'])
+            ->assertRedirect($refreshUrl);
+        $viewerCookie = session()->getId();
+        $this->assertNotSame($refreshCookie, $viewerCookie);
+        $this->assertNotSame($governanceCookie, $viewerCookie);
+
+        $this->assertViewerDashboard($this->useBrowser($viewerCookie)->get($refreshUrl));
+        $this->useBrowser($viewerCookie)->get($governanceUrl)->assertForbidden()->assertDontSee('Private governance applicant fixture');
+    }
+
+    private function assertViewerDashboard(TestResponse $response): void
+    {
+        $response->assertOk()->assertViewHas('dashboardMode', 'viewer');
+        $this->assertPrivateNoStore($response);
+        $viewerCards = ['strategy-total', 'creator-total', 'subscriber-active', 'traffic-today'];
+        $this->assertEqualsCanonicalizing($viewerCards, array_column($response->viewData('cards'), 'key'));
+        $xpath = $this->document($response);
+        $renderedCards = $xpath->query('//*[@data-dashboard-card]/@data-dashboard-card');
+        $this->assertEqualsCanonicalizing($viewerCards, array_map(fn ($card) => $card->nodeValue, iterator_to_array($renderedCards)));
+        $response->assertDontSee(route('admin.onboarding.index'))->assertDontSee(route('admin.users.index'));
+    }
+
+    private function assertPrivateNoStore(TestResponse $response): void
+    {
+        $this->assertTrue($response->headers->hasCacheControlDirective('private'));
+        $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
+    }
+
+    private function persistAdministratorBrowser(User $administrator): string
+    {
+        $this->useBrowser()->actingAsWithMfa($administrator);
+        $this->app['auth']->guard('web')->login($administrator);
+        session()->save();
+        $cookie = session()->getId();
+        $this->assertDatabaseHas('sessions', ['id' => $cookie, 'user_id' => $administrator->id]);
+
+        return $cookie;
+    }
+
+    private function useBrowser(?string $cookie = null): static
+    {
+        $this->app['auth']->forgetGuards();
+        $this->app->forgetInstance('auth.driver');
+        session()->flush();
+        session()->setId($cookie);
+
+        return $this->withCredentials()->withCookie(config('session.cookie'), session()->getId());
+    }
+
     private function seedStaffRecords(): void
     {
         $workspace = Workspace::query()->create(['name' => 'Another Workspace', 'slug' => 'another-workspace']);

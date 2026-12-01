@@ -173,6 +173,8 @@ _Progress: 2 / 18 completed_
 
 - [ ] **`2.03` Filter data before calculating totals.** A person without finance access must not receive finance values through card responses, hidden fields, comparison percentages, exports, notifications, or search suggestions. Recheck access when a card is opened and when its data refreshes. _(Spec L449)_
 
+  **Verified for current dashboard sources.** The refresh action recalculates the permitted cards with the current session. Tests verified that viewer-supplied filters cannot trigger governance or finance queries, and that demotion blocks both the old refresh session and a previously saved governance link. The focused suites passed 18 tests with 398 assertions. Finance-specific checks remain open pending tracked invoice and ledger sources, record-level finance permissions, and the associated export, search, and notification paths.
+
 - [ ] **`2.04` Define each metric in plain English.** Publish whether a count includes archived items, overdue work, cancelled work, partial payments, or records outside the current filter. Give financial totals a currency and never add unlike currencies without an explicitly defined conversion basis. _(Spec L452)_
 
 - [ ] **`2.05` Make date filtering reliable.** Include Today, Last 7 days, This month, and a custom range. Show the timezone and whether the boundaries include the selected final day. Show No comparable period when a comparison would be misleading. _(Spec L455)_

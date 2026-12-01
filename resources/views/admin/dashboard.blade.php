@@ -64,6 +64,10 @@
 
 @section('content')
   <div class="dashboard-overview" data-dashboard-mode="{{ $dashboardMode }}">
+    <div class="flex justify-end">
+      <a class="workspace-action" href="{{ route('admin.dashboard') }}" data-dashboard-refresh>Refresh dashboard</a>
+    </div>
+
     @if ($dashboardMode === 'viewer')
       <p class="dashboard-read-only">You have read-only access to these workspace records.</p>
     @endif
