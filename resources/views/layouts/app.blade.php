@@ -84,8 +84,8 @@
   <div class="grain-overlay"></div>
 
   <!-- Custom Cursor -->
-  <div id="custom-cursor-dot"></div>
-  <div id="custom-cursor-ring"></div>
+  <div id="custom-cursor-dot" aria-hidden="true"></div>
+  <div id="custom-cursor-ring" aria-hidden="true"></div>
 
   <!-- Background Weave Helix Canvas -->
   <canvas id="bg" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>

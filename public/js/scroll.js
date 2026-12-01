@@ -4,79 +4,125 @@
  */
 
 document.addEventListener('DOMContentLoaded', function () {
-  const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+  const hasFinePointer = window.matchMedia('(hover: hover) and (any-pointer: fine)').matches;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // 1. Liquid Glass Specular Sheen Cursor Tracker (Section 6)
-  if (!isTouch) {
-    document.querySelectorAll('.glass').forEach(el => {
-      el.addEventListener('pointermove', e => {
-        const r = el.getBoundingClientRect();
-        el.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-        el.style.setProperty('--my', (e.clientY - r.top) + 'px');
-      });
-    });
+  if (hasFinePointer) {
+    document.addEventListener('pointermove', e => {
+      if (e.pointerType !== 'mouse') return;
+      const card = e.target && e.target.closest ? e.target.closest('.glass') : null;
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+      card.style.setProperty('--my', (e.clientY - r.top) + 'px');
+    }, { passive: true });
   }
 
   // 2. Custom Cursor with "View" state over case studies (Section 9.3)
   const cursorDot = document.getElementById('custom-cursor-dot');
   const cursorRing = document.getElementById('custom-cursor-ring');
 
-  if (cursorDot && cursorRing && !isTouch && !reduceMotion && typeof gsap !== 'undefined') {
-    document.documentElement.classList.add('has-custom-cursor');
-    gsap.set([cursorDot, cursorRing], { xPercent: -50, yPercent: -50, opacity: 0 });
+  if (cursorDot && cursorRing && hasFinePointer && !reduceMotion) {
+    let active = false;
+    let pointerX = -100;
+    let pointerY = -100;
+    let ringX = -100;
+    let ringY = -100;
+    let rafId = null;
 
-    const xToDot = gsap.quickTo(cursorDot, 'x', { duration: 0.08, ease: 'power2.out' });
-    const yToDot = gsap.quickTo(cursorDot, 'y', { duration: 0.08, ease: 'power2.out' });
-    const xToRing = gsap.quickTo(cursorRing, 'x', { duration: 0.25, ease: 'power2.out' });
-    const yToRing = gsap.quickTo(cursorRing, 'y', { duration: 0.25, ease: 'power2.out' });
+    const nativeCursorSelector = 'input, textarea, select, [contenteditable="true"], iframe, video, [disabled]';
+    const viewSelector = '.case-study-card, [data-cursor-view]';
+    const interactiveSelector = 'a, button, .interactive-card, [role="button"]';
 
-    let hasMoved = false;
+    const showCursor = (x, y) => {
+      pointerX = x;
+      pointerY = y;
+      if (!active) {
+        active = true;
+        ringX = x;
+        ringY = y;
+        document.documentElement.classList.add('has-custom-cursor');
+        cursorDot.style.display = 'block';
+        cursorRing.style.display = 'flex';
+        cursorDot.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+        cursorRing.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+        cursorDot.style.opacity = '1';
+        cursorRing.style.opacity = '1';
+        startLoop();
+      }
+    };
+
+    const disableCursor = () => {
+      active = false;
+      document.documentElement.classList.remove('has-custom-cursor');
+      cursorRing.classList.remove('cursor-view', 'cursor-hover');
+      cursorRing.textContent = '';
+      cursorDot.style.opacity = '0';
+      cursorRing.style.opacity = '0';
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    };
+
+    const startLoop = () => {
+      if (rafId !== null) return;
+      const tick = () => {
+        if (!active) {
+          rafId = null;
+          return;
+        }
+        ringX += (pointerX - ringX) * 0.22;
+        ringY += (pointerY - ringY) * 0.22;
+        cursorDot.style.transform = `translate3d(${pointerX}px, ${pointerY}px, 0) translate(-50%, -50%)`;
+        cursorRing.style.transform = `translate3d(${ringX}px, ${ringY}px, 0) translate(-50%, -50%)`;
+        rafId = requestAnimationFrame(tick);
+      };
+      rafId = requestAnimationFrame(tick);
+    };
 
     window.addEventListener('pointermove', e => {
-      if (!hasMoved) {
-        hasMoved = true;
-        gsap.to([cursorDot, cursorRing], { opacity: 1, duration: 0.25 });
+      if (e.pointerType && e.pointerType !== 'mouse') {
+        disableCursor();
+        return;
       }
-      xToDot(e.clientX);
-      yToDot(e.clientY);
-      xToRing(e.clientX);
-      yToRing(e.clientY);
-    });
-
-    document.addEventListener('mouseenter', () => {
-      if (hasMoved) {
-        gsap.to([cursorDot, cursorRing], { opacity: 1, duration: 0.2 });
+      const target = e.target && e.target.closest ? e.target : null;
+      if (target && target.closest(nativeCursorSelector)) {
+        cursorDot.style.opacity = '0';
+        cursorRing.style.opacity = '0';
+        pointerX = e.clientX;
+        pointerY = e.clientY;
+        return;
       }
-    });
+      showCursor(e.clientX, e.clientY);
+      cursorRing.style.opacity = '1';
 
-    document.addEventListener('mouseleave', () => {
-      gsap.to([cursorDot, cursorRing], { opacity: 0, duration: 0.2 });
-    });
-
-    // Enlarge ring and display "View" text over interactive elements
-    document.querySelectorAll('a, button, .interactive-card, .case-study-card, input, textarea, select, [role="button"]').forEach(el => {
-      el.addEventListener('mouseenter', () => {
-        if (el.classList.contains('case-study-card') || el.hasAttribute('data-cursor-view')) {
-          cursorRing.classList.add('cursor-view');
-          cursorRing.textContent = 'View';
-          gsap.to(cursorDot, { scale: 0.5, opacity: 0, duration: 0.2 });
-          gsap.to(cursorRing, { scale: 1, duration: 0.25 });
-        } else {
-          cursorRing.style.borderColor = 'rgba(212, 245, 79, 0.8)';
-          gsap.to(cursorRing, { scale: 1.25, duration: 0.25 });
-          gsap.to(cursorDot, { scale: 1.15, rotation: 6, duration: 0.25 });
-        }
-      });
-      el.addEventListener('mouseleave', () => {
+      if (target && target.closest(viewSelector)) {
+        cursorRing.classList.add('cursor-view');
+        cursorRing.classList.remove('cursor-hover');
+        if (cursorRing.textContent !== 'View') cursorRing.textContent = 'View';
+        cursorDot.style.opacity = '0';
+      } else if (target && target.closest(interactiveSelector)) {
         cursorRing.classList.remove('cursor-view');
-        cursorRing.textContent = '';
-        cursorRing.style.borderColor = 'rgba(212, 245, 79, 0.4)';
-        gsap.to(cursorRing, { scale: 1, duration: 0.25 });
-        gsap.to(cursorDot, { scale: 1, opacity: 1, rotation: 0, duration: 0.25 });
-      });
+        cursorRing.classList.add('cursor-hover');
+        if (cursorRing.textContent !== '') cursorRing.textContent = '';
+        cursorDot.style.opacity = '1';
+      } else {
+        cursorRing.classList.remove('cursor-view', 'cursor-hover');
+        if (cursorRing.textContent !== '') cursorRing.textContent = '';
+        cursorDot.style.opacity = '1';
+      }
+    }, { passive: true });
+
+    document.addEventListener('pointerleave', disableCursor);
+    window.addEventListener('blur', disableCursor);
+    window.addEventListener('touchstart', disableCursor, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) disableCursor();
     });
-  } else if (isTouch) {
+  } else {
+    document.documentElement.classList.remove('has-custom-cursor');
     if (cursorDot) cursorDot.style.display = 'none';
     if (cursorRing) cursorRing.style.display = 'none';
   }

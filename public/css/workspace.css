@@ -34,6 +34,18 @@
     outline-offset: 3px;
 }
 
+[data-workspace-shell] :is(a[href], button, [type="button"], [type="submit"], [role="button"], select, summary, label[for]) {
+    cursor: pointer;
+}
+
+[data-workspace-shell] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]), textarea) {
+    cursor: text;
+}
+
+[data-workspace-shell] :disabled {
+    cursor: not-allowed;
+}
+
 [data-workspace-main] {
     display: flex;
     flex-direction: column;

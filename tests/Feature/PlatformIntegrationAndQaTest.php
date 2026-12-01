@@ -226,5 +226,21 @@ class PlatformIntegrationAndQaTest extends TestCase
         ] as $restrictedUrl) {
             $this->actingAsWithMfa($viewer)->get($restrictedUrl)->assertForbidden();
         }
+
+        // Verify custom cursor CSS/JS fixes & no missing iconnn.png 404
+        $styleCss = file_get_contents(public_path('css/style.css')) ?: '';
+        $scrollJs = file_get_contents(public_path('js/scroll.js')) ?: '';
+        $workspaceCss = file_get_contents(public_path('css/workspace.css')) ?: '';
+
+        $this->assertStringNotContainsString('iconnn.png', $styleCss);
+        $this->assertStringContainsString('any-pointer: fine', $styleCss);
+        $this->assertStringContainsString('cursor: text !important', $styleCss);
+        $this->assertStringContainsString('cursor: not-allowed !important', $styleCss);
+        $this->assertStringContainsString("e.pointerType !== 'mouse'", $scrollJs);
+        $this->assertStringContainsString('disableCursor', $scrollJs);
+        $this->assertStringContainsString('cursor: pointer', $workspaceCss);
+        $this->assertStringContainsString('cursor: not-allowed', $workspaceCss);
+
+        $this->get(route('home'))->assertOk()->assertSee('id="custom-cursor-dot" aria-hidden="true"', false);
     }
 }
