@@ -1,0 +1,110 @@
+@extends('layouts.workspace', ['workspacePortal' => $portal])
+
+@section('title', 'New task')
+@section('header_title', 'New task')
+
+@include('admin.work.styles')
+
+@push('scripts')
+  <script src="{{ asset('js/work-deadline.js') }}" defer></script>
+@endpush
+
+@php
+  $oldStatus = old('status', 'backlog');
+  $oldAssignee = old('assignee_id', '');
+  $oldAssignee = is_scalar($oldAssignee) ? (string) $oldAssignee : '';
+  $oldDeadline = old('deadline_kind', 'none');
+  $dateValue = static fn (string $name): string => is_string(old($name)) ? old($name) : '';
+  $deadlineTypes = ['none' => 'None', 'date' => 'Date only', 'time' => 'Date and time'];
+  $dateFields = ['due_date' => ['Due date', 'date'], 'due_time' => ['Due time (UTC)', 'time']];
+@endphp
+
+@section('content')
+  <div class="work-page" data-portal-session-private>
+    <div class="work-actions">
+      <a class="work-link" href="{{ route('admin.work.projects.show', ['project' => $project->id]) }}">Back to project</a>
+    </div>
+    <form class="workspace-panel work-stack" method="POST" action="{{ route('admin.work.tasks.store', ['project' => $project->id]) }}"
+      aria-labelledby="work-task-form-heading" data-work-task-form>
+      @csrf
+      <input type="hidden" name="submission_id" value="{{ $submissionId }}">
+      <div>
+        <h2 id="work-task-form-heading">Task details</h2>
+        <p class="work-muted">Project {{ $project->title }}</p>
+      </div>
+      @include('admin.work.fields')
+      <div class="work-grid">
+        <div>
+          <label class="workspace-label" for="work-status">Status</label>
+          <select class="workspace-field" id="work-status" name="status" required
+            @error('status') aria-invalid="true" aria-describedby="work-status-error" @enderror>
+            @foreach ($statuses as $status => $label)
+              <option value="{{ $status }}" @selected($oldStatus === $status)>{{ $label }}</option>
+            @endforeach
+          </select>
+          @error('status')
+            <p class="work-error" id="work-status-error">{{ $message }}</p>
+          @enderror
+        </div>
+        <div>
+          <label class="workspace-label" for="work-assignee">Assignee (optional)</label>
+          <select class="workspace-field" id="work-assignee" name="assignee_id"
+            @error('assignee_id') aria-invalid="true" aria-describedby="work-assignee-error" @enderror>
+            <option value="">Unassigned</option>
+            @foreach ($assignees as $id => $name)
+              <option value="{{ $id }}" @selected($oldAssignee === (string) $id)>{{ $name }}</option>
+            @endforeach
+          </select>
+          @error('assignee_id')
+            <p class="work-error" id="work-assignee-error">{{ $message }}</p>
+          @enderror
+        </div>
+        <div>
+          <label class="workspace-label" for="work-start-date">Start date (optional)</label>
+          <input class="workspace-field" id="work-start-date" name="start_date" type="date" value="{{ $dateValue('start_date') }}"
+            @error('start_date') aria-invalid="true" aria-describedby="work-start-date-error" @enderror>
+          @error('start_date')
+            <p class="work-error" id="work-start-date-error">{{ $message }}</p>
+          @enderror
+        </div>
+      </div>
+
+      <fieldset class="work-fieldset">
+        <legend>Deadline</legend>
+        <div class="work-grid">
+          <div>
+            <label class="workspace-label" for="work-deadline-kind">Deadline type</label>
+            <select class="workspace-field" id="work-deadline-kind" name="deadline_kind" required
+              @error('deadline_kind') aria-invalid="true" aria-describedby="work-deadline-kind-error" @enderror>
+              @foreach ($deadlineTypes as $kind => $label)
+                <option value="{{ $kind }}" @selected($oldDeadline === $kind)>{{ $label }}</option>
+              @endforeach
+            </select>
+            @error('deadline_kind')
+              <p class="work-error" id="work-deadline-kind-error">{{ $message }}</p>
+            @enderror
+          </div>
+          @foreach ($dateFields as $name => [$label, $type])
+            <div data-work-deadline-control="{{ $name }}">
+              <label class="workspace-label" for="work-{{ $name }}">{{ $label }}</label>
+              <input class="workspace-field" id="work-{{ $name }}" name="{{ $name }}" type="{{ $type }}" value="{{ $dateValue($name) }}"
+                @error($name) aria-invalid="true" aria-describedby="work-{{ $name }}-error" @enderror>
+              @error($name)
+                <p class="work-error" id="work-{{ $name }}-error">{{ $message }}</p>
+              @enderror
+            </div>
+          @endforeach
+        </div>
+        <noscript><p class="work-muted">For a date-only deadline, enter the due date. For a timed deadline, enter the due date and UTC time.</p></noscript>
+      </fieldset>
+
+      <div class="work-warnings">
+        <p class="work-warning" role="status" aria-atomic="true" data-work-schedule-warning>@if (in_array($oldDeadline, ['date', 'time'], true) && $dateValue('due_date') !== '' && $dateValue('start_date') !== '' && $dateValue('due_date') < $dateValue('start_date'))The deadline is earlier than the start date.@endif</p>
+        <p class="work-warning" role="status" aria-atomic="true" data-work-assignment-warning>@if (in_array($oldStatus, ['todo', 'in_progress'], true) && $oldAssignee === '')This active task is unassigned.@endif</p>
+      </div>
+      <div class="work-actions">
+        <button class="workspace-action workspace-action--primary" type="submit">Create task</button>
+      </div>
+    </form>
+  </div>
+@endsection

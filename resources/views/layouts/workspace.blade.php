@@ -7,13 +7,16 @@
   $workspaceRole = $workspaceIsAdmin ? (\App\Models\User::roles()[$staffRole] ?? 'Staff') : $workspaceLabel;
   $workspaceTitle = $workspaceIsAdmin ? 'Command Center' : $workspaceLabel.' workspace';
   $showNavigationCounts = !request()->routeIs('admin.dashboard', 'admin.dashboard.search');
-  $invoicePortalMatches = app(\App\Services\PortalSession::class)->portal(request()) === $workspacePortal;
+  $sessionPortalMatches = app(\App\Services\PortalSession::class)->portal(request()) === $workspacePortal;
 
   $navGroups = $workspaceIsAdmin ? [
     ['links' => [
       ['title' => 'Dashboard', 'route' => 'admin.dashboard', 'match' => 'admin.dashboard*'],
+      ...($sessionPortalMatches && $workspaceUser->can('view-work') ? [
+        ['title' => 'Projects & tasks', 'route' => 'admin.work.index', 'match' => 'admin.work.*'],
+      ] : []),
     ]],
-    ...($invoicePortalMatches && $workspaceUser->can('view-staff-invoices') ? [['title' => 'Billing', 'links' => [
+    ...($sessionPortalMatches && $workspaceUser->can('view-staff-invoices') ? [['title' => 'Billing', 'links' => [
       ['title' => 'Invoices', 'route' => 'admin.invoices.index', 'match' => 'admin.invoices.*'],
     ]]] : []),
     ['title' => 'Forms & Telemetry', 'links' => [
@@ -41,7 +44,7 @@
   ] : [
     ['links' => [
       ['title' => 'Workspace home', 'route' => $workspacePortal->homeRoute()],
-      ...($invoicePortalMatches && $workspacePortal === \App\Enums\Portal::Client ? [
+      ...($sessionPortalMatches && $workspacePortal === \App\Enums\Portal::Client ? [
         ['title' => 'Invoices', 'route' => 'portal.client.invoices.index', 'match' => 'portal.client.invoices.*'],
       ] : []),
       ['title' => 'Account security', 'route' => $workspacePortal->routeName('security')],

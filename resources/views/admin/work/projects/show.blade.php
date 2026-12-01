@@ -1,0 +1,73 @@
+@extends('layouts.workspace', ['workspacePortal' => $portal])
+
+@section('title', 'Project details')
+@section('header_title', 'Project details')
+
+@include('admin.work.styles')
+
+@section('content')
+  <div class="work-page" data-work-project data-portal-session-private>
+    <div class="work-actions">
+      <a class="work-link" href="{{ route('admin.work.index') }}">Back to projects</a>
+    </div>
+    <section class="workspace-panel work-stack" aria-labelledby="work-project-details">
+      <h2 id="work-project-details">{{ $project->title }}</h2>
+      <dl class="work-facts">
+        <div>
+          <dt>Owner</dt>
+          <dd>{{ $project->owner_name ?? 'Unavailable' }}</dd>
+        </div>
+      </dl>
+      @if (filled($project->description))
+        <p class="work-text">{{ $project->description }}</p>
+      @endif
+    </section>
+
+    <section class="workspace-panel work-stack" aria-labelledby="work-project-tasks">
+      <div class="work-actions">
+        <h2 id="work-project-tasks">Tasks</h2>
+        @if ($canCreateTask)
+          <a class="workspace-action workspace-action--primary" href="{{ route('admin.work.tasks.create', ['project' => $project->id]) }}">New task</a>
+        @endif
+      </div>
+      @if ($tasks->isEmpty())
+        @if ($tasks->total() > 0)
+          <div class="workspace-empty">
+            <p>This page has no tasks.</p>
+            <a class="work-link" href="{{ $tasks->url(1) }}">Return to the first page</a>
+          </div>
+        @else
+          <p class="workspace-empty">No tasks to show.</p>
+        @endif
+      @else
+        <ul class="work-list" role="list">
+          @foreach ($tasks as $task)
+            <li class="work-row">
+              <h3><a class="work-link" href="{{ route('admin.work.tasks.show', ['task' => $task->id]) }}">{{ $task->title }}</a></h3>
+              <div>
+                <dl class="work-facts">
+                  <div>
+                    <dt>Status</dt>
+                    <dd>@include('admin.work.tasks.status')</dd>
+                  </div>
+                  <div>
+                    <dt>Assignee</dt>
+                    <dd>{{ $task->assignee_name ?? 'Unassigned' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Deadline</dt>
+                    <dd>@include('admin.work.tasks.deadline')</dd>
+                  </div>
+                </dl>
+                @if ($task->unassigned_active)
+                  <p class="work-warning">This active task is unassigned.</p>
+                @endif
+              </div>
+            </li>
+          @endforeach
+        </ul>
+        @include('admin.work.pagination', ['pages' => $tasks, 'label' => 'Task pages'])
+      @endif
+    </section>
+  </div>
+@endsection

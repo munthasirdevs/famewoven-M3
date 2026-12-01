@@ -102,6 +102,19 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
     Route::post('/dashboard/search', [DashboardController::class, 'search'])
         ->middleware('throttle:30,1,dashboard-search:')->name('dashboard.search');
 
+    Route::middleware('can:view-work')->prefix('work')->name('work.')
+        ->controller(\App\Http\Controllers\Admin\WorkController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::middleware('can:create-work')->group(function () {
+                Route::get('/projects/create', 'createProject')->name('projects.create');
+                Route::post('/projects', 'storeProject')->name('projects.store');
+                Route::get('/projects/{project}/tasks/create', 'createTask')->whereUuid('project')->name('tasks.create');
+                Route::post('/projects/{project}/tasks', 'storeTask')->whereUuid('project')->name('tasks.store');
+            });
+            Route::get('/projects/{project}', 'showProject')->whereUuid('project')->name('projects.show');
+            Route::get('/tasks/{task}', 'showTask')->whereUuid('task')->name('tasks.show');
+        });
+
     Route::middleware('can:view-staff-invoices')->prefix('invoices')->name('invoices.')->group(function () {
         Route::get('/', [InvoiceWorkspaceController::class, 'staffIndex'])->name('index');
         Route::get('/{invoice}', [InvoiceWorkspaceController::class, 'staffShow'])->whereNumber('invoice')->name('show');

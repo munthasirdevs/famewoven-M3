@@ -14,7 +14,7 @@
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  22   |   0    |  100.0%  |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  13   |   5    |  72.2%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   3   |   14    |  17.6%   |
-| [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
+| [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   1   |   18    |   5.3%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   2   |   15    |  11.8%   |
 | [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |   0   |   20    |   0.0%   |
 | [Feature 7: Sheets](#feature-7-sheets)                                            |   20    |   0   |   20    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **41** | **270** | **13.2%** |
+| **TOTAL PLATFORM**                                                                | **311** | **42** | **269** | **13.5%** |
 
 ---
 
@@ -295,11 +295,13 @@ _Progress: 3 / 17 completed_
 
 ## Feature 4: Enterprise Task Management
 
-_Progress: 0 / 19 completed_
+_Progress: 1 / 19 completed_
 
 ### Build Tasks
 
-- [ ] **`4.01` Build project and task creation with useful validation.** Require a title and ownership context. Allow unassigned backlog work, but clearly flag active work without an assignee. Warn when the due date precedes the start date. Separate a date-only deadline from an exact time deadline. _(Spec L630)_
+- [x] **`4.01` Build project and task creation with useful validation.** Require a title and ownership context. Allow unassigned backlog work, but clearly flag active work without an assignee. Warn when the due date precedes the start date. Separate a date-only deadline from an exact time deadline. _(Spec L630)_
+
+  **Verified.** Staff can create owned projects and add scoped tasks with optional assignees. Repeated submissions return the original record. Active unassigned tasks and deadlines before the start date show warnings. Calendar deadlines and exact UTC times have separate storage and display. Assigned staff see their own tasks and relevant project context. The clean integration run passed 23 tests with 769 assertions. Chromium verified keyboard creation, all three deadline modes, and reflow at 320 CSS pixels with 200% text.
 
 - [ ] **`4.02` Provide list, board, calendar, and My work views of the same records.** Filters include assignee, project, status, priority, overdue, and due date. Sorting or moving a card changes the shared task only when the user has edit permission; saving a personal filter does not change other people's views. _(Spec L633)_
 
