@@ -32,6 +32,7 @@ class PortalSignIn
             abort(503, 'Sign-in is temporarily unavailable. Try again shortly.', ['Retry-After' => '60']);
         }
 
+        $this->sessions->retireRecord($request);
         Auth::login($user);
         $request->session()->regenerate();
         $this->sessions->start($request, $user, $portal);

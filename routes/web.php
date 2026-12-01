@@ -14,6 +14,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\TrafficController;
 use App\Http\Controllers\Admin\OnboardingReviewController;
+use App\Http\Controllers\Auth\AccountSecurityController;
 use App\Http\Controllers\Auth\OnboardingController;
 use App\Http\Controllers\Auth\MultiFactorController;
 use App\Http\Controllers\Auth\PasswordRecoveryController;
@@ -64,6 +65,13 @@ foreach ([Portal::Influencer, Portal::Partner, Portal::Client] as $portal) {
         Route::post('/logout', [AuthController::class, 'logout'])->defaults('portal', $portal->value)->name('logout');
         Route::get('/', [AuthController::class, 'showPortal'])->defaults('portal', $portal->value)
             ->middleware('role')->name('home');
+        Route::prefix('security')->name('security')->middleware('role')->group(function () use ($portal) {
+            Route::get('/', [AccountSecurityController::class, 'show'])->defaults('portal', $portal->value)->name('');
+            Route::post('/sessions/end-all', [AccountSecurityController::class, 'revokeAll'])
+                ->defaults('portal', $portal->value)->name('.revoke-all');
+            Route::post('/sessions/{sessionRecord}', [AccountSecurityController::class, 'revoke'])
+                ->whereUuid('sessionRecord')->defaults('portal', $portal->value)->name('.revoke');
+        });
     });
 }
 
@@ -75,6 +83,11 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
 
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::get('/security', [AccountSecurityController::class, 'show'])->name('security');
+    Route::post('/security/sessions/end-all', [AccountSecurityController::class, 'revokeAll'])->name('security.revoke-all');
+    Route::post('/security/sessions/{sessionRecord}', [AccountSecurityController::class, 'revoke'])
+        ->whereUuid('sessionRecord')->name('security.revoke');
 
     // Strategy Inquiries
     Route::get('/strategy-calls', [StrategyCallController::class, 'index'])->name('strategy-calls.index');

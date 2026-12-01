@@ -34,7 +34,7 @@ class AuthController extends Controller
         return view('portals.home', ['portal' => Portal::forRequest($request)->viewData()]);
     }
 
-    public function login(Request $request, MultiFactorSession $state, PortalSignIn $signIn, LoginThrottle $throttle)
+    public function login(Request $request, MultiFactorSession $state, PortalSignIn $signIn, LoginThrottle $throttle, PortalSession $sessions)
     {
         $portal = Portal::forRequest($request);
         $credentials = $request->validate([
@@ -61,6 +61,7 @@ class AuthController extends Controller
                 }
 
                 if ($user->requiresMultiFactor()) {
+                    $sessions->retireRecord($request);
                     $state->begin($request, $user, $portal, $throttle->origin($request));
 
                     return redirect()->route('mfa.show');
@@ -77,16 +78,14 @@ class AuthController extends Controller
         ])->withInput($request->only('email'));
     }
 
-    public function logout(Request $request)
+    public function logout(Request $request, PortalSession $sessions)
     {
         if (Auth::check()) {
             $user = Auth::user();
             ActivityLogger::log('auth.logout', "User {$user->name} signed out", ['email' => $user->email], $user);
         }
 
-        Auth::logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        $sessions->end($request);
 
         return redirect()->route(Portal::forRequest($request)->routeName('login'))->with('success', 'You have been signed out.');
     }

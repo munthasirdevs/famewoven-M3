@@ -11,7 +11,7 @@
 | Section / Module                                                                  |  Total  | Done  | Pending | Progress |
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
-| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  10   |   12    |  45.5%   |
+| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  11   |   11    |  50.0%   |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   0   |   18    |   0.0%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **14** | **297** | **4.5%** |
+| **TOTAL PLATFORM**                                                                | **311** | **15** | **296** | **4.8%** |
 
 ---
 
@@ -63,7 +63,7 @@ _Progress: 1 / 11 completed_
 
 ## Feature 1: Separate Role Logins
 
-_Progress: 10 / 22 completed_
+_Progress: 11 / 22 completed_
 
 ### Build Tasks
 
@@ -99,7 +99,9 @@ _Progress: 10 / 22 completed_
 
   **Verified.** The server enforces the 15-minute and 30-minute idle limits and the eight-hour maximum. Login rotates the session ID. Logout and access changes invalidate prior sessions. Tests covered copied cookies, passive refreshes, CSRF, HTTPS cookie flags, and invitation acceptance after expiry. Chromium with simulated session responses verified the warning and safe draft recovery in the same tab after the same account signs in. The main checkout passed 146 tests with 2,424 assertions.
 
-- [ ] **`1.9`** Provide an account security page showing active sessions, approximate device descriptions and last activity. Allow the user to end another session or all sessions. Never promise precise physical location from an address or device description. _(Spec L302)_
+- [x] **`1.9`** Provide an account security page showing active sessions, approximate device descriptions and last activity. Allow the user to end another session or all sessions. Never promise precise physical location from an address or device description. _(Spec L302)_
+
+  **Verified.** All four portals list their account's active sessions, with a coarse device description and last meaningful activity. Ending a session invalidates its old cookie while other sessions stay active. Ending all sessions requires sign-in again across portals. Chromium checked the responsive layout, and the main checkout passed 155 tests with 2,648 assertions. Sessions started before the inventory require a fresh sign-in to appear in the list.
 
 - [ ] **`1.10`** Record sign-in outcomes, restriction events, recovery completion and security-method changes using minimal useful information. Never record passwords, one-time codes or active session secrets. Suspicious activity must produce an actionable security event, not thousands of identical alerts. _(Spec L305)_
 

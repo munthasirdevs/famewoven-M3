@@ -13,18 +13,22 @@ class PortalSession
 
     private const ABSOLUTE_SECONDS = 8 * 60 * 60;
 
-    public function __construct(private readonly MultiFactorSession $mfa) {}
+    public function __construct(
+        private readonly MultiFactorSession $mfa,
+        private readonly PortalSessionRegistry $registry,
+    ) {}
 
     public function start(Request $request, User $user, Portal $portal): void
     {
         $now = now()->timestamp;
+        $id = $this->registry->record($user, $portal, $request->userAgent(), $now, $now + $this->idleSeconds($user));
 
         $request->session()->put(self::KEY, [
+            'record_id' => $id,
             'user_id' => $user->getKey(),
             'epoch' => (string) $user->auth_epoch,
             'portal' => $portal->value,
             'issued_at' => $now,
-            'last_activity_at' => $now,
         ]);
     }
 
@@ -54,35 +58,53 @@ class PortalSession
         return $user;
     }
 
+    public function recordId(Request $request): ?string
+    {
+        $id = $request->session()->get(self::KEY.'.record_id');
+
+        return is_string($id) ? $id : null;
+    }
+
     /** @return array{expires_at: int, absolute_expires_at: int, server_time: int, csrf_token: string, user_id: int, session_version: string}|null */
     public function state(Request $request, User $user, bool $activity = false): ?array
     {
         $session = $request->session();
         $marker = $session->get(self::KEY);
         $now = now()->timestamp;
+        $id = $this->recordId($request);
 
-        if (! is_array($marker) || ($marker['user_id'] ?? null) !== $user->getKey()
+        if (! $id || ! is_array($marker) || ($marker['user_id'] ?? null) !== $user->getKey()
             || ($marker['epoch'] ?? null) !== (string) $user->auth_epoch
-            || ! is_int($marker['issued_at'] ?? null) || ! is_int($marker['last_activity_at'] ?? null)
+            || ! is_int($marker['issued_at'] ?? null)
             || Auth::viaRemember()) {
             return null;
         }
 
-        $idleSeconds = $user->requiresMultiFactor() ? 15 * 60 : 30 * 60;
         $absolute = $marker['issued_at'] + self::ABSOLUTE_SECONDS;
-        $idle = $marker['last_activity_at'] + $idleSeconds;
-
-        if ($now >= min($absolute, $idle)) {
+        if ($now >= $absolute) {
             return null;
         }
 
-        if ($activity && $now > $marker['last_activity_at']) {
-            $session->put(self::KEY.'.last_activity_at', $now);
-            $idle = $now + $idleSeconds;
+        $record = $this->registry->current($user, $id, $now);
+        if ($record === null) {
+            return null;
+        }
+
+        $idleSeconds = $this->idleSeconds($user);
+        $expiry = min($absolute, $record->expires_at, $record->last_activity_at + $idleSeconds);
+        if ($now >= $expiry) {
+            return null;
+        }
+
+        if ($activity && $now > $record->last_activity_at) {
+            $expiry = min($absolute, $now + $idleSeconds);
+            if (! $this->registry->touch($user, $id, $now, $expiry)) {
+                return null;
+            }
         }
 
         return [
-            'expires_at' => min($absolute, $idle),
+            'expires_at' => $expiry,
             'absolute_expires_at' => $absolute,
             'server_time' => $now,
             'csrf_token' => $session->token(),
@@ -93,8 +115,22 @@ class PortalSession
 
     public function end(Request $request): void
     {
+        $this->retireRecord($request);
         Auth::logoutCurrentDevice();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+    }
+
+    public function retireRecord(Request $request): void
+    {
+        $id = $this->recordId($request);
+        if ($id && ($user = $request->user())) {
+            $this->registry->end($user, $id);
+        }
+    }
+
+    private function idleSeconds(User $user): int
+    {
+        return $user->requiresMultiFactor() ? 15 * 60 : 30 * 60;
     }
 }

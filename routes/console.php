@@ -5,6 +5,7 @@ use App\Services\AuthThrottleStore;
 use App\Services\MultiFactorSession;
 use App\Services\MultiFactorSetupCodes;
 use App\Services\OnboardingService;
+use App\Services\PortalSessionRegistry;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -48,4 +49,8 @@ Artisan::command('workspace:mfa-setup-code {email}', function (MultiFactorSessio
 
 Schedule::call(fn (): int => app(AuthThrottleStore::class)->purgeExpired())
     ->name('purge-expired-authentication-throttles')
+    ->hourly();
+
+Schedule::call(fn (): int => app(PortalSessionRegistry::class)->purgeExpired(now()->timestamp))
+    ->name('purge-expired-portal-sessions')
     ->hourly();

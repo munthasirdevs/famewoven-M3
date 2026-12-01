@@ -115,6 +115,10 @@
         <!-- Account Telemetry -->
         <div class="bg-[#0E120C]/80 border border-white/5 rounded-2xl p-6 backdrop-blur-sm">
             <h3 class="text-xs font-mono uppercase tracking-wider text-white/60 mb-4 pb-2 border-b border-white/5">Session & Audit Info</h3>
+            <a href="{{ route(\App\Enums\Portal::Admin->routeName('security')) }}"
+                class="mb-3 inline-flex min-h-[44px] items-center text-sm font-semibold text-[#D4F54F] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D4F54F]">
+                Account security
+            </a>
             
             <dl class="space-y-3 text-xs">
                 <div>
