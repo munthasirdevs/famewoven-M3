@@ -9,6 +9,13 @@
 
 @section('content')
   <div class="invoice-workspace" data-invoice-register>
+    @if ($invoiceAudience === 'staff')
+      @can('manage-invoice-templates')
+        <div class="invoice-actions">
+          <a class="workspace-action" href="{{ route('admin.invoice-templates.index') }}">Invoice templates</a>
+        </div>
+      @endcan
+    @endif
     @include('invoices.filters')
 
     @if (count($currencyTotals) > 0)

@@ -13,7 +13,7 @@
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  21   |   1    |  95.5%   |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  13   |   5    |  72.2%   |
-| [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   1   |   16    |   5.9%   |
+| [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   2   |   15    |  11.8%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   2   |   15    |  11.8%   |
 | [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |   0   |   20    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **38** | **273** | **12.2%** |
+| **TOTAL PLATFORM**                                                                | **311** | **39** | **272** | **12.5%** |
 
 ---
 
@@ -237,7 +237,7 @@ _Progress: 13 / 18 completed_
 
 ## Feature 3: Invoice System
 
-_Progress: 1 / 17 completed_
+_Progress: 2 / 17 completed_
 
 ### Build Tasks
 
@@ -245,7 +245,9 @@ _Progress: 1 / 17 completed_
 
   **Verified.** The read-only register supports literal search and issue-date, client, project, and document-state filters. The client list and private record links require the exact assigned account and an effective issue and share. Issued totals stay separate by currency. Only confirmed same-currency receipts reduce outstanding amounts, and inconclusive historical balances show that verification is required. The full SQLite suite passed 248 tests with 5,049 assertions. A staged-only copy without the local invoice models passed six invoice tests with 169 assertions. Chromium verified the client list, search, pagination, and detail controls at narrow width and 200% text size.
 
-- [ ] **`INV02` Provide three templates.** Start with Standard, Detailed Services, and Compact. Use the user's supplied layout when it becomes available. Allow authorized editors to change labels, spacing, terms, and optional fields. Store template revisions and provide a realistic sample preview before publishing a revision. Changing the design must never change financial calculations or remove required business fields. _(Spec L527)_
+- [x] **`INV02` Provide three templates.** Start with Standard, Detailed Services, and Compact. Use the user's supplied layout when it becomes available. Allow authorized editors to change labels, spacing, terms, and optional fields. Store template revisions and provide a realistic sample preview before publishing a revision. Changing the design must never change financial calculations or remove required business fields. _(Spec L527)_
+
+  **Verified.** Authorized staff can edit labels, spacing, terms, and optional fields for Standard, Detailed Services, and Compact. All three use the same fictional invoice and retain required fields and exact sample amounts. Publication applies the viewed preview and preserves earlier revisions. Tests verified rejection of stale and altered requests, idempotent replay, and writes limited to template revisions and audit history. All 255 tests passed with 5,345 assertions. Chromium verified keyboard editing and publication at 320 CSS pixels with 200% text.
 
 - [ ] **`INV03` Implement safe draft editing.** Save changes automatically and show Saving, Saved, and Save failed states. Allow staff to add, remove, duplicate, and reorder line items. Warn before leaving with unsaved changes. If two editors change the same draft, detect the conflict and preserve both versions for reconciliation rather than silently overwriting one. _(Spec L532)_
 

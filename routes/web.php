@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AnalyticsPreferenceController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\InvoiceWorkspaceController;
+use App\Http\Controllers\InvoiceTemplateController;
 use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -103,6 +104,20 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
     Route::middleware('can:view-staff-invoices')->prefix('invoices')->name('invoices.')->group(function () {
         Route::get('/', [InvoiceWorkspaceController::class, 'staffIndex'])->name('index');
         Route::get('/{invoice}', [InvoiceWorkspaceController::class, 'staffShow'])->whereNumber('invoice')->name('show');
+    });
+
+    Route::middleware('can:manage-invoice-templates')->prefix('invoice-templates')->name('invoice-templates.')->group(function () {
+        Route::get('/', [InvoiceTemplateController::class, 'index'])->name('index');
+        Route::prefix('{layout}')->where(['layout' => 'standard|detailed|compact'])->group(function () {
+            Route::get('/edit', [InvoiceTemplateController::class, 'edit'])->name('edit');
+            Route::post('/preview', [InvoiceTemplateController::class, 'storePreview'])->block(10, 10)->name('preview.store');
+            Route::get('/preview/{preview}', [InvoiceTemplateController::class, 'showPreview'])
+                ->whereUuid('preview')->block(10, 10)->name('preview.show');
+            Route::post('/preview/{preview}/publish', [InvoiceTemplateController::class, 'publish'])
+                ->whereUuid('preview')->block(10, 10)->name('publish');
+            Route::get('/revisions/{revision}', [InvoiceTemplateController::class, 'showRevision'])
+                ->whereNumber('revision')->name('revisions.show');
+        });
     });
 
     Route::get('/security', [AccountSecurityController::class, 'show'])->name('security');
