@@ -100,7 +100,7 @@
 
             <div>
               <label class="block label-caps text-[#9AA391] mb-2">Phone / WhatsApp</label>
-              <input type="tel" name="phone" required value="{{ old('phone') }}" placeholder="+880 1700 000000"
+              <input type="tel" name="phone" required value="{{ old('phone') }}" placeholder="+1 (307) 445-3324"
                      class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
             </div>
           </div>
@@ -206,13 +206,13 @@
         <p class="text-xs text-[#9AA391] mb-6">Prefer direct founder communication? Reach out directly via WhatsApp or email.</p>
 
         <div class="space-y-3 font-mono text-xs">
-          <a href="mailto:hello@famewoven.com" class="flex items-center justify-between p-3.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] text-[#F2F5EC] hover:text-[#D4F54F] transition-colors">
-            <span>Email: hello@famewoven.com</span>
+          <a href="mailto:connect@famewoven.com" class="flex items-center justify-between p-3.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] text-[#F2F5EC] hover:text-[#D4F54F] transition-colors">
+            <span>Email: connect@famewoven.com</span>
             <span>↗</span>
           </a>
 
-          <a href="https://wa.me/8801700000000" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-3.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] text-[#F2F5EC] hover:text-[#D4F54F] transition-colors">
-            <span>WhatsApp: +880 1700 000000</span>
+          <a href="https://wa.me/13074453324" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-3.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] text-[#F2F5EC] hover:text-[#D4F54F] transition-colors">
+            <span>WhatsApp: +1 (307) 445-3324</span>
             <span>↗</span>
           </a>
 
