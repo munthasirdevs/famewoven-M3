@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'About Us — Famewoven | The Infrastructure Behind Influence')
-@section('description', 'We build the infrastructure behind influence. Learn about our operating principles, origin story, and founder Munthasir Rahman (transliterated as Muntasir Rahman).')
+@section('title', 'About Famewoven | Measurable Creator Marketing')
+@section('description', 'Learn how Famewoven connects AI, SaaS, and technology brands with credible creators through a structured, measurable campaign process.')
 
 @section('schema')
 <script type="application/ld+json">
@@ -21,7 +21,7 @@
           "caption": "Famewoven Logo"
         },
         "image": "{{ asset('images/namelogo.png') }}",
-        "description": "Famewoven is an elite creator marketing infrastructure agency that weaves AI, SaaS, and tech brands into creator culture with verifiable balance-sheet proof.",
+        "description": "Famewoven helps AI, SaaS, and technology brands build measurable creator marketing campaigns through strategy, creator selection, content, and performance reporting.",
         "founder": {
           "@id": "https://famewoven.com/#person"
         },
@@ -52,7 +52,7 @@
           "@id": "https://famewoven.com/#organization"
         },
         "url": "{{ route('about') }}",
-        "disambiguatingDescription": "Founder and Systems Architect of Famewoven, specializing in quantitative creator distribution networks and AI marketing systems. Frequently transliterated or searched as Muntasir Rahman.",
+        "disambiguatingDescription": "Founder and Systems Architect of Famewoven, leading creator distribution strategy, campaign systems, and attribution for technology brands.",
         "sameAs": [
           "{{ route('about') }}",
           "https://github.com/munthasir"
@@ -63,7 +63,7 @@
         "@id": "https://famewoven.com/#website",
         "url": "https://famewoven.com/",
         "name": "Famewoven",
-        "description": "Where Influence Is Woven — Creator Marketing Agency",
+        "description": "Creator marketing for AI, SaaS, and technology brands",
         "publisher": {
           "@id": "https://famewoven.com/#organization"
         },
@@ -90,7 +90,7 @@
         "@type": "AboutPage",
         "@id": "{{ route('about') }}#webpage",
         "url": "{{ route('about') }}",
-        "name": "About Us — Famewoven | The Infrastructure Behind Influence",
+        "name": "About Famewoven | Measurable Creator Marketing",
         "isPartOf": {
           "@id": "https://famewoven.com/#website"
         },
@@ -102,134 +102,105 @@
             "@id": "https://famewoven.com/#person"
           }
         ],
-        "description": "Learn about Famewoven's operating principles, origin story, and founder Munthasir Rahman (transliterated as Muntasir Rahman)."
+        "description": "Learn about Famewoven's creator marketing approach, operating principles, and leadership team."
       }
     ]
   }
 </script>
 @endsection
 
+@push('styles')
+  <link rel="stylesheet" href="{{ asset('css/about.css') }}">
+@endpush
+
 @section('content')
-<div class="pt-36 pb-24 px-6 sm:px-10 lg:px-16 max-w-[1280px] mx-auto">
-<!-- Hero (Blueprint spec 11.5) -->
-    <div class="max-w-4xl mb-24">
-      <div class="label-caps text-[#D4F54F] mb-3">Our Mandate</div>
-      <h1 class="font-head text-4xl sm:text-7xl font-bold tracking-tight text-[#F2F5EC] mb-8 leading-[1.05]">
-        We build the infrastructure behind influence.
-      </h1>
-
-      <!-- Story in 3 short paragraphs (Blueprint spec 11.5) -->
-      <div class="space-y-6 text-lg sm:text-xl text-[#9AA391] leading-relaxed max-w-3xl">
-        <p>
-          Creator marketing is the most potent trust mechanism in modern commerce. When someone we follow demonstrates how an outfit fits or how an app works, we believe them in seconds. Yet 90% of brands still run creator marketing like an improvised freelance experiment: trading chaotic WhatsApp voice notes, guessing follower counts, and paying invoices for vanity screenshot decks.
-        </p>
-        <p>
-          Famewoven was built to replace that chaos with software-like precision. We engineer campaigns around real financial attribution: multi-layer fraud vetting, direct response creative hooks, whitelisted social ad rights, and tracked e-commerce promo codes.
-        </p>
-        <p>
-          Headquartered in Dhaka with global operating standards, we weave growth brands into authentic creator culture—and track every single dollar earned along the way.
-        </p>
+<div class="about-page">
+  <section class="about-hero" aria-labelledby="about-title">
+    <img class="about-hero__image" src="{{ asset('images/about-crowd.jpeg') }}" width="2594" height="1632" alt="" aria-hidden="true" fetchpriority="high">
+    <div class="about-container about-hero__content">
+      <p class="about-eyebrow">About Famewoven</p>
+      <h1 id="about-title">Creator partnerships, built for measurable growth.</h1>
+      <p class="about-hero__summary">We connect AI, SaaS, and technology brands with credible creators, then measure the business impact of every campaign.</p>
+      <div class="about-actions">
+        <a class="about-button about-button--lime" href="{{ route('contact') }}">Discuss your goals <span aria-hidden="true">↗</span></a>
+        <a class="about-text-link" href="#about-story">Our story <span aria-hidden="true">→</span></a>
       </div>
     </div>
+  </section>
 
-    <!-- 4 Principles (Section 11.5) -->
-    <div class="mb-24">
-      <div class="label-caps text-[#D4F54F] mb-3">Operating Philosophy</div>
-      <h2 class="font-head text-3xl sm:text-5xl font-bold tracking-tight text-[#F2F5EC] mb-12">How we work</h2>
+  <section id="about-story" class="about-intro about-container" aria-labelledby="about-story-title">
+    <div class="about-section-heading">
+      <p class="about-eyebrow">Our story</p>
+      <h2 id="about-story-title">A clearer way to grow through creators.</h2>
+    </div>
+    <div class="about-intro__grid">
+      <article class="about-feature">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="24" cy="24" r="16"/><circle cx="24" cy="24" r="8"/><path d="M24 3v9M24 36v9M3 24h9M36 24h9"/></svg>
+        <span class="about-feature__number">01 / TRUST</span>
+        <h3>Why trust matters.</h3>
+        <p>A creator can show a product in context and make its value clear to an audience that already trusts them. That influence is most useful when the partnership fits the brand, the audience, and a defined business objective.</p>
+      </article>
+      <article class="about-feature">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 36 24 7l17 29H7Z"/><path d="M16 36 24 22l8 14M8 43h32"/></svg>
+        <span class="about-feature__number">02 / PRECISION</span>
+        <h3>What we built.</h3>
+        <p>Famewoven brings strategy, creator vetting, creative direction, paid usage rights, and measurement into one coordinated program. We assess audience quality, develop response-focused content, and use tracking links and promo codes to connect campaign activity with results.</p>
+      </article>
+      <article class="about-feature">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M6 39h36M10 32l10-10 8 6 11-16"/><circle cx="10" cy="32" r="2"/><circle cx="20" cy="22" r="2"/><circle cx="28" cy="28" r="2"/><circle cx="39" cy="12" r="2"/></svg>
+        <span class="about-feature__number">03 / REACH</span>
+        <h3>Where we operate.</h3>
+        <p>Based in Dhaka and working to global operating standards, we help growth brands participate in relevant creator communities. Our reporting gives teams a clearer view of spend, engagement, conversion, and return.</p>
+      </article>
+    </div>
+  </section>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <!-- Principle 1 -->
-        <div class="glass glass--lift p-8">
-          <div class="font-mono text-xs text-[#D4F54F] mb-4">01 / DISCIPLINE</div>
-          <h3 class="font-head text-xl font-bold text-[#F2F5EC] mb-2">Systems over hustle.</h3>
-          <p class="text-xs text-[#9AA391] leading-relaxed">
-            We don't scramble. We operate through our 4-step Weave System. Predictable processes yield repeatable commercial outcomes.
-          </p>
+  <section id="about-approach" class="about-approach" aria-labelledby="about-approach-title">
+    <div class="about-container about-approach__layout">
+      <div>
+        <div class="about-section-heading">
+          <p class="about-eyebrow">Operating Philosophy</p>
+          <h2 id="about-approach-title">Built on clear standards.</h2>
         </div>
-
-        <!-- Principle 2 -->
-        <div class="glass glass--lift p-8">
-          <div class="font-mono text-xs text-[#D4F54F] mb-4">02 / PROOF</div>
-          <h3 class="font-head text-xl font-bold text-[#F2F5EC] mb-2">Numbers over vibes.</h3>
-          <p class="text-xs text-[#9AA391] leading-relaxed">
-            Impressions and likes do not pay payroll. We optimize for customer acquisition cost, checkout conversion rate, and net verified ROAS.
-          </p>
-        </div>
-
-        <!-- Principle 3 -->
-        <div class="glass glass--lift p-8">
-          <div class="font-mono text-xs text-[#D4F54F] mb-4">03 / FOCUS</div>
-          <h3 class="font-head text-xl font-bold text-[#F2F5EC] mb-2">Fewer clients, better work.</h3>
-          <p class="text-xs text-[#9AA391] leading-relaxed">
-            We intentionally cap our active client roster to preserve obsessive attention to detail and uncompromising talent quality.
-          </p>
-        </div>
-
-        <!-- Principle 4 -->
-        <div class="glass glass--lift p-8">
-          <div class="font-mono text-xs text-[#D4F54F] mb-4">04 / CANDOR</div>
-          <h3 class="font-head text-xl font-bold text-[#F2F5EC] mb-2">Say it straight.</h3>
-          <p class="text-xs text-[#9AA391] leading-relaxed">
-            No agency buzzwords, no inflated view claims, and no false promises. If an angle or creator won't convert, we tell you immediately.
-          </p>
+        <div class="about-principles">
+          <article><span>01 / DISCIPLINE</span><h3>A repeatable process.</h3><p>Our four-step Weave System guides each campaign from planning and creator selection through production and measurement, with clear decisions at every stage.</p></article>
+          <article><span>02 / PROOF</span><h3>Meaningful measurement.</h3><p>We evaluate performance against the metrics that matter to your business, including acquisition cost, checkout conversion, and verified return on ad spend.</p></article>
+          <article><span>03 / FOCUS</span><h3>Considered partnerships.</h3><p>We limit the number of active clients we serve so each campaign receives focused strategy, careful execution, and rigorous creator selection.</p></article>
+          <article><span>04 / CANDOR</span><h3>Direct communication.</h3><p>We report results clearly, explain trade-offs, and flag creators or campaign ideas that are unlikely to meet the brief.</p></article>
         </div>
       </div>
+      <aside class="about-founder" aria-labelledby="about-contact-title">
+        <div class="about-founder__mark" aria-hidden="true">FW<span>.</span></div>
+        <p class="about-eyebrow">Work with us</p>
+        <h3 id="about-contact-title">Build a stronger creator program.</h3>
+        <p>Tell us about your growth goals. We will outline a creator strategy, activation plan, and measurement approach suited to your business.</p>
+        <a class="about-button about-button--lime" href="{{ route('contact') }}">Discuss your goals <span aria-hidden="true">↗</span></a>
+      </aside>
     </div>
+  </section>
 
-    <!-- Team Row (Blueprint spec 11.5: initials in glass circles) -->
-    <div class="glass p-10 sm:p-14 mb-24">
-      <div class="label-caps text-[#D4F54F] mb-2">Core Leadership</div>
-      <h2 class="font-head text-3xl font-bold text-[#F2F5EC] mb-10">The team engineering the weave</h2>
-
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-8">
-        <div class="flex items-start gap-4">
-          <div class="w-14 h-14 rounded-full glass glass--sub border border-[#D4F54F]/40 text-[#D4F54F] flex items-center justify-center font-mono font-bold text-lg flex-shrink-0">
-            MR
-          </div>
-          <div>
-            <div class="font-head text-lg font-bold text-[#F2F5EC]">Munthasir Rahman</div>
-            <div class="text-xs text-[#D4F54F] font-mono mb-2">Managing Partner &amp; Systems</div>
-            <p class="text-xs text-[#9AA391] leading-relaxed">
-              Founder and Systems Architect of Famewoven. Munthasir (frequently transliterated or searched as Muntasir Rahman) engineers quantitative creator distribution networks, viral campaign mechanics, and attribution infrastructure for high-growth tech platforms.
-            </p>
-          </div>
-        </div>
-
-        <div class="flex items-start gap-4">
-          <div class="w-14 h-14 rounded-full glass glass--sub border border-white/20 text-[#F2F5EC] flex items-center justify-center font-mono font-bold text-lg flex-shrink-0">
-            NK
-          </div>
-          <div>
-            <div class="font-head text-lg font-bold text-[#F2F5EC]">Nabila Khan</div>
-            <div class="text-xs text-[#9AA391] font-mono mb-2">Head of Creator Talent &amp; QA</div>
-            <p class="text-xs text-[#9AA391] leading-relaxed">
-              Oversees creator vetting, brand-safety filtering, and contract execution across our curated roster of 500+ verified creators on X.
-            </p>
-          </div>
-        </div>
-
-        <div class="flex items-start gap-4">
-          <div class="w-14 h-14 rounded-full glass glass--sub border border-white/20 text-[#F2F5EC] flex items-center justify-center font-mono font-bold text-lg flex-shrink-0">
-            ZK
-          </div>
-          <div>
-            <div class="font-head text-lg font-bold text-[#F2F5EC]">Zain Karim</div>
-            <div class="text-xs text-[#9AA391] font-mono mb-2">Performance Media &amp; Growth</div>
-            <p class="text-xs text-[#9AA391] leading-relaxed">
-              Manages creator ad whitelisting, paid amplification pipelines, conversion tracking, and multi-touch attribution analytics.
-            </p>
-          </div>
-        </div>
-      </div>
+  <section class="about-team about-container" aria-labelledby="about-team-title">
+    <div class="about-section-heading">
+      <p class="about-eyebrow">Core Leadership</p>
+      <h2 id="about-team-title">The people behind the work.</h2>
     </div>
-
-    <!-- Final CTA -->
-    <div class="glass glass--lime p-10 sm:p-14 rounded-3xl text-center">
-      <h2 class="font-head text-3xl sm:text-5xl font-bold text-[#101210] mb-3">Partner with Famewoven.</h2>
-      <p class="text-xs sm:text-sm text-[#101210]/80 mb-6 max-w-lg mx-auto">Let's discuss your acquisition targets and how our creator system can scale your revenue.</p>
-      <a href="{{ route('contact') }}" class="btn-swap inline-flex px-8 py-3.5 bg-[#101210] text-[#F2F5EC] rounded-full text-xs font-mono font-bold uppercase tracking-wider">
-        <span class="btn-text-wrap"><span class="btn-text-primary">Book a strategy call</span><span class="btn-text-clone">Book a strategy call</span></span>
-      </a>
+    <div class="about-team__list">
+      <article>
+        <span class="about-team__initials" aria-hidden="true">MR</span>
+        <div><h3>Munthasir Rahman</h3><p>Managing Partner &amp; Systems Architect</p></div>
+        <p>Munthasir founded Famewoven and leads its creator distribution strategy, campaign systems, and attribution architecture for growing technology brands.</p>
+      </article>
+      <article>
+        <span class="about-team__initials" aria-hidden="true">NK</span>
+        <div><h3>Nabila Khan</h3><p>Head of Creator Talent &amp; Quality Assurance</p></div>
+        <p>Nabila leads creator sourcing, audience vetting, brand-safety reviews, and contract execution across a curated network of more than 500 verified creators on X.</p>
+      </article>
+      <article>
+        <span class="about-team__initials" aria-hidden="true">ZK</span>
+        <div><h3>Zain Karim</h3><p>Performance Media &amp; Growth</p></div>
+        <p>Zain oversees creator content usage rights, paid amplification, conversion tracking, and multi-touch attribution to help teams understand campaign performance.</p>
+      </article>
     </div>
+  </section>
 </div>
 @endsection
