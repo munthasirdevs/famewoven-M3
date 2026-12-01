@@ -119,6 +119,8 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
             Route::middleware('can:create-work')->group(function () {
                 Route::get('/projects/create', 'createProject')->name('projects.create');
                 Route::post('/projects', 'storeProject')->name('projects.store');
+                Route::patch('/projects/{project}/lifecycle', [\App\Http\Controllers\Admin\WorkProjectLifecycleController::class, 'update'])
+                    ->whereUuid('project')->name('projects.lifecycle');
                 Route::get('/projects/{project}/tasks/create', 'createTask')->whereUuid('project')->name('tasks.create');
                 Route::post('/projects/{project}/tasks', 'storeTask')->whereUuid('project')->name('tasks.store');
                 Route::get('/tasks/{task}/subtasks/create', 'createSubtask')->whereUuid('task')->name('tasks.subtasks.create');

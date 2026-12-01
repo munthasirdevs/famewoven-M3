@@ -28,6 +28,7 @@
 
     <section class="workspace-panel work-stack" aria-labelledby="client-shared-comments-heading" data-client-work-comments>
       <h2 id="client-shared-comments-heading">Shared comments</h2>
+      @if ($sharedTask->archived_at === null)
       <form class="work-stack" method="POST" action="{{ route('portal.client.work.tasks.comments.store', ['task' => $sharedTask->task_id]) }}" data-client-work-comment-form>
         @csrf
         <input type="hidden" name="submission_id" value="{{ \Illuminate\Support\Str::isUuid(old('submission_id')) ? old('submission_id') : $commentSubmissionId }}">
@@ -46,6 +47,9 @@
           <button class="workspace-action" type="submit">Post comment</button>
         </div>
       </form>
+      @else
+        <p class="work-muted">This conversation is closed.</p>
+      @endif
 
       @if ($comments->isEmpty())
         <div class="workspace-empty">

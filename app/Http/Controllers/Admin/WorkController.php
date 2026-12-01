@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\PortalSession;
+use App\Support\WorkProjectLifecycle;
 use App\Support\WorkTaskActivity;
 use App\Support\WorkTaskDependencies;
 use App\Support\WorkTaskDiscussion;
@@ -47,13 +48,23 @@ class WorkController extends Controller
 
     public function index(Request $request): Response
     {
-        return $this->inAdmin($request, function (User $actor, string $role, int $workspace): Response {
-            $projects = $this->projectDetails($this->projects($actor, $role, $workspace), $actor, $role)
+        return $this->inAdmin($request, function (User $actor, string $role, int $workspace) use ($request): Response {
+            $showArchived = $request->query('project_state') === 'archived';
+            $scope = $this->projects($actor, $role, $workspace)->when(
+                $showArchived,
+                fn (Builder $query) => $query->whereNotNull('work_projects.archived_at'),
+                fn (Builder $query) => $query->whereNull('work_projects.archived_at'),
+            );
+            $projects = $this->projectDetails($scope, $actor, $role)
                 ->orderByDesc('work_projects.created_at')->orderByDesc('work_projects.id')->paginate(25);
+            if ($showArchived) {
+                $projects->appends(['project_state' => 'archived']);
+            }
 
             return $this->view('index', [
                 'projects' => $projects,
-                'canCreateProject' => $actor->can('create-work'),
+                'canCreateProject' => ! $showArchived && $actor->can('create-work'),
+                'showArchived' => $showArchived,
                 'workOverview' => $this->workOverview($actor, $role, $workspace),
             ]);
         });
@@ -242,7 +253,8 @@ class WorkController extends Controller
     {
         return $this->inAdmin($request, function (User $actor, string $role, int $workspace) use ($task): Response {
             $record = $this->requiredRow($this->tasks($actor, $role, $workspace)->where('work_tasks.id', strtolower($task)));
-            $this->project($actor, $role, $workspace, $record->project_id, managed: true);
+            $project = $this->project($actor, $role, $workspace, $record->project_id, managed: true);
+            $this->assertProjectOpen($project);
             $this->assertScheduleEditable($record);
 
             return $this->view('tasks.schedule', ['task' => $record, 'schedule' => $this->scheduleSnapshot($record), 'proposed' => null]);
@@ -385,7 +397,7 @@ class WorkController extends Controller
             $input = $this->body($request);
             $changed = $this->write($actor, function (User $current, string $currentRole) use ($workspace, $task, $share, $input, $returnUrl): bool {
                 abort_unless($this->administrator($currentRole), 403, '', self::HEADERS);
-                [$record] = $this->lockTask($current, $currentRole, $workspace, $task, managed: true);
+                [$record] = $this->lockTask($current, $currentRole, $workspace, $task, managed: true, allowArchived: $share !== null);
                 $adding = $share === null;
                 $rules = ['revision' => ['required', 'integer', 'min:1', 'max:4294967295']];
                 if ($adding) {
@@ -519,7 +531,7 @@ class WorkController extends Controller
                     $rules['prerequisite_id'] = ['required', 'string', 'uuid'];
                 }
                 $data = $this->validateInput($input, $rules, $returnUrl);
-                [$required] = $this->lockTask($current, $currentRole, $workspace, $prerequisite ?? $data['prerequisite_id']);
+                [$required] = $this->lockTask($current, $currentRole, $workspace, $prerequisite ?? $data['prerequisite_id'], allowArchived: true);
 
                 $revision = (int) $data['revision'];
                 $this->assertCurrentRevision((int) $waiting->revision === $revision);
@@ -611,13 +623,19 @@ class WorkController extends Controller
             $tasks = $visibleTasks
                 ->orderByDesc('work_tasks.created_at')->orderByDesc('work_tasks.id')
                 ->paginate(25)->through(fn (stdClass $task): stdClass => $this->schedule($task, $actor, $role, $asOf));
+            $manager = $this->managesProject($actor, $role, $record);
+            $lifecycle = WorkProjectLifecycle::state($record);
 
             return $this->view('projects.show', [
                 'project' => $record,
                 'tasks' => $tasks,
                 'taskProgress' => $this->progress($topLevel, 'work_tasks.status', 'done'),
                 'priorities' => WorkTaskFilters::PRIORITIES,
-                'canCreateTask' => $this->managesProject($actor, $role, $record),
+                'canCreateTask' => $manager && $lifecycle !== 'archived',
+                'canManageProjectState' => $manager,
+                'projectState' => $lifecycle,
+                'canArchiveProject' => $manager && $lifecycle !== 'archived' && WorkProjectLifecycle::canArchive($record->id),
+                'projectEvents' => $manager ? $this->projectEvents($record->id, $workspace) : null,
             ]);
         });
     }
@@ -626,6 +644,7 @@ class WorkController extends Controller
     {
         return $this->inAdmin($request, function (User $actor, string $role, int $workspace) use ($project): Response {
             $record = $this->project($actor, $role, $workspace, $project, managed: true);
+            $this->assertProjectOpen($record);
 
             return $this->taskCreationView($record, $workspace);
         });
@@ -637,6 +656,7 @@ class WorkController extends Controller
             $parent = $this->requiredRow($this->tasks($actor, $role, $workspace)->where('work_tasks.id', strtolower($task))
                 ->select(['work_tasks.id', 'work_tasks.title', 'work_tasks.project_id', 'work_tasks.status']));
             $project = $this->project($actor, $role, $workspace, $parent->project_id, managed: true);
+            $this->assertProjectOpen($project);
             $this->assertBreakdownEditable($parent);
 
             return $this->taskCreationView($project, $workspace, $parent);
@@ -667,6 +687,7 @@ class WorkController extends Controller
             $id = $this->write($actor, function (User $current, string $currentRole) use ($workspace, $project, $input, $submission, $hash, $returnUrl): string {
                 $record = $this->requiredRow($this->projects($current, $currentRole, $workspace, managed: true)
                     ->where('work_projects.id', strtolower($project))->lockForUpdate());
+                $this->assertProjectOpen($record);
 
                 return $this->persistTask($current, $workspace, $record->id, $input, $submission, $hash, $returnUrl);
             }, workspace: $workspace);
@@ -809,10 +830,10 @@ class WorkController extends Controller
             $record = $this->project($actor, $role, $workspace, $item->project_id);
             $item->review_required = (bool) $item->review_required;
             $manager = $this->managesProject($actor, $role, $record);
-            $item->available_actions = WorkTaskWorkflow::availableActions(
+            $item->available_actions = $record->archived_at !== null ? [] : WorkTaskWorkflow::availableActions(
                 $item, $actor, $manager, $actor->can('approve-any-task-review'),
             );
-            $editable = isset(WorkTaskWorkflow::ACTIVE_STATES[$item->status]);
+            $editable = $record->archived_at === null && isset(WorkTaskWorkflow::ACTIVE_STATES[$item->status]);
             $asOf = Date::now('UTC')->toDateTimeString();
             $item = $this->schedule($item, $actor, $role, $asOf);
             $canManageAssignment = $editable && $manager;
@@ -864,7 +885,8 @@ class WorkController extends Controller
             'shares' => $canManageShares ? $grants->get([
                 'shares.id', 'shares.client_user_id', 'shares.client_title', 'shares.client_summary', 'shares.created_at', 'clients.name as client_name',
             ]) : collect(),
-            'clientChoices' => $canManageShares ? $clients->orderBy('users.name')->orderBy('users.id')->pluck('users.name', 'users.id')->all() : [],
+            'clientChoices' => $canManageShares && $project->archived_at === null
+                ? $clients->orderBy('users.name')->orderBy('users.id')->pluck('users.name', 'users.id')->all() : [],
         ];
     }
 
@@ -1079,17 +1101,39 @@ class WorkController extends Controller
         abort_unless($current, 409, 'This '.$record.' changed. Reload the task view to try again.', self::HEADERS);
     }
 
-    private function lockTask(User $actor, string $role, int $workspace, string $id, bool $managed = false): array
+    private function lockTask(User $actor, string $role, int $workspace, string $id, bool $managed = false, bool $allowArchived = false): array
     {
         $id = strtolower($id);
         $reference = $this->requiredRow($this->tasks($actor, $role, $workspace)->where('work_tasks.id', $id)->select('work_tasks.project_id'));
         $project = $this->requiredRow($this->projects($actor, $role, $workspace, $managed)->where('work_projects.id', $reference->project_id)
-            ->lockForUpdate()->select(['work_projects.id', 'work_projects.owner_user_id']));
+            ->lockForUpdate()->select(['work_projects.id', 'work_projects.owner_user_id', 'work_projects.archived_at']));
         $task = $this->requiredRow(DB::table('work_tasks')->where('id', $id)->where('project_id', $project->id)->lockForUpdate());
         abort_unless($this->managesProject($actor, $role, $project) || (int) $task->assignee_user_id === (int) $actor->getKey()
             || ($task->review_required && (int) $task->reviewer_user_id === (int) $actor->getKey()), 404, '', self::HEADERS);
+        if (! $allowArchived) {
+            $this->assertProjectOpen($project);
+        }
 
         return [$task, $project];
+    }
+
+    private function assertProjectOpen(stdClass $project): void
+    {
+        abort_if($project->archived_at !== null, 409, 'Restore this project before changing its work.', self::HEADERS);
+    }
+
+    private function projectEvents(string $project, int $workspace): LengthAwarePaginator
+    {
+        $staff = DB::table('workspace_memberships')->select('user_id')->distinct()
+            ->where('workspace_id', $workspace)->whereIn('role', array_keys(User::roles()));
+
+        return DB::table('work_project_events as events')->where('events.project_id', $project)
+            ->leftJoinSub($staff, 'staff', 'staff.user_id', '=', 'events.actor_user_id')
+            ->leftJoin('users as actors', function (JoinClause $join): void {
+                $join->on('actors.id', '=', 'staff.user_id')->where('actors.status', AccountStatus::Active->value);
+            })->orderByDesc('events.revision')->paginate(10, [
+                'events.action', 'events.old_state', 'events.new_state', 'events.reason', 'events.created_at', 'actors.name as actor_name',
+            ], 'project_activity_page');
     }
 
     private function projects(User $actor, string $role, int $workspace, bool $managed = false): Builder
@@ -1115,7 +1159,8 @@ class WorkController extends Controller
     private function projectDetails(Builder $query, User $actor, string $role): Builder
     {
         $query->leftJoin('users as owners', 'owners.id', '=', 'work_projects.owner_user_id')
-            ->select(['work_projects.id', 'work_projects.title', 'work_projects.owner_user_id', 'work_projects.created_at', 'owners.name as owner_name']);
+            ->select(['work_projects.id', 'work_projects.title', 'work_projects.owner_user_id', 'work_projects.created_at',
+                'work_projects.revision', 'work_projects.archived_at', 'work_projects.paused_at', 'owners.name as owner_name']);
 
         return match (true) {
             $this->administrator($role) => $query->addSelect('work_projects.description'),

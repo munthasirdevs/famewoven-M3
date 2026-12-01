@@ -8,14 +8,25 @@
 @section('content')
   <div class="work-page" data-work-project data-portal-session-private>
     <div class="work-actions">
-      <a class="work-link" href="{{ route('admin.work.index') }}">Back to projects</a>
+      @if ($projectState === 'archived')
+        <a class="work-link" href="{{ route('admin.work.index', ['project_state' => 'archived']) }}">Back to archived projects</a>
+      @else
+        <a class="work-link" href="{{ route('admin.work.index') }}">Back to projects</a>
+      @endif
     </div>
+    @if (session()->has('workStatus'))
+      <p class="workspace-panel" role="status" data-work-feedback>{{ session('workStatus') }}</p>
+    @endif
     <section class="workspace-panel work-stack" aria-labelledby="work-project-details">
       <h2 id="work-project-details">{{ $project->title }}</h2>
       <dl class="work-facts">
         <div>
           <dt>Owner</dt>
           <dd>{{ $project->owner_name ?? 'Unavailable' }}</dd>
+        </div>
+        <div>
+          <dt>Project status</dt>
+          <dd data-work-project-state="{{ $projectState }}">{{ ucfirst($projectState) }}</dd>
         </div>
       </dl>
       @if (filled($project->description))
@@ -85,5 +96,8 @@
         @include('admin.work.pagination', ['pages' => $tasks, 'label' => 'Task pages'])
       @endif
     </section>
+    @if ($canManageProjectState)
+      @include('admin.work.projects.lifecycle')
+    @endif
   </div>
 @endsection

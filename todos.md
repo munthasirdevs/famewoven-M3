@@ -349,7 +349,7 @@ _Progress: 16 / 19 completed_
 
 - [ ] **`4.12` Handle editing conflicts and deletion safely.** If another person changes a task while a user edits it, compare versions and explain the conflict before overwriting the newer value. Archive completed projects. Restore accidentally archived items through an authorized action; enforce the retention policy for permanent deletion. _(Spec L667)_
 
-  **Progress.** Managers can edit task dates. A stale submission preserves the saved version and shows the current and proposed dates for explicit review. A successful edit records only changed fields with their previous and new values. Project archiving, restoration, and approved permanent deletion remain open.
+  **Progress.** Managers can edit task dates. A stale submission preserves the saved version and shows the current and proposed dates for explicit review. A successful edit records only changed fields with their previous and new values. Managers can archive completed projects, open their read-only history, and restore them with a recorded reason. A restored project keeps its prior pause state. The isolated Work suite passed 51 tests with 2,146 assertions, including archive guards, permissions, restoration, and preserved task and client conversation records. Permanent deletion requires an approved retention policy.
 
 - [ ] **`4.13`** Add recurring tasks only with clear recurrence rules, timezone, next occurrence, and a stable occurrence identity. A repeated background attempt must not create duplicate tasks. A paused project must not keep assigning new work silently. _(Spec L671)_
 

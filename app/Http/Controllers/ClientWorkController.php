@@ -61,6 +61,7 @@ final class ClientWorkController extends Controller
                 $fresh = User::query()->lockForUpdate()->find($actor->getKey());
                 abort_unless($fresh?->isActive() && $fresh->hasRole('client') && $fresh->auth_epoch === $actor->auth_epoch, 403, '', self::HEADERS);
                 $share = $this->share($workspace, (int) $fresh->getKey(), $task, lock: true);
+                abort_if($share->archived_at !== null, 409, 'This conversation is closed.', self::HEADERS);
                 $input = $request->isJson() ? $request->json()->all() : $request->post();
                 try {
                     $values = Validator::make($input, [
@@ -84,7 +85,7 @@ final class ClientWorkController extends Controller
     {
         $query = WorkTaskDiscussion::clientTasks($workspace, $client)->where('shares.task_id', strtolower($task));
         $record = ($lock ? $query->lockForUpdate() : $query)->first([
-            'shares.id', 'shares.task_id', 'shares.client_title', 'shares.client_summary', 'tasks.status',
+            'shares.id', 'shares.task_id', 'shares.client_title', 'shares.client_summary', 'tasks.status', 'projects.archived_at',
         ]);
         abort_if($record === null, 404, '', self::HEADERS);
 

@@ -5,6 +5,7 @@
     $oldShare = old('client_share_id');
     $oldMention = old('mention_id');
   @endphp
+  @if ($project->archived_at === null)
   <form class="work-stack" method="POST" action="{{ route('admin.work.tasks.comments.store', ['task' => $task->id]) }}" data-work-comment-form>
     @csrf
     <input type="hidden" name="submission_id" value="{{ \Illuminate\Support\Str::isUuid(old('submission_id')) ? old('submission_id') : $commentSubmissionId }}">
@@ -54,6 +55,9 @@
       <button class="workspace-action" type="submit">Post comment</button>
     </div>
   </form>
+  @else
+    <p class="work-muted">This conversation is closed while the project is archived.</p>
+  @endif
 
   @if ($comments->isEmpty())
     <div class="workspace-empty">
