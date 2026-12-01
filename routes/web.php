@@ -125,6 +125,7 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
         Route::get('/', [InvoiceDraftController::class, 'index'])->name('index');
         Route::post('/', [InvoiceDraftController::class, 'store'])->name('store');
         Route::get('/{draft}/edit', [InvoiceDraftController::class, 'edit'])->whereUuid('draft')->name('edit');
+        Route::get('/{draft}/preview', [InvoiceDraftController::class, 'preview'])->whereUuid('draft')->name('preview');
         Route::patch('/{draft}/autosave', [InvoiceDraftController::class, 'autosave'])->whereUuid('draft')->name('autosave');
         Route::get('/{draft}/conflicts/{save}', [InvoiceDraftController::class, 'showConflict'])
             ->whereUuid(['draft', 'save'])->name('conflicts.show');

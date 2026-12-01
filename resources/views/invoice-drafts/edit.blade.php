@@ -27,6 +27,8 @@
     data-draft-conflict-url="{{ route('admin.invoice-drafts.conflicts.show', $draftRoute + ['save' => 'SAVE-ID']) }}">
     <div class="draft-actions">
       <a class="draft-link" href="{{ route('admin.invoice-drafts.index') }}">Back to invoice drafts</a>
+      <a class="workspace-action" href="{{ route('admin.invoice-drafts.preview', $draftRoute) }}" target="_blank" rel="noopener"
+        data-draft-preview-link data-portal-session-private><span>Preview saved draft<span class="sr-only"> (opens in a new tab)</span></span></a>
       <a class="workspace-action" href="{{ route($portal->routeName('login')) }}" data-draft-sign-in hidden>Sign in</a>
     </div>
 

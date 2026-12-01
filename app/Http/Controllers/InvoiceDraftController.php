@@ -69,6 +69,19 @@ class InvoiceDraftController extends Controller
         });
     }
 
+    public function preview(Request $request, string $draft): Response
+    {
+        return $this->inAdminPortal($request, function () use ($draft): Response {
+            $workspaceId = Workspace::defaultId();
+            $saved = InvoiceDrafts::presentation(InvoiceDrafts::record($workspaceId, strtolower($draft)));
+
+            return $this->view('preview', [
+                'draft' => $saved,
+                'template' => InvoiceTemplates::template($workspaceId, $saved->document['layout']),
+            ]);
+        });
+    }
+
     public function autosave(Request $request, string $draft): Response
     {
         return $this->inAdminPortal($request, function (User $actor) use ($request, $draft): Response {
