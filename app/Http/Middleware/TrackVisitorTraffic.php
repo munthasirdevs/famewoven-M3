@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\VisitorTraffic;
+use App\Support\AnalyticsConsent;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,20 +25,21 @@ class TrackVisitorTraffic
             return $next($request);
         }
 
-        // 2. Check privacy flags (Do Not Track, Global Privacy Control, or Essential-only cookie preference)
-        $dntActive = $request->header('DNT') === '1' || $request->header('Sec-GPC') === '1';
-        $cookieConsent = $request->cookie('famewoven_cookie_consent');
+        // 2. Require a current choice before collecting telemetry or issuing a visitor cookie.
+        if (AnalyticsConsent::signalsBlock($request) || AnalyticsConsent::choice($request) !== AnalyticsConsent::ANALYTICS) {
+            $response = $next($request);
+            if ($request->cookies->has(AnalyticsConsent::VISITOR_COOKIE)) {
+                $response->headers->setCookie(AnalyticsConsent::expireVisitor($request));
+            }
 
-        if ($dntActive || $cookieConsent === 'essential') {
-            // Respect user privacy choice; do not log visitor telemetry
-            return $next($request);
+            return $response;
         }
 
         // 3. Obtain or initialize pseudonymous visitor token
-        $visitorId = $request->cookie('famewoven_vid');
+        $visitorId = $request->cookie(AnalyticsConsent::VISITOR_COOKIE);
         $isNewVisitor = false;
 
-        if (empty($visitorId) || strlen($visitorId) < 16) {
+        if (! is_string($visitorId) || strlen($visitorId) < 16) {
             $visitorId = 'fw_' . Str::random(28);
             $isNewVisitor = true;
         }
@@ -86,13 +88,13 @@ class TrackVisitorTraffic
         if ($isNewVisitor && method_exists($response, 'withCookie')) {
             $response->withCookie(
                 Cookie::make(
-                    'famewoven_vid',
+                    AnalyticsConsent::VISITOR_COOKIE,
                     $visitorId,
                     60 * 24 * 365, // 1 year
                     '/',
                     null,
                     $request->isSecure(),
-                    false, // HttpOnly false so frontend scripts can access identifier if needed
+                    true,
                     false,
                     'Lax'
                 )

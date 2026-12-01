@@ -2,6 +2,7 @@
 
 use App\Enums\Portal;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\AnalyticsPreferenceController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\Admin\AuthController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Auth\OnboardingController;
 use App\Http\Controllers\Auth\MultiFactorController;
 use App\Http\Controllers\Auth\PasswordRecoveryController;
 use App\Http\Controllers\Auth\PortalSessionController;
+use App\Http\Middleware\TrackVisitorTraffic;
 
 // Admin Authentication Routes (Guest accessible)
 Route::prefix('admin')->name('admin.')->group(function () {
@@ -157,6 +159,9 @@ Route::get('/creators', [InquiryController::class, 'showCreators'])->name('creat
 Route::post('/creators', [InquiryController::class, 'storeCreatorApplication'])->name('creators.store');
 
 Route::post('/subscribe', [NewsletterController::class, 'store'])->name('newsletter.store');
+Route::post('/privacy/analytics-preference', AnalyticsPreferenceController::class)
+    ->withoutMiddleware(TrackVisitorTraffic::class)
+    ->name('privacy.analytics-preference');
 
 // Services Catalog & Subpages
 Route::prefix('services')->name('services.')->group(function () {

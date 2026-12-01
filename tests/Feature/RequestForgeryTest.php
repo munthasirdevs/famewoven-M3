@@ -6,6 +6,7 @@ use App\Http\Middleware\VerifyPortalRequestForgery;
 use App\Models\OnboardingRequest;
 use App\Models\User;
 use App\Notifications\OnboardingLink;
+use App\Support\AnalyticsConsent;
 use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
@@ -169,6 +170,21 @@ class RequestForgeryTest extends TestCase
         $this->assertSame($before, $registration->refresh()->getAttributes());
         $this->assertDatabaseMissing('users', ['email' => $email]);
         $this->assertGuest();
+    }
+
+    public function test_analytics_preference_requires_the_current_session_token_and_approved_origin(): void
+    {
+        $token = $this->openForm('/');
+        $this->withCredentials();
+        $endpoint = self::ORIGIN.route('privacy.analytics-preference', absolute: false);
+        $choice = ['choice' => 'analytics'];
+
+        $this->postJson($endpoint, $choice, ['Origin' => self::ORIGIN])
+            ->assertStatus(419)->assertCookieMissing(AnalyticsConsent::COOKIE_NAME);
+        $this->postJson($endpoint, $choice, ['Origin' => self::OTHER_ORIGIN, 'X-CSRF-TOKEN' => $token])
+            ->assertStatus(419)->assertCookieMissing(AnalyticsConsent::COOKIE_NAME);
+        $this->postJson($endpoint, $choice, ['Origin' => self::ORIGIN, 'X-CSRF-TOKEN' => $token])
+            ->assertOk()->assertCookie(AnalyticsConsent::COOKIE_NAME);
     }
 
     private function openForm(string $path): string

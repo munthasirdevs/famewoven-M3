@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Models\VisitorTraffic;
+use App\Support\AnalyticsConsent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class TrafficAndPrivacyTest extends TestCase
@@ -38,22 +40,26 @@ class TrafficAndPrivacyTest extends TestCase
         ]);
     }
 
-    public function test_public_visit_is_logged_in_visitor_traffic_with_cookie(): void
+    public function test_a_fresh_browser_has_no_analytics_before_it_explicitly_opts_in(): void
     {
-        $response = $this->get('/');
-        $response->assertStatus(200);
+        $this->get('/')->assertOk()->assertCookieMissing('famewoven_vid');
+        $this->assertDatabaseCount('visitor_traffic', 0);
 
+        $this->saveAnalyticsChoice('analytics');
+        $this->assertDatabaseCount('visitor_traffic', 0);
+
+        $response = $this->get('/')->assertOk()->assertCookie('famewoven_vid');
+        $this->assertTrue($response->getCookie('famewoven_vid', false)->isHttpOnly());
         $this->assertDatabaseHas('visitor_traffic', [
             'path' => '/',
             'is_bot' => false,
         ]);
-
-        $response->assertCookie('famewoven_vid');
     }
 
     public function test_public_traffic_stores_only_safe_url_context_and_a_separate_session_pseudonym(): void
     {
         config(['app.key' => 'base64:'.base64_encode(str_repeat('k', 32))]);
+        $this->saveAnalyticsChoice('analytics');
         $sessionCookie = config('session.cookie');
         $firstBrowser = str_pad('TelemetryFixtureFirstLaravelId', 40, 'X');
         $secondBrowser = str_pad('TelemetryFixtureOtherLaravelId', 40, 'Y');
@@ -101,6 +107,7 @@ class TrafficAndPrivacyTest extends TestCase
 
     public function test_admin_visit_is_not_logged_in_visitor_traffic(): void
     {
+        $this->saveAnalyticsChoice('analytics');
         $response = $this->actingAsWithMfa($this->admin)->get(route('admin.dashboard'));
         $response->assertStatus(200);
 
@@ -111,6 +118,7 @@ class TrafficAndPrivacyTest extends TestCase
 
     public function test_static_asset_or_robot_route_is_not_logged(): void
     {
+        $this->saveAnalyticsChoice('analytics');
         $response = $this->get('/robots.txt');
         $response->assertStatus(200);
 
@@ -119,34 +127,44 @@ class TrafficAndPrivacyTest extends TestCase
         ]);
     }
 
-    public function test_dnt_header_is_respected_and_skips_tracking(): void
+    public function test_privacy_signals_override_an_affirmative_analytics_preference(): void
     {
-        $response = $this->withHeaders([
-            'DNT' => '1',
-        ])->get('/about');
+        $this->saveAnalyticsChoice('analytics');
 
-        $response->assertStatus(200);
+        foreach (['DNT', 'Sec-GPC'] as $header) {
+            $this->get('/about', [$header => '1'])->assertOk()->assertCookieMissing('famewoven_vid');
+        }
 
-        $this->assertDatabaseMissing('visitor_traffic', [
-            'path' => '/about',
-        ]);
+        $this->assertDatabaseCount('visitor_traffic', 0);
     }
 
-    public function test_essential_only_cookie_preference_is_respected(): void
+    public function test_withdrawal_expires_the_existing_visitor_cookie_and_stops_collection(): void
     {
-        $response = $this->withCookies([
-            'famewoven_cookie_consent' => 'essential',
-        ])->get('/about');
+        $this->saveAnalyticsChoice('analytics');
+        $allowed = $this->get('/about')->assertOk()->assertCookie('famewoven_vid');
+        $this->withUnencryptedCookie('famewoven_vid', $allowed->getCookie('famewoven_vid', false)->getValue());
+        $this->assertDatabaseCount('visitor_traffic', 1);
 
-        $response->assertStatus(200);
-
-        $this->assertDatabaseMissing('visitor_traffic', [
-            'path' => '/about',
-        ]);
+        $this->saveAnalyticsChoice('essential')->assertCookieExpired('famewoven_vid');
+        $this->get('/contact')->assertOk()->assertCookieExpired('famewoven_vid');
+        $this->assertDatabaseCount('visitor_traffic', 1);
     }
 
-    public function test_ip_address_is_strictly_anonymized_for_gdpr_compliance(): void
+    public function test_legacy_plaintext_and_unsupported_choices_do_not_enable_analytics(): void
     {
+        $this->withUnencryptedCookie('famewoven_cookie_consent', 'all')
+            ->get('/about')->assertOk()->assertCookieMissing('famewoven_vid');
+        $this->withUnencryptedCookie(AnalyticsConsent::COOKIE_NAME, 'analytics')
+            ->get('/contact')->assertOk()->assertCookieMissing('famewoven_vid');
+
+        $this->postJson(route('privacy.analytics-preference'), ['choice' => 'advertising'])
+            ->assertUnprocessable()->assertJsonValidationErrors('choice')->assertCookieMissing(AnalyticsConsent::COOKIE_NAME);
+        $this->assertDatabaseCount('visitor_traffic', 0);
+    }
+
+    public function test_the_last_ip_octet_is_masked_in_analytics_storage(): void
+    {
+        $this->saveAnalyticsChoice('analytics');
         $response = $this->withServerVariables([
             'REMOTE_ADDR' => '203.0.113.195',
         ])->get('/contact');
@@ -320,9 +338,20 @@ class TrafficAndPrivacyTest extends TestCase
         // Check footer button
         $response->assertSee('Cookie Preferences');
 
-        // Check transparency modal content
-        $response->assertSee('What We Strictly NEVER Collect (Zero Illegal Tracking)', false);
-        $response->assertSee('Strictly Necessary Cookies', false);
-        $response->assertSee('Anonymized Analytics Telemetry', false);
+        $response->assertSee('Essential cookies', false);
+        $response->assertSee('cookie-toggle-analytics', false);
+    }
+
+    private function saveAnalyticsChoice(string $choice): TestResponse
+    {
+        $this->withCredentials();
+        $response = $this->postJson(route('privacy.analytics-preference'), ['choice' => $choice]);
+        $response->assertOk()->assertJsonPath('choice', $choice)->assertCookie(AnalyticsConsent::COOKIE_NAME);
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        $cookie = $response->getCookie(AnalyticsConsent::COOKIE_NAME, false);
+        $this->assertTrue($cookie->isHttpOnly());
+        $this->withUnencryptedCookie(AnalyticsConsent::COOKIE_NAME, $cookie->getValue());
+
+        return $response;
     }
 }

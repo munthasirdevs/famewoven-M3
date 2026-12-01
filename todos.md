@@ -317,7 +317,7 @@ _Progress: 2 / 17 completed_
 
 - [x] **`TRF02` Use a conservative initial privacy mode.** Keep nonessential analytics disabled until a valid choice permits them. A reviewed regional exception may enable a limited statistical mode, but must have its own documented conditions and objection controls. Necessary security processing follows its separately documented basis and notice. Consent to analytics does not authorize advertising, fingerprinting, or unrelated staff monitoring. _(Spec L721)_
 
-    > **Verification:** Essential-only default with explicit DNT/cookie preference enforcement (`TrafficAndPrivacyTest`).
+    > **Verification** — Analytics starts only after a valid, current opt-in saved by the CSRF-protected preference endpoint. Missing, invalid, expired, and essential-only choices leave collection disabled. DNT and GPC override opt-in, and withdrawal expires the visitor cookie. All 216 tests passed with 4,220 assertions. An isolated Chromium run verified the unchecked default, retry after a failed save, opt-in, tracking on a later visit, and withdrawal.
 
 - [ ] **`TRF03` Build usable privacy controls.** Offer clear choices without preselected optional tracking or pressure. Make rejection and later withdrawal straightforward. Record purpose, decision, policy version, and timestamp without storing unnecessary personal details. Test that declined categories really stop collection and third-party loading. A user's silence or continued browsing is not recorded as permission. _(Spec L726)_
 
