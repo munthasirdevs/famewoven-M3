@@ -18,7 +18,7 @@ class UserController extends Controller
 {
     public function index()
     {
-        $users = User::latest()->paginate(20);
+        $users = User::staff()->latest()->paginate(20);
         $roles = User::roles();
 
         return view('admin.users.index', compact('users', 'roles'));
@@ -29,44 +29,46 @@ class UserController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
-            'role' => ['required', Rule::in([User::ROLE_SUPER_ADMIN, User::ROLE_ADMIN, User::ROLE_EDITOR, User::ROLE_VIEWER])],
+            'role' => ['required', Rule::in(array_keys(User::roles()))],
             'password' => ['required', Password::min(8)],
         ]);
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => strtolower($validated['email']),
-            'role' => $validated['role'],
-            'status' => AccountStatus::Active->value,
-            'password' => Hash::make($validated['password']),
-        ]);
+        $user = DB::transaction(function () use ($validated): User {
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => strtolower($validated['email']),
+                'role' => $validated['role'],
+                'status' => AccountStatus::Active->value,
+                'password' => Hash::make($validated['password']),
+            ]);
 
-        ActivityLogger::log(
-            'admin.user_created',
-            "Created staff user {$user->name} ({$user->email}) with role {$user->role}",
-            ['id' => $user->id, 'role' => $user->role]
-        );
+            ActivityLogger::log(
+                'admin.user_created',
+                "Created staff user {$user->name} ({$user->email}) with role {$validated['role']}",
+                ['id' => $user->id, 'role' => $validated['role']]
+            );
+
+            return $user;
+        });
 
         return back()->with('success', "Staff account for {$user->name} created successfully.");
     }
 
     public function update(Request $request, User $user)
     {
-        $validated = $request->validate([
-            'name' => 'sometimes|string|max:255',
-            'role' => ['required', Rule::in([User::ROLE_SUPER_ADMIN, User::ROLE_ADMIN, User::ROLE_EDITOR, User::ROLE_VIEWER])],
-            'status' => ['required', Rule::enum(AccountStatus::class)],
-        ]);
+        return DB::transaction(function () use ($request, $user) {
+            $staff = User::staff()->lockForUpdate()->findOrFail($user->getKey());
+            $validated = $request->validate([
+                'name' => 'sometimes|string|max:255',
+                'role' => ['required', Rule::in(array_keys(User::roles()))],
+                'status' => ['required', Rule::enum(AccountStatus::class)],
+            ]);
+            $requestedStatus = AccountStatus::from($validated['status']);
 
-        $requestedStatus = AccountStatus::from($validated['status']);
+            if ($staff->id === Auth::id() && $requestedStatus === AccountStatus::Suspended) {
+                return back()->with('error', 'You cannot suspend your own active administrative session.');
+            }
 
-        // Safety: Prevent current user from suspending themselves
-        if ($user->id === Auth::id() && $requestedStatus === AccountStatus::Suspended) {
-            return back()->with('error', 'You cannot suspend your own active administrative session.');
-        }
-
-        $staff = DB::transaction(function () use ($user, $validated, $requestedStatus): User {
-            $staff = User::query()->lockForUpdate()->findOrFail($user->getKey());
             $allowedStatuses = $staff->accountStatus()?->staffOptions() ?? [];
 
             if (! in_array($requestedStatus, $allowedStatuses, true)) {
@@ -75,34 +77,41 @@ class UserController extends Controller
                 ]);
             }
 
-            $oldRole = $staff->role;
+            $oldRole = $staff->staffRole();
             $oldStatus = $staff->status;
+            $role = $validated['role'];
+            $staff->replaceStaffRole($role);
             $staff->update($validated);
 
             ActivityLogger::log(
                 'admin.user_updated',
-                "Updated user {$staff->name}: role ({$oldRole} -> {$staff->role}), status ({$oldStatus} -> {$staff->status})",
-                ['id' => $staff->id, 'role' => $staff->role, 'status' => $staff->status]
+                "Updated user {$staff->name}: role ({$oldRole} -> {$role}), status ({$oldStatus} -> {$staff->status})",
+                ['id' => $staff->id, 'role' => $role, 'status' => $staff->status]
             );
 
-            return $staff;
+            return back()->with('success', "Account {$staff->name} updated successfully.");
         });
-
-        return back()->with('success', "Account {$staff->name} updated successfully.");
     }
 
     public function destroy(User $user)
     {
-        if ($user->id === Auth::id()) {
-            return back()->with('error', 'You cannot delete your own administrative account.');
-        }
+        return DB::transaction(function () use ($user) {
+            $staff = User::staff()->lockForUpdate()->findOrFail($user->getKey());
+            if ($staff->id === Auth::id()) {
+                return back()->with('error', 'You cannot delete your own administrative account.');
+            }
 
-        $userName = $user->name;
-        $userEmail = $user->email;
-        $user->delete();
+            $staff->memberships()->inDefaultWorkspace()->whereIn('role', array_keys(User::roles()))->delete();
+            if ($staff->memberships()->exists()) {
+                ActivityLogger::log('admin.staff_access_revoked', "Removed staff access for {$staff->name}", ['id' => $staff->id]);
 
-        ActivityLogger::log('admin.user_deleted', "Deleted user {$userName} ({$userEmail})");
+                return back()->with('success', "Staff access for {$staff->name} has been removed.");
+            }
 
-        return back()->with('success', "User {$userName} has been removed.");
+            $staff->delete();
+            ActivityLogger::log('admin.user_deleted', "Deleted user {$staff->name} ({$staff->email})");
+
+            return back()->with('success', "User {$staff->name} has been removed.");
+        });
     }
 }

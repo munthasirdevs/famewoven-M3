@@ -15,7 +15,7 @@ class ProfileController extends Controller
     public function show()
     {
         $user = Auth::user();
-        return view('admin.profile', compact('user'));
+        return view('admin.profile', ['user' => $user, 'staffRole' => $user->staffRole() ?? '']);
     }
 
     public function updateProfile(Request $request)
@@ -27,10 +27,14 @@ class ProfileController extends Controller
             'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
         ]);
 
-        $user->update([
+        $user->fill([
             'name' => $validated['name'],
             'email' => strtolower($validated['email']),
         ]);
+        if ($user->isDirty('email')) {
+            $user->email_verified_at = null;
+        }
+        $user->save();
 
         ActivityLogger::log('admin.profile_update', "User {$user->name} updated their profile info");
 

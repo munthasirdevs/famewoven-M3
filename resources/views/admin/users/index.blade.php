@@ -89,14 +89,23 @@
         </thead>
         <tbody class="divide-y divide-white/[0.06]">
           @foreach($users as $u)
+          @php
+            $staffRole = $u->staffRole();
+            $roleColor = match ($staffRole) {
+                'super_admin' => 'bg-[#D4F54F]/20 text-[#D4F54F] border border-[#D4F54F]/30',
+                'admin' => 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30',
+                'editor' => 'bg-amber-500/20 text-amber-400 border border-amber-500/30',
+                default => 'bg-white/10 text-[#9AA391]',
+            };
+          @endphp
           <tr class="hover:bg-white/[0.02] transition-colors">
             <td class="py-4 px-6">
               <div class="font-head font-bold text-sm text-[#F2F5EC]">{{ $u->name }}</div>
               <div class="font-mono text-[#9AA391] mt-0.5">{{ $u->email }}</div>
             </td>
             <td class="py-4 px-6">
-              <span class="px-2.5 py-1 rounded-full text-[10px] font-mono uppercase font-bold tracking-wider {{ $u->isSuperAdmin() ? 'bg-[#D4F54F]/20 text-[#D4F54F] border border-[#D4F54F]/30' : ($u->isAdmin() ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30' : ($u->isEditor() ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' : 'bg-white/10 text-[#9AA391]')) }}">
-                {{ str_replace('_', ' ', $u->role) }}
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-mono uppercase font-bold tracking-wider {{ $roleColor }}">
+                {{ $roles[$staffRole] ?? 'Unassigned' }}
               </span>
             </td>
             <td class="py-4 px-6">
@@ -125,10 +134,10 @@
 
                 @if($u->id !== auth()->id())
                 <!-- Delete user -->
-                <form action="{{ route('admin.users.destroy', $u->id) }}" method="POST" onsubmit="return confirm('Permanently remove {{ $u->name }}?');">
+                <form action="{{ route('admin.users.destroy', $u->id) }}" method="POST" onsubmit="return confirm('Remove staff access for this account? Accounts with no other access will be deleted.');">
                   @csrf
                   @method('DELETE')
-                  <button type="submit" class="p-1.5 rounded-lg text-red-400/80 hover:text-red-400 hover:bg-red-500/10 transition-colors" title="Delete User">
+                  <button type="submit" class="p-1.5 rounded-lg text-red-400/80 hover:text-red-400 hover:bg-red-500/10 transition-colors" title="Remove staff access" aria-label="Remove staff access">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                   </button>
                 </form>
@@ -159,7 +168,7 @@
                       <label class="block text-xs font-mono uppercase tracking-wider text-[#9AA391] mb-2">Role Tier</label>
                       <select name="role" class="w-full px-4 py-2.5 bg-white/[0.04] border border-white/10 rounded-xl text-xs font-mono text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
                         @foreach($roles as $key => $label)
-                        <option value="{{ $key }}" {{ $u->role === $key ? 'selected' : '' }} class="bg-[#101210]">{{ $label }}</option>
+                        <option value="{{ $key }}" @selected($staffRole === $key) class="bg-[#101210]">{{ $label }}</option>
                         @endforeach
                       </select>
                     </div>

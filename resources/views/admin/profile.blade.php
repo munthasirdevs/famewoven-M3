@@ -10,12 +10,12 @@
     </div>
     <div class="flex items-center gap-2">
         <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-medium border
-            @if(auth()->user()->role === 'super_admin') bg-purple-500/10 text-purple-300 border-purple-500/20
-            @elseif(auth()->user()->role === 'admin') bg-lime-500/10 text-[#D4F54F] border-lime-500/20
-            @elseif(auth()->user()->role === 'editor') bg-blue-500/10 text-blue-300 border-blue-500/20
+            @if($staffRole === 'super_admin') bg-purple-500/10 text-purple-300 border-purple-500/20
+            @elseif($staffRole === 'admin') bg-lime-500/10 text-[#D4F54F] border-lime-500/20
+            @elseif($staffRole === 'editor') bg-blue-500/10 text-blue-300 border-blue-500/20
             @else bg-zinc-500/10 text-zinc-300 border-zinc-500/20 @endif">
             <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
-            {{ strtoupper(str_replace('_', ' ', auth()->user()->role)) }}
+            {{ strtoupper(str_replace('_', ' ', $staffRole)) }}
         </span>
     </div>
 </div>
@@ -119,7 +119,7 @@
             <dl class="space-y-3 text-xs">
                 <div>
                     <dt class="text-white/40 mb-1">Account Role</dt>
-                    <dd class="text-white font-mono uppercase tracking-wider text-xs">{{ $user->role }}</dd>
+                    <dd class="text-white font-mono uppercase tracking-wider text-xs">{{ str_replace('_', ' ', $staffRole) }}</dd>
                 </div>
                 <div>
                     <dt class="text-white/40 mb-1">Status</dt>
@@ -148,23 +148,23 @@
         <div class="bg-[#0E120C]/80 border border-white/5 rounded-2xl p-6 backdrop-blur-sm">
             <h3 class="text-xs font-mono uppercase tracking-wider text-white/60 mb-3 pb-2 border-b border-white/5">Your Privileges</h3>
             <ul class="space-y-2 text-xs">
-                <li class="flex items-center gap-2 {{ in_array($user->role, ['super_admin', 'admin', 'editor', 'viewer']) ? 'text-emerald-400' : 'text-white/30 line-through' }}">
+                <li class="flex items-center gap-2 {{ $staffRole !== '' ? 'text-emerald-400' : 'text-white/30 line-through' }}">
                     <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                     <span>View Dashboard & Inquiries</span>
                 </li>
-                <li class="flex items-center gap-2 {{ in_array($user->role, ['super_admin', 'admin', 'editor']) ? 'text-emerald-400' : 'text-white/30 line-through' }}">
+                <li class="flex items-center gap-2 {{ in_array($staffRole, ['super_admin', 'admin', 'editor'], true) ? 'text-emerald-400' : 'text-white/30 line-through' }}">
                     <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                     <span>Update Lead & Creator Statuses</span>
                 </li>
-                <li class="flex items-center gap-2 {{ in_array($user->role, ['super_admin', 'admin']) ? 'text-emerald-400' : 'text-white/30 line-through' }}">
+                <li class="flex items-center gap-2 {{ in_array($staffRole, ['super_admin', 'admin'], true) ? 'text-emerald-400' : 'text-white/30 line-through' }}">
                     <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                     <span>Export CSV Dossiers</span>
                 </li>
-                <li class="flex items-center gap-2 {{ in_array($user->role, ['super_admin', 'admin']) ? 'text-emerald-400' : 'text-white/30 line-through' }}">
+                <li class="flex items-center gap-2 {{ in_array($staffRole, ['super_admin', 'admin'], true) ? 'text-emerald-400' : 'text-white/30 line-through' }}">
                     <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                     <span>View & Clear System Logs</span>
                 </li>
-                <li class="flex items-center gap-2 {{ in_array($user->role, ['super_admin', 'admin']) ? 'text-emerald-400' : 'text-white/30 line-through' }}">
+                <li class="flex items-center gap-2 {{ in_array($staffRole, ['super_admin', 'admin'], true) ? 'text-emerald-400' : 'text-white/30 line-through' }}">
                     <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                     <span>Staff & User Administration</span>
                 </li>

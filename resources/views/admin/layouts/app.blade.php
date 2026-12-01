@@ -38,6 +38,9 @@
 </head>
 
 <body class="bg-[#080A07] text-[#F2F5EC] min-h-screen relative flex overflow-x-hidden selection:bg-[#D4F54F] selection:text-[#101210]">
+  @php
+    $signedInStaffRole = auth()->user()->staffRole() ?? '';
+  @endphp
 
   <!-- Noise Grain Overlay -->
   <div class="grain-overlay pointer-events-none"></div>
@@ -69,7 +72,7 @@
           <div class="text-sm font-semibold text-[#F2F5EC] truncate">{{ auth()->user()->name }}</div>
           <div class="flex items-center gap-2 mt-0.5">
             <span class="inline-block px-2 py-0.5 rounded-full text-[9px] font-mono uppercase font-bold tracking-wider {{ auth()->user()->isSuperAdmin() ? 'bg-[#D4F54F]/20 text-[#D4F54F] border border-[#D4F54F]/30' : (auth()->user()->isAdmin() ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30' : (auth()->user()->isEditor() ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' : 'bg-white/10 text-[#9AA391]')) }}">
-              {{ str_replace('_', ' ', auth()->user()->role) }}
+              {{ str_replace('_', ' ', $signedInStaffRole) }}
             </span>
           </div>
         </div>
@@ -255,7 +258,7 @@
         <div class="flex items-center gap-2">
           <span class="text-xs font-mono font-semibold text-[#F2F5EC] hidden md:inline">{{ auth()->user()->name }}</span>
           <span class="px-2.5 py-1 rounded-full text-[10px] font-mono uppercase font-bold tracking-wider {{ auth()->user()->isSuperAdmin() ? 'bg-[#D4F54F]/20 text-[#D4F54F] border border-[#D4F54F]/30' : (auth()->user()->isAdmin() ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30' : 'bg-white/10 text-[#9AA391]') }}">
-            {{ str_replace('_', ' ', auth()->user()->role) }}
+            {{ str_replace('_', ' ', $signedInStaffRole) }}
           </span>
         </div>
       </div>

@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
 
@@ -55,7 +56,7 @@ class AuthController extends Controller
             ActivityLogger::log(
                 'auth.login',
                 'User authenticated successfully',
-                ['portal' => $portal->value, 'role' => $user->role],
+                ['portal' => $portal->value, 'role' => $portal === Portal::Admin ? $user->staffRole() : $portal->roles()[0]],
                 $user
             );
 
@@ -102,7 +103,7 @@ class AuthController extends Controller
         $isFirstUser = User::count() === 0;
         $role = $isFirstUser ? User::ROLE_SUPER_ADMIN : User::ROLE_EDITOR;
 
-        $user = User::create([
+        $user = DB::transaction(fn () => User::create([
             'name' => $validated['name'],
             'email' => strtolower($validated['email']),
             'password' => Hash::make($validated['password']),
@@ -110,7 +111,7 @@ class AuthController extends Controller
             'status' => AccountStatus::Active->value,
             'last_login_at' => now(),
             'last_login_ip' => $request->ip(),
-        ]);
+        ]));
 
         Auth::login($user);
         $request->session()->regenerate();

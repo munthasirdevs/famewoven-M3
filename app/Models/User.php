@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\AccountStatus;
+use App\Enums\Portal;
 use Database\Factories\UserFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -53,6 +55,17 @@ class User extends Authenticatable
         ];
     }
 
+    protected static function booted(): void
+    {
+        static::created(function (User $user): void {
+            // Legacy provisioning sets an explicit role. The SQL default grants no access.
+            $role = $user->getAttributes()['role'] ?? null;
+            if ($role !== null && collect(Portal::cases())->contains(fn (Portal $portal) => in_array($role, $portal->roles(), true))) {
+                $user->grantWorkspaceRole($role);
+            }
+        });
+    }
+
     /**
      * Role definitions
      */
@@ -76,31 +89,27 @@ class User extends Authenticatable
      */
     public function hasRole(string|array $roles): bool
     {
-        if (is_string($roles)) {
-            $roles = [$roles];
-        }
-
-        return in_array($this->role, $roles, true);
+        return $this->memberships()->inDefaultWorkspace()->whereIn('role', (array) $roles)->exists();
     }
 
     public function isSuperAdmin(): bool
     {
-        return $this->role === self::ROLE_SUPER_ADMIN;
+        return $this->hasRole(self::ROLE_SUPER_ADMIN);
     }
 
     public function isAdmin(): bool
     {
-        return in_array($this->role, [self::ROLE_SUPER_ADMIN, self::ROLE_ADMIN], true);
+        return $this->hasRole([self::ROLE_SUPER_ADMIN, self::ROLE_ADMIN]);
     }
 
     public function isEditor(): bool
     {
-        return $this->role === self::ROLE_EDITOR;
+        return $this->hasRole(self::ROLE_EDITOR);
     }
 
     public function isViewer(): bool
     {
-        return $this->role === self::ROLE_VIEWER;
+        return $this->hasRole(self::ROLE_VIEWER);
     }
 
     public function canManageUsers(): bool
@@ -110,7 +119,43 @@ class User extends Authenticatable
 
     public function canManageSubmissions(): bool
     {
-        return in_array($this->role, [self::ROLE_SUPER_ADMIN, self::ROLE_ADMIN, self::ROLE_EDITOR], true);
+        return $this->hasRole([self::ROLE_SUPER_ADMIN, self::ROLE_ADMIN, self::ROLE_EDITOR]);
+    }
+
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(WorkspaceMembership::class);
+    }
+
+    public function securityMethods(): HasMany
+    {
+        return $this->hasMany(SecurityMethod::class);
+    }
+
+    public function grantWorkspaceRole(string $role): void
+    {
+        $this->memberships()->firstOrCreate(['workspace_id' => Workspace::defaultId(), 'role' => $role]);
+    }
+
+    public function replaceStaffRole(string $role): void
+    {
+        $this->grantWorkspaceRole($role);
+        $this->memberships()->inDefaultWorkspace()
+            ->whereIn('role', array_keys(self::roles()))
+            ->where('role', '!=', $role)
+            ->delete();
+    }
+
+    public function scopeStaff(Builder $query): void
+    {
+        $query->whereHas('memberships', fn (Builder $membership) => $membership->inDefaultWorkspace()->whereIn('role', array_keys(self::roles())));
+    }
+
+    public function staffRole(): ?string
+    {
+        $roles = $this->memberships()->inDefaultWorkspace()->whereIn('role', array_keys(self::roles()))->pluck('role')->all();
+
+        return array_values(array_intersect(array_keys(self::roles()), $roles))[0] ?? null;
     }
 
     public function accountStatus(): ?AccountStatus

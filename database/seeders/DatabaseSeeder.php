@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
@@ -12,6 +13,11 @@ class DatabaseSeeder extends Seeder
      * Seed the application's database.
      */
     public function run(): void
+    {
+        DB::transaction(fn () => $this->seedStaff());
+    }
+
+    private function seedStaff(): void
     {
         // 1. Super Admin User
         User::updateOrCreate(
@@ -23,7 +29,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'active',
                 'email_verified_at' => now(),
             ]
-        );
+        )->replaceStaffRole(User::ROLE_SUPER_ADMIN);
 
         // 2. Standard Admin User
         User::updateOrCreate(
@@ -35,7 +41,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'active',
                 'email_verified_at' => now(),
             ]
-        );
+        )->replaceStaffRole(User::ROLE_ADMIN);
 
         // 3. Editor User
         User::updateOrCreate(
@@ -47,7 +53,7 @@ class DatabaseSeeder extends Seeder
                 'status' => 'active',
                 'email_verified_at' => now(),
             ]
-        );
+        )->replaceStaffRole(User::ROLE_EDITOR);
 
         // 4. Viewer User
         User::updateOrCreate(
@@ -59,6 +65,6 @@ class DatabaseSeeder extends Seeder
                 'status' => 'active',
                 'email_verified_at' => now(),
             ]
-        );
+        )->replaceStaffRole(User::ROLE_VIEWER);
     }
 }
