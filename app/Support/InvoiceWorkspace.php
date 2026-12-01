@@ -186,9 +186,21 @@ class InvoiceWorkspace
                 'outstanding' => $outstanding?->__toString(),
                 'payment_state' => $paymentState,
                 'document_state' => $documentState,
+                'collection_state' => $outstanding?->isPositive() && self::dueDateHasPassed($row->due_date, $asOf) ? 'overdue' : null,
                 'project_reference' => $row->project_reference,
             ];
         });
+    }
+
+    private static function dueDateHasPassed(?string $dueDate, string $asOf): bool
+    {
+        if ($dueDate === null || preg_match('/\A[0-9]{4}-[0-9]{2}-[0-9]{2}\z/', $dueDate) !== 1 || $dueDate >= substr($asOf, 0, 10)) {
+            return false;
+        }
+
+        [$year, $month, $day] = explode('-', $dueDate);
+
+        return checkdate((int) $month, (int) $day, (int) $year);
     }
 
     private static function paymentState(stdClass $invoice, ?BigDecimal $total, ?string $currency, Collection $payments, string $asOf): array

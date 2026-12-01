@@ -31,7 +31,12 @@
   </div>
   <div>
     <dt>Due date</dt>
-    <dd><time datetime="{{ $invoice->due_date }}">{{ $invoice->due_date }}</time></dd>
+    <dd>
+      <time datetime="{{ $invoice->due_date }}">{{ $invoice->due_date }}</time>
+      @if ($invoice->collection_state === 'overdue')
+        <strong data-invoice-collection-state="overdue">Overdue</strong>
+      @endif
+    </dd>
   </div>
   <div>
     <dt>Currency</dt>

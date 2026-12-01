@@ -5,6 +5,9 @@ namespace Tests\Feature;
 use App\Enums\Portal;
 use App\Models\User;
 use App\Models\Workspace;
+use Carbon\CarbonImmutable;
+use DOMDocument;
+use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -190,6 +193,64 @@ class InvoiceWorkspaceTest extends TestCase
             ->assertViewHas('invoices', fn ($invoices): bool => $invoices->pluck('id')->all() === [$start]);
     }
 
+    public function test_overdue_is_a_separate_collection_indicator_for_verified_positive_balances_after_the_due_day(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-05-15 00:00:20', 'UTC'));
+        $client = $this->account('client');
+        $outsideClient = $this->account('client');
+        $shared = ['client_id' => $client->id, 'shared_with_client_at' => now()->subDay()];
+        $past = ['due_date' => '2026-05-14'];
+        $unpaid = $this->invoice('INV-DATE-YESTERDAY', array_replace($shared, $past, ['client_id' => $outsideClient->id]));
+        $partial = $this->invoice('INV-DATE-PARTIAL', $past + $shared + ['status' => 'partially_paid']);
+        $today = $this->invoice('INV-DATE-TODAY', ['due_date' => '2026-05-15'] + $shared);
+        $tomorrow = $this->invoice('INV-DATE-TOMORROW', ['due_date' => '2026-05-16']);
+        $paid = $this->invoice('INV-DATE-PAID', $past + ['status' => 'paid', 'paid_amount' => '5.00']);
+        $noBalance = $this->invoice('INV-DATE-ZERO-BALANCE', $past + ['total' => '0.00', 'balance_due' => '0.00']);
+        $unverified = $this->invoice('INV-DATE-UNVERIFIED', $past + ['status' => 'partially_paid']);
+        $draft = $this->invoice('INV-DATE-DRAFT', $past + ['status' => 'draft', 'issued_at' => null]);
+        $void = $this->invoice('INV-DATE-VOID', $past + ['status' => 'voided']);
+        $malformed = $this->invoice('INV-DATE-INVALID-DAY', ['due_date' => '2026-04-31']);
+        $this->payment($partial, '2.00', 'USD', confirmed: true);
+        $this->payment($paid, '5.00', 'USD', confirmed: true);
+        $this->payment($unverified, '2.00', null, confirmed: false);
+
+        $this->actingAsWithMfa($this->account(User::ROLE_SUPER_ADMIN));
+        $register = $this->get(route('admin.invoices.index'))->assertOk();
+        $xpath = $this->invoiceHtml($register);
+        $indicator = '//*[@data-invoice-collection-state="overdue"]';
+        $this->assertCount(2, $xpath->query($indicator));
+        foreach ([
+            $unpaid => [true, 'Unpaid', '5.00'], $partial => [true, 'Partially paid', '3.00'],
+            $today => [false, 'Unpaid', '5.00'], $tomorrow => [false, 'Unpaid', '5.00'],
+            $paid => [false, 'Paid', '0.00'], $noBalance => [false, 'No balance due', '0.00'],
+            $unverified => [false, 'Verification required', 'Unknown'], $draft => [false, 'Not applicable', 'Not applicable'],
+            $void => [false, 'Not applicable', 'Not applicable'], $malformed => [false, 'Unpaid', '5.00'],
+        ] as $id => [$overdue, $payment, $outstanding]) {
+            $url = route('admin.invoices.show', $id);
+            $item = '//*[@data-invoice-list]//li[h3/a[@href="'.$url.'"]]';
+            $this->assertCount(1, $xpath->query($item));
+            $this->assertCount($overdue ? 1 : 0, $xpath->query($item.$indicator));
+            $this->assertSame($payment, $xpath->evaluate('normalize-space('.$item.'//*[@data-invoice-payment-state])'));
+            $this->assertSame($outstanding, $xpath->evaluate('normalize-space('.$item.'//*[@data-invoice-outstanding])'));
+
+            $detail = $this->get($url)->assertOk();
+            $detailHtml = $this->invoiceHtml($detail);
+            $this->assertCount($overdue ? 1 : 0, $detailHtml->query($indicator));
+            $this->assertSame($payment, $detailHtml->evaluate('normalize-space(//*[@data-invoice-payment-state])'));
+            if ($overdue) {
+                $this->assertSame('Overdue', $detailHtml->evaluate('normalize-space('.$indicator.')'));
+            }
+        }
+
+        $this->actingAsInPortal($client, Portal::Client);
+        $clientList = $this->get(route('portal.client.invoices.index'))->assertOk()->assertDontSee('INV-DATE-YESTERDAY');
+        $this->assertEqualsCanonicalizing([$partial, $today], $clientList->viewData('invoices')->pluck('id')->all());
+        $this->assertCount(1, $this->invoiceHtml($clientList)->query($indicator));
+        $this->assertCount(1, $this->invoiceHtml($this->get(route('portal.client.invoices.show', $partial))->assertOk())->query($indicator));
+        $this->get(route('portal.client.invoices.show', $unpaid))->assertNotFound()->assertDontSee('INV-DATE-YESTERDAY');
+        $this->assertDatabaseHas('invoices', ['id' => $partial, 'status' => 'partially_paid', 'balance_due' => '5.00']);
+    }
+
     public function test_invoice_storage_outage_is_reported_without_exposing_records_or_sql(): void
     {
         $invoice = $this->invoice('INV-UNAVAILABLE-SOURCE-FIXTURE');
@@ -244,5 +305,13 @@ class InvoiceWorkspaceTest extends TestCase
     {
         $this->assertTrue($response->headers->hasCacheControlDirective('private'));
         $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
+    }
+
+    private function invoiceHtml(TestResponse $response): DOMXPath
+    {
+        $document = new DOMDocument;
+        $document->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+
+        return new DOMXPath($document);
     }
 }
