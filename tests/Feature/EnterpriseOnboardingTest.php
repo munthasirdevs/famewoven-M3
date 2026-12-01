@@ -239,6 +239,40 @@ class EnterpriseOnboardingTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_a_denied_application_that_reuses_the_same_request_and_second_becomes_unread_again(): void
+    {
+        $this->freezeSecond();
+        Notification::fake();
+        $email = 'returning.applicant@example.test';
+        $application = ['name' => 'Returning applicant', 'email' => $email];
+
+        $this->post('/client/signup', $application)->assertRedirect()->assertSessionDoesntHaveErrors();
+        $firstUrl = $this->onboardingUrl($email);
+        $this->post($firstUrl, $this->confirmation())->assertRedirect('/client/login');
+        $request = OnboardingRequest::query()->where('email', $email)->sole();
+        $initialVerification = $request->verified_at;
+        $this->assertSame(1, (int) $request->review_generation);
+
+        $reviewer = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
+        $centre = route('admin.notifications.index');
+        $this->actingAsWithMfa($reviewer)->get($centre)->assertOk()->assertViewHas('unreadCount', 1);
+        $this->post(route('admin.notifications.read'))->assertRedirect($centre);
+        $this->get($centre)->assertOk()->assertViewHas('unreadCount', 0);
+        $this->post(route('admin.onboarding.deny', $request))->assertRedirect(route('admin.onboarding.index'));
+        $this->get($centre)->assertOk()->assertViewHas('pendingCount', 0);
+        $this->post('/admin/logout')->assertRedirect('/admin/login');
+
+        $this->post('/client/signup', $application)->assertRedirect()->assertSessionDoesntHaveErrors();
+        $newUrl = $this->onboardingUrl($email);
+        $this->assertNotSame($firstUrl, $newUrl);
+        $this->post($newUrl, ['current_password' => self::PASSWORD])->assertRedirect('/client/login');
+        $request->refresh();
+        $this->assertEquals($initialVerification, $request->verified_at);
+        $this->assertSame(2, (int) $request->review_generation);
+        $this->actingAsWithMfa($reviewer)->get($centre)->assertOk()
+            ->assertViewHas('pendingCount', 1)->assertViewHas('unreadCount', 1);
+    }
+
     private function inviteStaff(User $administrator, string $email, string $role = User::ROLE_EDITOR): string
     {
         $this->actingAsWithMfa($administrator)->from('/admin/users')->post('/admin/users', [

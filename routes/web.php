@@ -7,6 +7,7 @@ use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\DashboardNotificationController;
 use App\Http\Controllers\Admin\StrategyCallController;
 use App\Http\Controllers\Admin\CreatorApplicationController;
 use App\Http\Controllers\Admin\SubscriberController;
@@ -131,6 +132,8 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
 
     // User Governance & RBAC (Admin / Super Admin only)
     Route::middleware(['role:super_admin,admin'])->group(function () {
+        Route::get('/notifications', [DashboardNotificationController::class, 'index'])->name('notifications.index');
+        Route::post('/notifications/read', [DashboardNotificationController::class, 'read'])->name('notifications.read');
         Route::get('/onboarding', [OnboardingReviewController::class, 'index'])->name('onboarding.index');
         Route::post('/onboarding/{onboarding}/approve', [OnboardingReviewController::class, 'approve'])->name('onboarding.approve');
         Route::post('/onboarding/{onboarding}/deny', [OnboardingReviewController::class, 'deny'])->name('onboarding.deny');

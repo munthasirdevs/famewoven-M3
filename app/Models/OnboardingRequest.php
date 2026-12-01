@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\OnboardingStatus;
+use App\Enums\Portal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -38,9 +39,20 @@ class OnboardingRequest extends Model
 
     public function scopeAwaitingReview(Builder $query, int $workspaceId): void
     {
+        // Keep the queue aligned with the exact strings the review action accepts.
+        $driver = $query->getModel()->getConnection()->getDriverName();
+        $pair = in_array($driver, ['mysql', 'mariadb'], true)
+            ? 'CAST(purpose AS BINARY) = ? AND CAST(role AS BINARY) = ?'
+            : 'purpose = ? AND role = ?';
+
         $query->where('workspace_id', $workspaceId)
             ->where('status', OnboardingStatus::PendingApproval->value)
-            ->whereNotNull('verified_at');
+            ->whereNotNull('verified_at')
+            ->where(function (Builder $external) use ($pair): void {
+                foreach ([Portal::Influencer, Portal::Partner, Portal::Client] as $portal) {
+                    $external->orWhereRaw("($pair)", [$portal->value, $portal->roles()[0]]);
+                }
+            });
     }
 
     public function workspace(): BelongsTo

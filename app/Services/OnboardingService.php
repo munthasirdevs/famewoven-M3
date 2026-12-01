@@ -113,6 +113,9 @@ class OnboardingService
 
             if ($staffInvitation) {
                 $user->grantWorkspaceRole($onboarding->role);
+            } elseif (array_key_exists('review_generation', $onboarding->getAttributes())) {
+                // Renewed requests can reuse a row. Each verified queue entry needs a separate read state.
+                $onboarding->review_generation = (int) $onboarding->review_generation + 1;
             }
 
             $onboarding->forceFill([

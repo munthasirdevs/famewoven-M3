@@ -201,6 +201,8 @@ _Progress: 10 / 18 completed_
 
 - [ ] **`2.10` Add a notification centre.** Group repeated reminders, mark items read, and link to permitted records. A task assignment or failed export can notify its responsible user. Sensitive details stay out of notification previews when the recipient no longer has access. Group chat is excluded. _(Spec L472)_
 
+  **Progress.** Administrators have one notification group for current, verified access requests they can review. The group links to the review queue and omits applicant details. Read state is private to each administrator. A renewed application becomes unread again even when it reuses the same request within the same second. All 236 tests passed with 4,676 assertions. Chromium verified grouping, marking read, and setup feedback without sending mail. Task-assignment and failed-export notifications remain open until those workflows are available.
+
 - [ ] **`2.11` Allow users to arrange approved widgets and save personal filters.** Store these preferences per person. Revoking a permission immediately removes the affected widget and clears restricted cached values. Personal layout changes must not alter another person's dashboard. _(Spec L475)_
 
 - [ ] **`2.12` Check accessibility in the dark theme.** Target WCAG 2.2 AA, including at least 4.5 to 1 contrast for ordinary text and 3 to 1 for large text, subject to the standard's exceptions. Use text labels alongside status colours. Provide keyboard alternatives to dragging, logical focus order, and clear focus visibility. [WRK1] _(Spec L478)_

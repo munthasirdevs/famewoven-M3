@@ -1,0 +1,108 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\AccountStatus;
+use App\Http\Controllers\Controller;
+use App\Models\OnboardingRequest;
+use App\Models\User;
+use App\Models\Workspace;
+use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\JoinClause;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
+
+class DashboardNotificationController extends Controller
+{
+    private const RECEIPT_TABLE = 'onboarding_request_reads';
+
+    public function index(Request $request): View
+    {
+        $pendingCount = $unreadCount = null;
+        try {
+            if ($this->setupMissing()) {
+                $notificationState = 'setup';
+            } else {
+                $reviewer = $request->user();
+                $counts = $this->pendingQueue($reviewer)
+                    ->leftJoin(self::RECEIPT_TABLE.' as receipts', function (JoinClause $join) use ($reviewer): void {
+                        $join->on('receipts.onboarding_request_id', '=', 'onboarding_requests.id')
+                            ->on('receipts.review_generation', '=', 'onboarding_requests.review_generation')
+                            ->where('receipts.user_id', $reviewer->getKey());
+                    })
+                    ->toBase()
+                    ->selectRaw('COUNT(*) AS pending_count, COUNT(receipts.onboarding_request_id) AS read_count')
+                    ->first();
+
+                $notificationState = 'ready';
+                $pendingCount = (int) $counts->pending_count;
+                $unreadCount = $pendingCount - (int) $counts->read_count;
+            }
+        } catch (QueryException $error) {
+            $this->reportUnavailable($error);
+            $notificationState = 'unavailable';
+        }
+
+        return view('admin.notifications.index', compact('notificationState', 'pendingCount', 'unreadCount'));
+    }
+
+    public function read(Request $request): RedirectResponse
+    {
+        $redirect = redirect()->route('admin.notifications.index');
+        try {
+            if ($this->setupMissing()) {
+                return $redirect;
+            }
+
+            $reviewer = $request->user();
+            $eligibleRequests = $this->pendingQueue($reviewer)
+                ->toBase()
+                ->selectRaw('?, onboarding_requests.id, onboarding_requests.review_generation, ?', [$reviewer->getKey(), now()]);
+            $marked = DB::table(self::RECEIPT_TABLE)->insertOrIgnoreUsing(
+                ['user_id', 'onboarding_request_id', 'review_generation', 'read_at'],
+                $eligibleRequests,
+            );
+        } catch (QueryException $error) {
+            $this->reportUnavailable($error);
+
+            return $redirect->with('error', 'Notifications are temporarily unavailable. Try again shortly.');
+        }
+
+        return $redirect->with('success', $marked > 0
+            ? 'Access request notifications marked as read.'
+            : 'Your access request notifications are up to date.');
+    }
+
+    private function pendingQueue(User $reviewer): Builder
+    {
+        $workspaceId = Workspace::defaultId();
+        $authorizedReviewer = User::query()->whereKey($reviewer->getKey())
+            ->where('status', AccountStatus::Active->value)
+            ->where('auth_epoch', $reviewer->auth_epoch)
+            ->whereHas('memberships', fn (Builder $membership) => $membership
+                ->where('workspace_id', $workspaceId)
+                ->whereIn('role', [User::ROLE_SUPER_ADMIN, User::ROLE_ADMIN]))
+            ->selectRaw('1');
+
+        return OnboardingRequest::query()->awaitingReview($workspaceId)->whereExists($authorizedReviewer);
+    }
+
+    private function setupMissing(): bool
+    {
+        return Schema::hasTable('onboarding_requests')
+            && (! Schema::hasTable(self::RECEIPT_TABLE) || ! Schema::hasColumn('onboarding_requests', 'review_generation'));
+    }
+
+    private function reportUnavailable(QueryException $error): void
+    {
+        Log::warning('Dashboard data source unavailable.', [
+            'source' => 'onboarding-notifications',
+            'failure_type' => $error::class,
+        ]);
+    }
+}
