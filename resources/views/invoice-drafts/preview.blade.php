@@ -176,5 +176,13 @@
         </section>
       </div>
     </article>
+
+    @if ($calculation !== null)
+      <form method="POST" action="{{ route('admin.invoice-drafts.issue', ['draft' => $draft->id]) }}" class="workspace-panel" style="margin-top:1rem;display:flex;flex-wrap:wrap;gap:0.75rem;align-items:center;">
+        @csrf
+        <input type="hidden" name="issue_id" value="{{ \Illuminate\Support\Str::uuid()->toString() }}">
+        <button type="submit" class="workspace-action">Issue invoice from draft</button>
+      </form>
+    @endif
   </div>
 @endsection

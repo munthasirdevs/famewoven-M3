@@ -52,6 +52,11 @@ class InvoiceWorkspace
         if (($filters['state'] ?? null) === 'issued') {
             return self::issued($query, $asOf);
         }
+        if (($filters['state'] ?? null) === 'outstanding') {
+            return self::whereStatus($query, ['issued', 'partially_paid'])
+                ->where('issued_at', '<=', $asOf)
+                ->whereNull('written_off_at');
+        }
         if (isset($filters['state'])) {
             self::whereStatus($query, [$filters['state']]);
         }
@@ -123,8 +128,11 @@ class InvoiceWorkspace
     {
         $type = self::textCast($query);
 
-        return (clone $query)->select(['id', 'invoice_number', 'client_name', 'issue_date', 'due_date', 'currency', 'status', 'issued_at', 'project_reference'])
-            ->selectRaw("CAST(total AS {$type}) AS total, CAST(paid_amount AS {$type}) AS paid_amount");
+        return (clone $query)->select([
+            'id', 'invoice_number', 'client_name', 'issue_date', 'due_date', 'currency',
+            'status', 'issued_at', 'project_reference', 'pdf_status', 'pdf_error',
+            'written_off_at', 'written_off_reason', 'credit_applied_amount', 'overpayment_credit_amount',
+        ])->selectRaw("CAST(total AS {$type}) AS total, CAST(paid_amount AS {$type}) AS paid_amount");
     }
 
     private static function issued(Builder $query, string $asOf): Builder
@@ -166,14 +174,20 @@ class InvoiceWorkspace
         $query = DB::table('invoice_payments');
         $type = self::textCast($query);
         $payments = $issuedIds->isEmpty() ? collect() : $query->whereIn('invoice_id', $issuedIds)
-            ->get(['invoice_id', 'currency', 'confirmed_at', DB::raw("CAST(amount AS {$type}) AS amount")])->groupBy('invoice_id');
+            ->get(['invoice_id', 'currency', 'confirmed_at', 'reversed_at', DB::raw("CAST(amount AS {$type}) AS amount")])->groupBy('invoice_id');
 
-        return $invoices->map(static function (stdClass $row) use ($payments, $asOf): stdClass {
+        $credits = $issuedIds->isEmpty() ? collect() : DB::table('invoice_credits')
+            ->whereIn('invoice_id', $issuedIds)
+            ->where('status', 'applied')
+            ->get(['invoice_id', 'currency', DB::raw("CAST(amount AS {$type}) AS amount")])->groupBy('invoice_id');
+
+        return $invoices->map(static function (stdClass $row) use ($payments, $credits, $asOf): stdClass {
             $documentState = self::documentState($row, $asOf);
             $total = self::money($row->total);
             $currency = self::currency($row->currency);
             [$paymentState, $outstanding] = $documentState === 'issued'
-                ? self::paymentState($row, $total, $currency, $payments->get($row->id, collect()), $asOf) : [null, null];
+                ? self::paymentState($row, $total, $currency, $payments->get($row->id, collect()), $credits->get($row->id, collect()), $asOf)
+                : [null, null];
 
             return (object) [
                 'id' => $row->id,
@@ -187,6 +201,12 @@ class InvoiceWorkspace
                 'payment_state' => $paymentState,
                 'document_state' => $documentState,
                 'collection_state' => $outstanding?->isPositive() && self::dueDateHasPassed($row->due_date, $asOf) ? 'overdue' : null,
+                'written_off' => ($row->written_off_at ?? null) !== null,
+                'written_off_reason' => $row->written_off_reason ?? null,
+                'credit_applied' => $row->credit_applied_amount ?? '0.00',
+                'overpayment_credit' => $row->overpayment_credit_amount ?? '0.00',
+                'pdf_status' => $row->pdf_status ?? 'pending',
+                'pdf_error' => $row->pdf_error ?? null,
                 'project_reference' => $row->project_reference,
             ];
         });
@@ -203,7 +223,7 @@ class InvoiceWorkspace
         return checkdate((int) $month, (int) $day, (int) $year);
     }
 
-    private static function paymentState(stdClass $invoice, ?BigDecimal $total, ?string $currency, Collection $payments, string $asOf): array
+    private static function paymentState(stdClass $invoice, ?BigDecimal $total, ?string $currency, Collection $payments, Collection $credits, string $asOf): array
     {
         $legacyPaid = self::money($invoice->paid_amount);
         if ($total === null || $total->isNegative() || $currency === null || $legacyPaid === null || $legacyPaid->isNegative()) {
@@ -212,6 +232,9 @@ class InvoiceWorkspace
 
         $confirmed = BigDecimal::of('0.00');
         foreach ($payments as $payment) {
+            if (($payment->reversed_at ?? null) !== null) {
+                continue;
+            }
             $paymentCurrency = self::currency($payment->currency);
             $confirmedAsOf = $payment->confirmed_at !== null && $payment->confirmed_at <= $asOf;
             if (! $confirmedAsOf && $paymentCurrency !== null) {
@@ -224,8 +247,19 @@ class InvoiceWorkspace
             $confirmed = $confirmed->plus($amount);
         }
 
-        $outstanding = $total->minus($confirmed);
-        if ($outstanding->isNegative() || $legacyPaid->isGreaterThan($confirmed)
+        $credited = BigDecimal::of('0.00');
+        foreach ($credits as $credit) {
+            if (self::currency($credit->currency) === $currency && ($amt = self::money($credit->amount)) !== null) {
+                $credited = $credited->plus($amt);
+            }
+        }
+
+        $settled = $confirmed->plus($credited);
+        $outstanding = $total->minus($settled);
+        if ($outstanding->isNegative()) {
+            $outstanding = BigDecimal::of('0.00');
+        }
+        if ($legacyPaid->isGreaterThan($confirmed)
             || ($invoice->status === 'paid' && $outstanding->isPositive())
             || ($invoice->status === 'partially_paid' && $confirmed->isZero())) {
             return ['verification_required', null];
@@ -233,7 +267,8 @@ class InvoiceWorkspace
 
         return [match (true) {
             $total->isZero() => 'no_balance_due',
-            $confirmed->isZero() => 'unpaid',
+            $confirmed->isZero() && $credited->isZero() => 'unpaid',
+            $confirmed->isZero() && $credited->isPositive() && $outstanding->isZero() => 'settled_by_credits',
             $outstanding->isZero() => 'paid',
             default => 'partially_paid',
         }, $outstanding];

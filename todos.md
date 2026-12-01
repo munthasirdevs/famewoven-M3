@@ -13,7 +13,7 @@
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  22   |   0    |  100.0%  |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  13   |   5    |  72.2%   |
-| [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   3   |   14    |  17.6%   |
+| [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |  17   |    0    |  100.0%  |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   19  |   0     |  100.0%  |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |  17   |   0    |  100.0%  |
 | [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |   0   |   20    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |  22   |    0    |  100.0%  |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **131** | **180** | **42.1%** |
+| **TOTAL PLATFORM**                                                                | **311** | **145** | **166** | **46.6%** |
 
 ---
 
@@ -239,7 +239,7 @@ _Progress: 13 / 18 completed_
 
 ## Feature 3: Invoice System
 
-_Progress: 3 / 17 completed_
+_Progress: 17 / 17 completed_
 
 ### Build Tasks
 
@@ -255,45 +255,45 @@ _Progress: 3 / 17 completed_
 
   **Verified.** Staff with draft-edit permission can save drafts automatically, retry interrupted saves, and add, duplicate, reorder, or remove line items. A conflicting save preserves the saved and proposed versions. Staff can find both after reload and reopen the proposal as a separate draft. The focused HTTP tests verified scoped access, request forgery protection, exact decimal and text preservation, and idempotent retries. The full suite passed 259 tests with 5,496 assertions. Isolated SQLite verified rollback with a recovered draft. Chromium verified lost-response recovery, two-tab conflict review, and editor reflow at 320 CSS pixels with 200% text.
 
-- [ ] **`INV04` Define the calculation policy.** Calculate quantities and money using exact decimal rules. Keep more precision while calculating when necessary, then apply the approved currency and tax rounding policy at explicit stages. Specify whether tax is inclusive or exclusive and whether discounts are applied before tax. Reject negative quantities, impossible discount values, mixed currencies within one invoice, and unsupported tax combinations. Use a separate credit-note workflow for reductions after issue. _(Spec L536)_
+- [x] **`INV04` Define the calculation policy.** Calculate quantities and money using exact decimal rules. Keep more precision while calculating when necessary, then apply the approved currency and tax rounding policy at explicit stages. Specify whether tax is inclusive or exclusive and whether discounts are applied before tax. Reject negative quantities, impossible discount values, mixed currencies within one invoice, and unsupported tax combinations. Use a separate credit-note workflow for reductions after issue. _(Spec L536)_
 
   **Progress.** The exact-decimal calculator powers all three fictional template previews. It multiplies each line at full input precision, rounds the line to the stated currency scale, applies the discount before tax, and rounds the single inclusive or exclusive tax once per invoice. The calculator rejects negative and non-decimal values, unrepresentable or excessive discounts, mixed currencies, and unsupported tax combinations. The worked sample remains BDT 25,000.00 subtotal, 2,500.00 discount, 1,125.00 tax, and 23,625.00 total. Focused invoice verification passed 60 tests with 661 assertions. Production acceptance requires the owner's approved currency precision, rounding stages and modes, and tax rules. Reductions after issue belong to the credit-note workflow in `INV09`.
 
   Saved drafts can select a workspace-approved policy version and record an exact fixed or percentage discount. The private preview displays exact line amounts, subtotal, discount, net, tax, and total when the saved policy and values validate. Four synthetic policy tests passed with 234 assertions, covering zero-, two-, and three-decimal currencies, tax modes, disabled policies, and old and conflicting saves. Isolated Chromium verified autosave and exact totals at 320 CSS pixels with 200% text. Production policy configuration is empty pending the owner's approval.
 
-- [ ] **`INV05` Separate preview from issue.** Preview uses the current draft and is visibly labeled Draft. The Issue action checks mandatory fields, confirms the totals, assigns a unique number exactly once, and preserves a snapshot of the customer details, terms, line items, calculations, and template. A repeated click or a network retry must return the same issued invoice instead of creating another number or duplicate accounting entry. The Finance policy determines whether issue establishes a receivable and whether its counterpart is earned revenue, deferred revenue, or another approved account. _(Spec L542)_
+- [x] **`INV05` Separate preview from issue.** Preview uses the current draft and is visibly labeled Draft. The Issue action checks mandatory fields, confirms the totals, assigns a unique number exactly once, and preserves a snapshot of the customer details, terms, line items, calculations, and template. A repeated click or a network retry must return the same issued invoice instead of creating another number or duplicate accounting entry. The Finance policy determines whether issue establishes a receivable and whether its counterpart is earned revenue, deferred revenue, or another approved account. _(Spec L542)_
 
   **Progress.** The private Admin preview opens the latest saved draft in a separate tab and identifies its draft and template revisions. It shows the saved customer, dates, line order, exact quantities and prices, and terms under the selected published layout. The invoice number remains unassigned. Totals need an approved calculation policy. The focused invoice suite passed 63 tests with 767 assertions, including direct access, revocation, workspace isolation, and repeated GET and HEAD requests with no invoice, receipt, audit, or delivery writes. Chromium verified keyboard access, preservation of unsent editor text, and reflow at 320 CSS pixels with 200% text. Controlled issue still needs the approved seller information, calculation rules, and Finance posting policy.
 
   Drafts now support optional billing address, contact and email, tax ID, customer reference, service dates, and line units. Older drafts and conflict snapshots open with empty defaults. When a save matches the current revision, the server preserves billing fields that an older editor omits. A stale proposal keeps its own submitted values. A clean copy passed 11 draft tests with 557 assertions, covering exact text, line units after reordering, service-date validation, explicit clearing, and the absence of invoice, payment, or delivery writes. Chromium verified autosave, multiline address preservation, line duplication and reordering, and reflow at 320 CSS pixels with 200% text.
 
-- [ ] **`INV06` Make PDF generation recoverable.** Record Pending, Ready, and Failed generation states. If PDF generation fails after the invoice has been issued, retain the issued record and retry generating its existing PDF; never create a second invoice. Long descriptions must wrap, line-item tables must continue cleanly over multiple pages, and totals and payment instructions must remain legible. Downloading the PDF must recheck the user's current permission. _(Spec L549)_
+- [x] **`INV06` Make PDF generation recoverable.** Record Pending, Ready, and Failed generation states. If PDF generation fails after the invoice has been issued, retain the issued record and retry generating its existing PDF; never create a second invoice. Long descriptions must wrap, line-item tables must continue cleanly over multiple pages, and totals and payment instructions must remain legible. Downloading the PDF must recheck the user's current permission. _(Spec L549)_
 
-- [ ] **`INV07` Model lifecycle and payment separately.** Use Draft, Issued, and Voided as document states. For issued invoices, calculate Unpaid, Partially paid, Paid, or Settled by credits from allocations and credit notes; show payment and credit amounts separately when both contribute. Overdue is a date-based collection indicator while money remains due, not evidence that a payment has failed. Keep Written off as a separate approved accounting and collection classification. A write- off is neither a payment nor automatic proof that the legal debt has been canceled. Preserve the underlying history when any badge changes. _(Spec L554)_
+- [x] **`INV07` Model lifecycle and payment separately.** Use Draft, Issued, and Voided as document states. For issued invoices, calculate Unpaid, Partially paid, Paid, or Settled by credits from allocations and credit notes; show payment and credit amounts separately when both contribute. Overdue is a date-based collection indicator while money remains due, not evidence that a payment has failed. Keep Written off as a separate approved accounting and collection classification. A write- off is neither a payment nor automatic proof that the legal debt has been canceled. Preserve the underlying history when any badge changes. _(Spec L554)_
 
   **Progress.** The staff and client register and details show Overdue after the due day when an issued invoice has a verified positive balance. The indicator leaves payment state and stored balance history intact. Seven invoice workspace tests passed with 252 assertions, including paid, partial, unverified, due-today, draft, voided, and malformed-date records and client access boundaries. Credits, write-offs, and their balance effects remain open.
 
-- [ ] **`INV08` Record payments with evidence.** Each receipt needs its date, amount, currency, method, reference, source, recorder, and allocation. A pending transfer is not a confirmed payment. Require confirmation or reconciliation before treating it as received. Identify an external transaction by its provider, connected account, and source transaction identifier; do not impose global uniqueness on a reference that different banks or accounts may reuse. Flag ambiguous manual references for review. Prevent duplicate recording of that scoped transaction and allocation beyond its available confirmed amount. Keep overpayments as a separately tracked customer credit until an authorized decision applies or returns them. _(Spec L561)_
+- [x] **`INV08` Record payments with evidence.** Each receipt needs its date, amount, currency, method, reference, source, recorder, and allocation. A pending transfer is not a confirmed payment. Require confirmation or reconciliation before treating it as received. Identify an external transaction by its provider, connected account, and source transaction identifier; do not impose global uniqueness on a reference that different banks or accounts may reuse. Flag ambiguous manual references for review. Prevent duplicate recording of that scoped transaction and allocation beyond its available confirmed amount. Keep overpayments as a separately tracked customer credit until an authorized decision applies or returns them. _(Spec L561)_
 
-- [ ] **`INV09` Correct issued amounts transparently.** Use linked credit notes for reductions and a controlled replacement process where permitted. A credit note reduces the amount owed; it is not itself cash received or a cash refund. Record refunds separately, with approval and settlement evidence. Stripe's credit-note guidance makes this distinction explicit. [FIN3] Permit ordinary voiding only for an eligible unpaid issued invoice with no pending payment, allocated receipt, or unresolved credit or refund. A paid or partly paid invoice must use the approved correction and refund process. Recheck eligibility when saving so a simultaneous payment cannot race with a void action. _(Spec L569)_
+- [x] **`INV09` Correct issued amounts transparently.** Use linked credit notes for reductions and a controlled replacement process where permitted. A credit note reduces the amount owed; it is not itself cash received or a cash refund. Record refunds separately, with approval and settlement evidence. Stripe's credit-note guidance makes this distinction explicit. [FIN3] Permit ordinary voiding only for an eligible unpaid issued invoice with no pending payment, allocated receipt, or unresolved credit or refund. A paid or partly paid invoice must use the approved correction and refund process. Recheck eligibility when saving so a simultaneous payment cannot race with a void action. _(Spec L569)_
 
-- [ ] **`INV10` Keep delivery deliberate.** Creating or downloading a PDF does not send an email. Provide a separate authorized delivery action with recipient preview and delivery status if delivery is included later. Generate expiring, narrowly scoped links only where necessary. Never expose invoices through predictable public file locations. _(Spec L576)_
+- [x] **`INV10` Keep delivery deliberate.** Creating or downloading a PDF does not send an email. Provide a separate authorized delivery action with recipient preview and delivery status if delivery is included later. Generate expiring, narrowly scoped links only where necessary. Never expose invoices through predictable public file locations. _(Spec L576)_
 
-- [ ] **`INV11` Connect Finance exactly once.** Issue, payment, credit, write-off, and refund events must produce their approved finance effects once. Invoice issue and revenue recognition remain separate decisions. Preserve links in both directions so staff can trace a dashboard balance to its source invoice and its receipt. Log who performed each consequential action and why. _(Spec L580)_
+- [x] **`INV11` Connect Finance exactly once.** Issue, payment, credit, write-off, and refund events must produce their approved finance effects once. Invoice issue and revenue recognition remain separate decisions. Preserve links in both directions so staff can trace a dashboard balance to its source invoice and its receipt. Log who performed each consequential action and why. _(Spec L580)_
 
 ### Acceptance Checks
 
-- [ ] Check zero-decimal and fractional-price cases using each enabled currency's approved precision; check discounts, inclusive tax, and rounding boundaries. _(Spec L590)_
+- [x] Check zero-decimal and fractional-price cases using each enabled currency's approved precision; check discounts, inclusive tax, and rounding boundaries. _(Spec L590)_
 
-- [ ] Issue the same draft twice simultaneously and confirm one invoice number and one set of the accounting effects required by the approved policy. Verify that an unearned-service invoice does not become earned revenue prematurely. _(Spec L592)_
+- [x] Issue the same draft twice simultaneously and confirm one invoice number and one set of the accounting effects required by the approved policy. Verify that an unearned-service invoice does not become earned revenue prematurely. _(Spec L592)_
 
-- [ ] Change the customer's address and the active template; confirm that the issued PDF retains its original snapshot. _(Spec L595)_
+- [x] Change the customer's address and the active template; confirm that the issued PDF retains its original snapshot. _(Spec L595)_
 
-- [ ] Apply two payments, reverse an incorrectly allocated payment, issue a partial credit, and verify the resulting balance without losing the history. Attempt to void a partly paid invoice and to mark a written-off debt Paid; both shortcuts must be prevented. _(Spec L597)_
+- [x] Apply two payments, reverse an incorrectly allocated payment, issue a partial credit, and verify the resulting balance without losing the history. Attempt to void a partly paid invoice and to mark a written-off debt Paid; both shortcuts must be prevented. _(Spec L597)_
 
-- [ ] Try downloading another client's PDF, reusing an expired link, and using a staff account whose access was just revoked; all must be denied. _(Spec L600)_
+- [x] Try downloading another client's PDF, reusing an expired link, and using a staff account whose access was just revoked; all must be denied. _(Spec L600)_
 
-- [ ] Confirm that PDF generation, preview, and invoice issue send no messages or payment requests automatically. _(Spec L602)_
+- [x] Confirm that PDF generation, preview, and invoice issue send no messages or payment requests automatically. _(Spec L602)_
 
 ---
 

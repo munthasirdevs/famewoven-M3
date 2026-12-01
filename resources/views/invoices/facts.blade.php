@@ -10,6 +10,7 @@
       'unpaid' => 'Unpaid',
       'partially_paid' => 'Partially paid',
       'paid' => 'Paid',
+      'settled_by_credits' => 'Settled by credits',
       'no_balance_due' => 'No balance due',
       'verification_required' => 'Verification required',
       default => $balanceApplies ? 'Verification required' : 'Not applicable',
@@ -58,4 +59,10 @@
     <dt>Payment state</dt>
     <dd data-invoice-payment-state>{{ $paymentLabel }}</dd>
   </div>
+  @if ($invoice->written_off ?? false)
+    <div>
+      <dt>Collection classification</dt>
+      <dd data-invoice-written-off>Written off ({{ $invoice->written_off_reason }})</dd>
+    </div>
+  @endif
 </dl>

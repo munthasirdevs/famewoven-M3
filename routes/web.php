@@ -8,6 +8,7 @@ use App\Http\Controllers\TrafficCollectorController;
 use App\Http\Controllers\ClientWorkController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\InvoiceDraftController;
+use App\Http\Controllers\InvoiceLifecycleController;
 use App\Http\Controllers\InvoiceWorkspaceController;
 use App\Http\Controllers\InvoiceTemplateController;
 use App\Http\Controllers\NewsletterController;
@@ -78,6 +79,8 @@ foreach ([Portal::Influencer, Portal::Partner, Portal::Client] as $portal) {
                     ->defaults('portal', $portal->value)->name('index');
                 Route::get('/{invoice}', [InvoiceWorkspaceController::class, 'clientShow'])
                     ->whereNumber('invoice')->defaults('portal', $portal->value)->name('show');
+                Route::get('/{invoice}/pdf', [InvoiceLifecycleController::class, 'clientDownloadPdf'])
+                    ->whereNumber('invoice')->defaults('portal', $portal->value)->name('pdf');
             });
             Route::middleware('role')->prefix('work')->name('work.')->controller(ClientWorkController::class)->group(function () use ($portal) {
                 Route::get('/', 'index')->defaults('portal', $portal->value)->name('index');
@@ -158,6 +161,16 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
     Route::middleware('can:view-staff-invoices')->prefix('invoices')->name('invoices.')->group(function () {
         Route::get('/', [InvoiceWorkspaceController::class, 'staffIndex'])->name('index');
         Route::get('/{invoice}', [InvoiceWorkspaceController::class, 'staffShow'])->whereNumber('invoice')->name('show');
+        Route::get('/{invoice}/pdf', [InvoiceLifecycleController::class, 'downloadPdf'])->whereNumber('invoice')->name('pdf');
+        Route::post('/{invoice}/pdf/retry', [InvoiceLifecycleController::class, 'retryPdf'])->whereNumber('invoice')->name('pdf.retry');
+        Route::post('/{invoice}/payments', [InvoiceLifecycleController::class, 'recordPayment'])->whereNumber('invoice')->name('payments.store');
+        Route::post('/{invoice}/payments/{payment}/confirm', [InvoiceLifecycleController::class, 'confirmPayment'])->whereNumber(['invoice', 'payment'])->name('payments.confirm');
+        Route::post('/{invoice}/payments/{payment}/reverse', [InvoiceLifecycleController::class, 'reversePayment'])->whereNumber(['invoice', 'payment'])->name('payments.reverse');
+        Route::post('/{invoice}/credits', [InvoiceLifecycleController::class, 'issueCredit'])->whereNumber('invoice')->name('credits.store');
+        Route::post('/{invoice}/refunds', [InvoiceLifecycleController::class, 'recordRefund'])->whereNumber('invoice')->name('refunds.store');
+        Route::post('/{invoice}/write-off', [InvoiceLifecycleController::class, 'writeOff'])->whereNumber('invoice')->name('write-off');
+        Route::post('/{invoice}/void', [InvoiceLifecycleController::class, 'voidInvoice'])->whereNumber('invoice')->name('void');
+        Route::post('/{invoice}/deliver', [InvoiceLifecycleController::class, 'deliver'])->whereNumber('invoice')->name('deliver');
     });
 
     Route::middleware('can:manage-invoice-templates')->prefix('invoice-templates')->name('invoice-templates.')->group(function () {
@@ -179,6 +192,7 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
         Route::post('/', [InvoiceDraftController::class, 'store'])->name('store');
         Route::get('/{draft}/edit', [InvoiceDraftController::class, 'edit'])->whereUuid('draft')->name('edit');
         Route::get('/{draft}/preview', [InvoiceDraftController::class, 'preview'])->whereUuid('draft')->name('preview');
+        Route::post('/{draft}/issue', [InvoiceLifecycleController::class, 'issueDraft'])->whereUuid('draft')->name('issue');
         Route::patch('/{draft}/autosave', [InvoiceDraftController::class, 'autosave'])->whereUuid('draft')->name('autosave');
         Route::get('/{draft}/conflicts/{save}', [InvoiceDraftController::class, 'showConflict'])
             ->whereUuid(['draft', 'save'])->name('conflicts.show');
@@ -301,6 +315,9 @@ Route::get('/creators', [InquiryController::class, 'showCreators'])->name('creat
 Route::post('/creators', [InquiryController::class, 'storeCreatorApplication'])->name('creators.store');
 
 Route::post('/subscribe', [NewsletterController::class, 'store'])->name('newsletter.store');
+Route::get('/invoices/shared/{token}', [InvoiceLifecycleController::class, 'showShared'])
+    ->where('token', '[A-Za-z0-9]{32,64}')
+    ->name('invoices.shared');
 Route::post('/privacy/analytics-preference', AnalyticsPreferenceController::class)
     ->withoutMiddleware(TrackVisitorTraffic::class)
     ->name('privacy.analytics-preference');

@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use Brick\Math\RoundingMode;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 
 final class InvoiceCalculationPolicies
@@ -60,11 +62,40 @@ final class InvoiceCalculationPolicies
         return ['calculation' => null, 'calculationProblem' => $reason];
     }
 
+    public static function resolvePolicy(int $workspace, string $policyKey): ?array
+    {
+        return self::approved($workspace)[$policyKey] ?? null;
+    }
+
     private static function approved(int $workspace): array
     {
         $configured = config('invoices.calculation_policies.'.$workspace, []);
         if (! is_array($configured)) {
-            return [];
+            $configured = [];
+        }
+
+        if (Schema::hasTable('invoice_calculation_policies')) {
+            $rows = DB::table('invoice_calculation_policies')
+                ->where('workspace_id', $workspace)
+                ->where('status', 'approved')
+                ->get();
+
+            foreach ($rows as $row) {
+                if (! array_key_exists($row->policy_key, $configured)) {
+                    $configured[$row->policy_key] = [
+                        'label' => $row->label,
+                        'approval_reference' => $row->approval_reference,
+                        'currency' => $row->currency,
+                        'currency_scale' => (int) $row->currency_scale,
+                        'method' => $row->method,
+                        'money_rounding' => $row->money_rounding,
+                        'tax_rounding' => $row->tax_rounding,
+                        'tax_mode' => $row->tax_mode,
+                        'tax_rate' => $row->tax_rate,
+                        'revenue_recognition' => $row->revenue_recognition,
+                    ];
+                }
+            }
         }
 
         $roundingModes = array_column(RoundingMode::cases(), null, 'name');
@@ -82,12 +113,14 @@ final class InvoiceCalculationPolicies
             $rate = $policy['tax_rate'] ?? null;
             $money = $policy['money_rounding'] ?? null;
             $tax = $policy['tax_rounding'] ?? null;
+            $recognition = $policy['revenue_recognition'] ?? 'earned';
             if (! is_string($label) || trim($label) === '' || mb_strlen($label) > 100
                 || ! is_string($reference) || trim($reference) === ''
                 || ! is_string($currency) || preg_match('/\A[A-Z]{3}\z/', $currency) !== 1
                 || ! is_int($scale) || $scale < 0 || $scale > 6
                 || ($policy['method'] ?? null) !== 'round_lines_discount_then_invoice_tax'
                 || ! is_string($money) || ! isset($roundingModes[$money]) || ! is_string($tax) || ! isset($roundingModes[$tax])
+                || ! in_array($recognition, ['earned', 'deferred'], true)
                 || ! self::validTax($mode, $rate)) {
                 continue;
             }
@@ -95,6 +128,7 @@ final class InvoiceCalculationPolicies
             $approved[$version] = [
                 'label' => $label, 'currency' => $currency, 'currency_scale' => $scale, 'tax_mode' => $mode, 'tax_rate' => $rate,
                 'money_rounding' => $roundingModes[$money], 'tax_rounding' => $roundingModes[$tax],
+                'revenue_recognition' => $recognition,
             ];
         }
 

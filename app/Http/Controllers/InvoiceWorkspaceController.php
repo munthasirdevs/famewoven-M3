@@ -10,6 +10,7 @@ use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
@@ -60,8 +61,17 @@ class InvoiceWorkspaceController extends Controller
     {
         return $this->render($portal, 'invoices.show', function () use ($request, $portal, $id): array {
             $asOf = now()->toDateTimeString();
+            $invoice = InvoiceWorkspace::find($this->scope($request, $portal, $asOf), $id, $asOf);
+            $isStaff = $portal === Portal::Admin;
 
-            return ['invoice' => InvoiceWorkspace::find($this->scope($request, $portal, $asOf), $id, $asOf)];
+            return [
+                'invoice' => $invoice,
+                'payments' => DB::table('invoice_payments')->where('invoice_id', $invoice->id)->orderByDesc('id')->get(),
+                'credits' => DB::table('invoice_credits')->where('invoice_id', $invoice->id)->orderByDesc('id')->get(),
+                'refunds' => $isStaff ? DB::table('invoice_refunds')->where('invoice_id', $invoice->id)->orderByDesc('id')->get() : collect(),
+                'deliveries' => $isStaff ? DB::table('invoice_deliveries')->where('invoice_id', $invoice->id)->orderByDesc('id')->get() : collect(),
+                'ledgerEvents' => $isStaff ? DB::table('finance_ledger_events')->where('invoice_id', $invoice->id)->orderByDesc('id')->get() : collect(),
+            ];
         });
     }
 
@@ -98,7 +108,7 @@ class InvoiceWorkspaceController extends Controller
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', ...(isset($values['from']) ? ['after_or_equal:from'] : [])],
             'project' => ['nullable', 'string', 'max:100'],
-            'state' => ['nullable', 'string', Rule::in(['draft', 'issued', 'voided'])],
+            'state' => ['nullable', 'string', Rule::in(['draft', 'issued', 'voided', 'outstanding'])],
         ];
         if ($portal === Portal::Admin) {
             $rules['client'] = ['nullable', 'integer', 'min:1'];
