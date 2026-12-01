@@ -45,6 +45,12 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('approve-any-task-review', static fn (User $user): bool => $user->can('view-work') && $user->isSuperAdmin());
 
+        Gate::define('manage-general-settings', static fn (User $user): bool => $user->isActive() && $user->isAdmin());
+
+        Gate::define('access-god-settings', static fn (User $user): bool => $user->isActive() && $user->isDesignatedOwner());
+
+        Gate::define('manage-god-settings', static fn (User $user): bool => $user->can('access-god-settings'));
+
         $forceHttps = app()->isProduction() || config('app.force_https', false);
         if ($forceHttps) {
             URL::forceScheme('https');

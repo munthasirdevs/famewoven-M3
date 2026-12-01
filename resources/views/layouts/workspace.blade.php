@@ -36,6 +36,7 @@
       ['title' => 'Users & RBAC Roles', 'route' => 'admin.users.index', 'match' => 'admin.users.*'],
       ['title' => 'Access requests', 'route' => 'admin.onboarding.index', 'match' => 'admin.onboarding.*'],
       ['title' => 'Notifications', 'route' => 'admin.notifications.index', 'match' => 'admin.notifications.*'],
+      ['title' => 'General Settings', 'route' => 'admin.settings.index', 'match' => 'admin.settings.*'],
     ]]] : []),
     ['title' => 'Account', 'links' => [
       ['title' => 'Account Settings', 'route' => 'admin.profile'],

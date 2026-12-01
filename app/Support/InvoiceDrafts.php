@@ -104,8 +104,35 @@ class InvoiceDrafts
     {
         $existing = self::query($workspaceId)->where('created_by', $actorId)->where('creation_id', $creationId)
             ->lockForUpdate()->value('id');
+        if ($existing !== null) {
+            return $existing;
+        }
 
-        return $existing ?? self::insert($workspaceId, $actorId, json_encode(self::DOCUMENT, JSON_THROW_ON_ERROR), ['creation_id' => $creationId]);
+        $document = self::DOCUMENT;
+        $overrides = \Illuminate\Support\Facades\Schema::hasTable('workspace_settings')
+            ? DB::table('workspace_settings')
+                ->where('workspace_id', $workspaceId)
+                ->whereIn('setting_key', ['invoice_default_terms', 'invoice_footer_text', 'invoice_default_currency', 'org_address', 'org_legal_name'])
+                ->pluck('value', 'setting_key')
+            : collect();
+
+        if ($overrides->isNotEmpty()) {
+            if (isset($overrides['invoice_default_terms']) && trim((string) $overrides['invoice_default_terms']) !== '') {
+                $document['terms'] = (string) $overrides['invoice_default_terms'];
+            }
+            if (isset($overrides['invoice_default_currency']) && trim((string) $overrides['invoice_default_currency']) !== '') {
+                $document['currency'] = strtoupper((string) $overrides['invoice_default_currency']);
+            }
+            $noteParts = array_filter([
+                isset($overrides['org_address']) ? trim((string) $overrides['org_address']) : '',
+                isset($overrides['invoice_footer_text']) ? trim((string) $overrides['invoice_footer_text']) : '',
+            ], static fn (string $v): bool => $v !== '');
+            if ($noteParts !== []) {
+                $document['notes'] = implode(' | ', $noteParts);
+            }
+        }
+
+        return self::insert($workspaceId, $actorId, json_encode($document, JSON_THROW_ON_ERROR), ['creation_id' => $creationId]);
     }
 
     public static function save(int $workspaceId, int $actorId, string $id, string $saveId, int $baseRevision, array $input, string $requestHash): ?stdClass

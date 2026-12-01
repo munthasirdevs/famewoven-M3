@@ -18,10 +18,12 @@ use App\Http\Controllers\Admin\StrategyCallController;
 use App\Http\Controllers\Admin\CreatorApplicationController;
 use App\Http\Controllers\Admin\SubscriberController;
 use App\Http\Controllers\Admin\LogController;
-use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\ProfileController;
-use App\Http\Controllers\Admin\TrafficController;
 use App\Http\Controllers\Admin\OnboardingReviewController;
+use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\TrafficController;
+use App\Http\Controllers\Admin\StaffController;
+use App\Http\Controllers\Admin\GeneralSettingsController;
 use App\Http\Controllers\Auth\AccountSecurityController;
 use App\Http\Controllers\Auth\OnboardingController;
 use App\Http\Controllers\Auth\MultiFactorController;
@@ -233,10 +235,34 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
         Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
     });
 
+    // General Settings (Feature 11)
+    Route::middleware('can:manage-general-settings')->prefix('settings')->name('settings.')->group(function () {
+        Route::get('/', [GeneralSettingsController::class, 'index'])->name('index');
+        Route::patch('/', [GeneralSettingsController::class, 'update'])->name('update');
+        Route::post('/preview-formatting', [GeneralSettingsController::class, 'previewFormatting'])->name('preview-formatting');
+        Route::post('/revisions/{revisionId}/rollback', [GeneralSettingsController::class, 'rollback'])->name('rollback');
+        Route::post('/privacy/propose', [GeneralSettingsController::class, 'proposePrivacyRetention'])->name('privacy.propose');
+        Route::post('/connections/{connection}/disconnect', [GeneralSettingsController::class, 'disconnectConnection'])
+            ->whereNumber('connection')
+            ->name('connections.disconnect');
+    });
+
     // Staff Profile & Password
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
     Route::patch('/profile', [ProfileController::class, 'updateProfile'])->name('profile.update');
     Route::patch('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+
+    // Staff and Role Management
+    Route::middleware('role:super_admin,admin')->prefix('staff')->name('staff.')->group(function () {
+        Route::get('/', [StaffController::class, 'index'])->name('index');
+        Route::get('/invite', [StaffController::class, 'invite'])->name('invite');
+        Route::post('/invite', [StaffController::class, 'storeInvite'])->name('store-invite');
+        Route::get('/{user}/access-review', [StaffController::class, 'accessReview'])->name('access-review');
+        Route::post('/{user}/revoke', [StaffController::class, 'revoke'])->name('revoke');
+        Route::post('/{user}/suspend', [StaffController::class, 'suspend'])->name('suspend');
+        Route::post('/{user}/restore', [StaffController::class, 'restore'])->name('restore');
+        Route::post('/{user}/apply-role-changes', [StaffController::class, 'applyRoleChanges'])->name('apply-role-changes');
+    });
 });
 
 // Core Public Pages

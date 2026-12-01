@@ -110,6 +110,28 @@ class User extends Authenticatable
         return $this->hasRole(self::ROLE_SUPER_ADMIN);
     }
 
+    public function isDesignatedOwner(): bool
+    {
+        return $this->isActive()
+            && $this->isSuperAdmin()
+            && (bool) ($this->getAttribute('is_designated_owner') ?? false);
+    }
+
+    public static function designatedOwnersCount(): int
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('users', 'is_designated_owner')) {
+            return 0;
+        }
+
+        return static::query()
+            ->where('status', AccountStatus::ACTIVE->value)
+            ->where('is_designated_owner', true)
+            ->whereHas('memberships', fn (Builder $query) => $query
+                ->inDefaultWorkspace()
+                ->where('role', self::ROLE_SUPER_ADMIN))
+            ->count();
+    }
+
     public function isAdmin(): bool
     {
         return $this->hasRole([self::ROLE_SUPER_ADMIN, self::ROLE_ADMIN]);
