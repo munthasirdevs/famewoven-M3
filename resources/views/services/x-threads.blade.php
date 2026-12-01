@@ -163,7 +163,8 @@
     </div>
 
     <!-- 4. FAQ -->
-    <div class="max-w-2xl mx-auto mb-20 space-y-4">
+    <div class="service-faq mb-20">
+      @include('components.service-faq-intro')
       <div class="faq-accordion-item glass">
         <button class="faq-trigger w-full p-5 text-left flex justify-between font-semibold text-sm sm:text-base text-[#F2F5EC]" aria-expanded="false">
           <span>How many posts are typically in a thread?</span>
