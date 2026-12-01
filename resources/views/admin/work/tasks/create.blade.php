@@ -11,6 +11,7 @@
 
 @php
   $oldStatus = old('status', 'backlog');
+  $oldPriority = old('priority', 'normal');
   $oldAssignee = old('assignee_id', '');
   $oldAssignee = is_scalar($oldAssignee) ? (string) $oldAssignee : '';
   $oldDeadline = old('deadline_kind', 'none');
@@ -44,6 +45,18 @@
           </select>
           @error('status')
             <p class="work-error" id="work-status-error">{{ $message }}</p>
+          @enderror
+        </div>
+        <div>
+          <label class="workspace-label" for="work-priority">Priority (optional)</label>
+          <select class="workspace-field" id="work-priority" name="priority"
+            @error('priority') aria-invalid="true" aria-describedby="work-priority-error" @enderror>
+            @foreach ($priorities as $priority => $label)
+              <option value="{{ $priority }}" @selected($oldPriority === $priority)>{{ $label }}</option>
+            @endforeach
+          </select>
+          @error('priority')
+            <p class="work-error" id="work-priority-error">{{ $message }}</p>
           @enderror
         </div>
         <div>

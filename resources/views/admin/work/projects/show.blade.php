@@ -51,6 +51,10 @@
                     <dd>@include('admin.work.tasks.status')</dd>
                   </div>
                   <div>
+                    <dt>Priority</dt>
+                    <dd>@include('admin.work.tasks.priority')</dd>
+                  </div>
+                  <div>
                     <dt>Assignee</dt>
                     <dd>{{ $task->assignee_name ?? 'Unassigned' }}</dd>
                   </div>
@@ -59,6 +63,9 @@
                     <dd>@include('admin.work.tasks.deadline')</dd>
                   </div>
                 </dl>
+                @if ($task->overdue)
+                  <p class="work-warning" data-work-overdue>Overdue</p>
+                @endif
                 @if ($task->unassigned_active)
                   <p class="work-warning">This active task is unassigned.</p>
                 @endif

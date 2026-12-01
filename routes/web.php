@@ -105,11 +105,14 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
     Route::middleware('can:view-work')->prefix('work')->name('work.')
         ->controller(\App\Http\Controllers\Admin\WorkController::class)->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::get('/tasks', 'browse')->name('tasks.index');
+            Route::post('/task-filters', 'saveFilters')->name('tasks.filters');
             Route::middleware('can:create-work')->group(function () {
                 Route::get('/projects/create', 'createProject')->name('projects.create');
                 Route::post('/projects', 'storeProject')->name('projects.store');
                 Route::get('/projects/{project}/tasks/create', 'createTask')->whereUuid('project')->name('tasks.create');
                 Route::post('/projects/{project}/tasks', 'storeTask')->whereUuid('project')->name('tasks.store');
+                Route::patch('/tasks/{task}/status', 'moveTask')->whereUuid('task')->name('tasks.status');
             });
             Route::get('/projects/{project}', 'showProject')->whereUuid('project')->name('projects.show');
             Route::get('/tasks/{task}', 'showTask')->whereUuid('task')->name('tasks.show');

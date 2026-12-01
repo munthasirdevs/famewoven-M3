@@ -10,6 +10,7 @@
     <section class="workspace-panel work-stack" aria-labelledby="work-projects-heading">
       <div class="work-actions">
         <h2 id="work-projects-heading">Projects</h2>
+        <a class="workspace-action" href="{{ route('admin.work.tasks.index') }}">Browse tasks</a>
         @if ($canCreateProject)
           <a class="workspace-action workspace-action--primary" href="{{ route('admin.work.projects.create') }}">New project</a>
         @endif
