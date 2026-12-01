@@ -100,7 +100,9 @@
                 </form>
 
                 <!-- Delete -->
-                <form action="{{ route('admin.subscribers.destroy', $sub->id) }}" method="POST" onsubmit="return confirm('Remove {{ $sub->email }} from subscribers?');">
+                <form action="{{ route('admin.subscribers.destroy', $sub->id) }}" method="POST"
+                  data-confirm-message="Remove {{ $sub->email }} from subscribers?"
+                  onsubmit="return confirm(this.dataset.confirmMessage);">
                   @csrf
                   @method('DELETE')
                   <button type="submit" class="p-1 rounded-lg text-red-400/80 hover:text-red-400 hover:bg-red-500/10 transition-colors" title="Delete">

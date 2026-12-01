@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\CreatorApplication;
 use App\Services\ActivityLogger;
+use App\Support\SpreadsheetCsv;
 use Illuminate\Http\Request;
 
 class CreatorApplicationController extends Controller
@@ -78,10 +79,10 @@ class CreatorApplicationController extends Controller
 
         $csvHeader = ['ID', 'Name', 'Platform', 'Handle', 'Niche', 'Audience Size', 'Email', 'Status', 'Notes', 'Submitted At'];
         $handle = fopen('php://temp', 'r+');
-        fputcsv($handle, $csvHeader);
+        SpreadsheetCsv::writeRow($handle, $csvHeader);
 
         foreach ($creators as $c) {
-            fputcsv($handle, [
+            SpreadsheetCsv::writeRow($handle, [
                 $c->id,
                 $c->name,
                 $c->platform,

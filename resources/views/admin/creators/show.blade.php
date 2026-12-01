@@ -126,6 +126,7 @@
             <label for="notes" class="block text-xs font-mono uppercase tracking-wider text-[#9AA391] mb-2">Vetting Notes & Performance</label>
             <textarea name="notes" id="notes" rows="6" placeholder="Audience fraud check result, typical engagement rate, rate sheet quotes, brand fit..."
               class="w-full p-4 bg-white/[0.04] border border-white/10 rounded-xl text-xs text-[#F2F5EC] focus:border-[#D4F54F] outline-none leading-relaxed placeholder:text-white/20">{{ old('notes', $creator->notes) }}</textarea>
+            @include('admin.partials.saved-notes-preview', ['notes' => $creator->notes])
           </div>
 
           <!-- Submit -->

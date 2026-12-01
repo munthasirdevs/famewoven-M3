@@ -246,12 +246,23 @@
         @forelse($topPages as $page)
           @php
             $percentage = $totalPageviews > 0 ? round(($page->views / $totalPageviews) * 100, 1) : 0;
+            $path = $page->path;
+            $pathLabel = $path === '/' ? '/ (Home)' : $path;
+            $isLocalPath = is_string($path)
+                && str_starts_with($path, '/')
+                && ! str_starts_with($path, '//')
+                && ! str_contains($path, '\\')
+                && preg_match('/[\x00-\x1f\x7f]/', $path) === 0;
           @endphp
           <div class="space-y-1.5">
             <div class="flex items-center justify-between text-xs font-mono">
-              <a href="{{ $page->path }}" target="_blank" class="text-[#F2F5EC] hover:text-[#D4F54F] font-medium truncate max-w-[280px]">
-                {{ $page->path === '/' ? '/ (Home)' : $page->path }}
+              @if ($isLocalPath)
+              <a href="{{ $path }}" target="_blank" rel="noopener" class="text-[#F2F5EC] hover:text-[#D4F54F] font-medium truncate max-w-[280px]">
+                {{ $pathLabel }}
               </a>
+              @else
+              <span class="text-[#F2F5EC] font-medium truncate max-w-[280px]">{{ $pathLabel }}</span>
+              @endif
               <div class="flex items-center gap-3 text-right">
                 <span class="text-[#9AA391]">{{ number_format($page->uniques) }} uniq</span>
                 <span class="text-white font-bold">{{ number_format($page->views) }}</span>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Services\ActivityLogger;
+use App\Support\SpreadsheetCsv;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 
@@ -53,10 +54,10 @@ class LogController extends Controller
 
         $csvHeader = ['ID', 'Event', 'Description', 'User', 'Role', 'IP Address', 'User Agent', 'Payload', 'Timestamp'];
         $handle = fopen('php://temp', 'r+');
-        fputcsv($handle, $csvHeader);
+        SpreadsheetCsv::writeRow($handle, $csvHeader);
 
         foreach ($logs as $l) {
-            fputcsv($handle, [
+            SpreadsheetCsv::writeRow($handle, [
                 $l->id,
                 $l->event,
                 $l->description,

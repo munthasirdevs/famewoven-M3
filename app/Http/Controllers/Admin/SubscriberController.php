@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\NewsletterSubscription;
 use App\Services\ActivityLogger;
+use App\Support\SpreadsheetCsv;
 use Illuminate\Http\Request;
 
 class SubscriberController extends Controller
@@ -62,10 +63,10 @@ class SubscriberController extends Controller
 
         $csvHeader = ['ID', 'Email', 'Status', 'IP Address', 'Subscribed At'];
         $handle = fopen('php://temp', 'r+');
-        fputcsv($handle, $csvHeader);
+        SpreadsheetCsv::writeRow($handle, $csvHeader);
 
         foreach ($subscribers as $s) {
-            fputcsv($handle, [
+            SpreadsheetCsv::writeRow($handle, [
                 $s->id,
                 $s->email,
                 $s->status,

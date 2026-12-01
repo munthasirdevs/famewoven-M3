@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\StrategyCall;
 use App\Services\ActivityLogger;
+use App\Support\SpreadsheetCsv;
 use Illuminate\Http\Request;
 
 class StrategyCallController extends Controller
@@ -73,10 +74,10 @@ class StrategyCallController extends Controller
 
         $csvHeader = ['ID', 'Name', 'Company', 'Email', 'Phone', 'Goal', 'Budget', 'Status', 'Notes', 'Submitted At'];
         $handle = fopen('php://temp', 'r+');
-        fputcsv($handle, $csvHeader);
+        SpreadsheetCsv::writeRow($handle, $csvHeader);
 
         foreach ($calls as $call) {
-            fputcsv($handle, [
+            SpreadsheetCsv::writeRow($handle, [
                 $call->id,
                 $call->name,
                 $call->company_name,

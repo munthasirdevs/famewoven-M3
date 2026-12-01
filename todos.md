@@ -11,7 +11,7 @@
 | Section / Module                                                                  |  Total  | Done  | Pending | Progress |
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
-| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  12   |   10    |  54.5%   |
+| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  13   |   9    |  59.1%   |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   0   |   18    |   0.0%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **16** | **295** | **5.1%** |
+| **TOTAL PLATFORM**                                                                | **311** | **17** | **294** | **5.5%** |
 
 ---
 
@@ -63,7 +63,7 @@ _Progress: 1 / 11 completed_
 
 ## Feature 1: Separate Role Logins
 
-_Progress: 12 / 22 completed_
+_Progress: 13 / 22 completed_
 
 ### Build Tasks
 
@@ -111,7 +111,9 @@ _Progress: 12 / 22 completed_
 
   **Verified.** Web POST, PUT, PATCH, and DELETE requests require Laravel's session token. Supplied Origin and Referer values must match `APP_URL` or an explicitly configured `APP_TRUSTED_ORIGINS` address. A request with neither header still requires the token. Reset, invitation, and MFA forms use `strict-origin` so browsers can submit without sharing token-bearing URLs. Tests covered login, protected changes, and viewing links that leave the underlying records intact. The main checkout passed 179 tests with 3,283 assertions.
 
-- [ ] **`1.12` Treat supplied names, comments, form answers and document content as untrusted.** Display ordinary fields as text, and clean rich-text content to an explicit set of supported formatting and safe links. Do not let supplied content become executable page behavior, including in previews, notifications or exports. Recheck transformed content after conversion. Use maintained protection mechanisms; a list of a few banned words is insufficient. [SEC9] _(Spec L315)_
+- [x] **`1.12` Treat supplied names, comments, form answers and document content as untrusted.** Display ordinary fields as text, and clean rich-text content to an explicit set of supported formatting and safe links. Do not let supplied content become executable page behavior, including in previews, notifications or exports. Recheck transformed content after conversion. Use maintained protection mechanisms; a list of a few banned words is insufficient. [SEC9] _(Spec L315)_
+
+  **Verified.** Ordinary fields render as text. Optional previews of saved staff notes convert Markdown and sanitize the resulting HTML against an explicit element and link scheme allowlist. Subscriber confirmations treat addresses as text, and malformed traffic paths render without links. All five CSV downloads protect formula-like text cells while preserving normal values. The main checkout passed 187 tests with 3,387 assertions. Spreadsheet application save-and-reopen checks are tracked under 7.13.
 
 ### Acceptance Checks
 

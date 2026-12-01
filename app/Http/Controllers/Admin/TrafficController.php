@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\VisitorTraffic;
 use App\Services\ActivityLogger;
+use App\Support\SpreadsheetCsv;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -341,10 +342,10 @@ class TrafficController extends Controller
         ];
 
         $handle = fopen('php://temp', 'r+');
-        fputcsv($handle, $csvHeader);
+        SpreadsheetCsv::writeRow($handle, $csvHeader);
 
         foreach ($logs as $log) {
-            fputcsv($handle, [
+            SpreadsheetCsv::writeRow($handle, [
                 $log->id,
                 $log->visitor_id,
                 $log->session_id ?? 'N/A',

@@ -109,6 +109,7 @@
             <label for="notes" class="block text-xs font-mono uppercase tracking-wider text-[#9AA391] mb-2">Internal Staff Notes</label>
             <textarea name="notes" id="notes" rows="6" placeholder="Add confidential notes on this prospect, shortlist matches, call outcome..."
               class="w-full p-4 bg-white/[0.04] border border-white/10 rounded-xl text-xs text-[#F2F5EC] focus:border-[#D4F54F] outline-none leading-relaxed placeholder:text-white/20">{{ old('notes', $strategyCall->notes) }}</textarea>
+            @include('admin.partials.saved-notes-preview', ['notes' => $strategyCall->notes])
           </div>
 
           <!-- Submit -->
