@@ -14,8 +14,9 @@ class AuthThrottleStore
     private const RETENTION_SECONDS = 172_800;
 
     /**
-     * Apply a pure state transition. The callback receives the bucket map by
-     * reference and the current epoch. Database concurrency can retry it.
+     * Pass the bucket map by reference and the current epoch to the callback.
+     * Audit writes on the same connection roll back with the state. Keep external
+     * side effects outside the callback because database concurrency can retry it.
      *
      * @param  list<string>  $keys
      */

@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\SecurityMethod;
 use App\Models\User;
-use App\Services\ActivityLogger;
+use App\Services\AuthAudit;
 use App\Services\MultiFactorRecoveryCodes;
 use App\Services\MultiFactorSession;
 use App\Services\MultiFactorSetupCodes;
@@ -127,11 +127,11 @@ class MultiFactorController extends Controller
             $recoveryCodes = DB::transaction(function () use ($user, $enrollment, $credential, $options): array {
                 $method = $this->passkeys->verify($user, $credential, $options);
                 if ($method->verified_at === null || ($enrollment && ! $enrollment->is($method))) {
-                    throw $this->invalidCredential();
+                    throw InvalidPasskeyException::make();
                 }
 
                 if ($enrollment) {
-                    ActivityLogger::log('auth.mfa.enrolled', 'Passkey enrollment verified', ['method_id' => $method->getKey()], $user);
+                    AuthAudit::passkeyEnrolled($user, (int) $method->getKey());
 
                     return $this->recovery->issue($user);
                 }
@@ -139,6 +139,8 @@ class MultiFactorController extends Controller
                 return [];
             });
         } catch (InvalidPasskeyException) {
+            AuthAudit::failedMfa($this->state->portal($request), $user);
+
             throw $this->invalidCredential();
         }
 
@@ -157,10 +159,21 @@ class MultiFactorController extends Controller
         abort_unless($this->state->hasEnrollment($user), 403);
 
         $validated = $request->validate(['recovery_code' => ['required', 'string', 'max:64']]);
-        if (! $this->recovery->consume($user, $validated['recovery_code'])) {
+        $consumed = DB::transaction(function () use ($user, $validated): bool {
+            if (! $this->recovery->consume($user, $validated['recovery_code'])) {
+                return false;
+            }
+
+            AuthAudit::mfaRecovery($user);
+
+            return true;
+        });
+
+        if (! $consumed) {
+            AuthAudit::failedMfa($this->state->portal($request), $user);
+
             throw ValidationException::withMessages(['recovery_code' => 'This recovery code could not be used.']);
         }
-        ActivityLogger::log('auth.mfa.recovered', 'A single-use account recovery code was used', null, $user);
 
         return $this->complete($request, $user);
     }

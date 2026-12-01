@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Portal;
 use App\Models\User;
 use App\Notifications\MultiFactorSetupCode;
 use Illuminate\Http\Request;
@@ -68,8 +69,10 @@ class MultiFactorSetupCodes
             $key = $this->key($user);
             $digest = $this->digest($user, $code);
             $binding = $this->sessionBinding($request);
+            $portalSlug = $request->session()->get('mfa.pending.portal');
+            $portal = is_string($portalSlug) ? Portal::tryFrom($portalSlug) : null;
 
-            return $this->store->mutate([$key], static function (array &$states, int $now) use ($key, $digest, $binding): bool {
+            return $this->store->mutate([$key], static function (array &$states, int $now) use ($key, $digest, $binding, $portal, $user): bool {
                 $challenge = &$states[$key];
                 if (($challenge['expires_at'] ?? 0) <= $now) {
                     $challenge = [];
@@ -89,6 +92,7 @@ class MultiFactorSetupCodes
 
                 if (--$challenge['attempts'] <= 0) {
                     $challenge = [];
+                    AuthAudit::restriction('mfa_setup', 0, $portal, $user);
                 }
 
                 return false;

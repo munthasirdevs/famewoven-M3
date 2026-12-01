@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Portal;
 use App\Exceptions\LoginRestricted;
 use Closure;
 use Illuminate\Http\Request;
@@ -14,21 +15,25 @@ use Throwable;
 class LoginThrottle
 {
     private const VIOLATION_WINDOW = 86400;
+
     private const LEASE_DURATION = 30;
+
+    private const ORIGIN_NOTICE_INTERVAL = 60;
 
     public function __construct(private readonly AuthThrottleStore $store) {}
 
     public function verify(Request $request, string $email, Closure $checkPassword): bool
     {
         $origin = $this->origin($request);
-        $this->spendOriginRequest($origin);
+        $portal = $request->route() ? Portal::forRequest($request) : null;
+        $this->spendOriginRequest($origin, $portal);
 
         [$accountKey, $pairKey] = $this->keys($email, $origin);
         $ticket = bin2hex(random_bytes(16));
         $this->reserve($accountKey, $pairKey, $origin, $ticket);
 
         $valid = $checkPassword();
-        $this->recordOutcome($accountKey, $pairKey, $origin, $ticket, $valid);
+        $this->recordOutcome($accountKey, $pairKey, $origin, $ticket, $valid, $portal);
 
         return $valid;
     }
@@ -75,15 +80,16 @@ class LoginThrottle
         }
     }
 
-    private function spendOriginRequest(string $origin): void
+    private function spendOriginRequest(string $origin, ?Portal $portal): void
     {
-        [$retryAfter, $alert] = $this->store->mutate([$origin], static function (array &$states, int $now) use ($origin): array {
+        [$retryAfter, $alert] = $this->store->mutate([$origin], static function (array &$states, int $now) use ($origin, $portal): array {
             $requests = array_values(array_filter($states[$origin]['requests'] ?? [], fn (int $at): bool => $at > $now - 60));
             if (count($requests) >= config('auth_throttle.password_origin_limit', 30)) {
                 $until = $requests[0] + 60;
                 $alert = ($states[$origin]['last_notice_until'] ?? 0) <= $now;
                 if ($alert) {
-                    $states[$origin]['last_notice_until'] = $until;
+                    $states[$origin]['last_notice_until'] = $now + self::ORIGIN_NOTICE_INTERVAL;
+                    AuthAudit::restriction('password_origin', $until - $now, $portal);
                 }
 
                 return [$until - $now, $alert];
@@ -139,9 +145,9 @@ class LoginThrottle
         });
     }
 
-    private function recordOutcome(string $accountKey, string $pairKey, string $origin, string $ticket, bool $valid): void
+    private function recordOutcome(string $accountKey, string $pairKey, string $origin, string $ticket, bool $valid, ?Portal $portal): void
     {
-        $events = $this->store->mutate([$accountKey, $pairKey], function (array &$states, int $now) use ($accountKey, $pairKey, $origin, $ticket, $valid): array {
+        $events = $this->store->mutate([$accountKey, $pairKey], function (array &$states, int $now) use ($accountKey, $pairKey, $origin, $ticket, $valid, $portal): array {
             $pair = &$states[$pairKey];
             $account = &$states[$accountKey];
             $pairLeases = $this->liveLeases($pair, $now);
@@ -157,7 +163,12 @@ class LoginThrottle
                 return [];
             }
 
-            return array_merge($this->pairFailure($pair, $now), $this->accountFailure($account, $origin, $now));
+            $events = array_merge($this->pairFailure($pair, $now), $this->accountFailure($account, $origin, $now));
+            foreach ($events as [$kind, $seconds]) {
+                AuthAudit::restriction('password_'.$kind, $seconds, $portal);
+            }
+
+            return $events;
         });
 
         foreach ($events as [$kind, $seconds]) {

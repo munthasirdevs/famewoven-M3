@@ -6,7 +6,7 @@ use App\Enums\Portal;
 use App\Exceptions\LoginRestricted;
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Services\ActivityLogger;
+use App\Services\AuthAudit;
 use App\Services\LoginThrottle;
 use App\Services\MultiFactorSession;
 use App\Services\PortalSession;
@@ -71,7 +71,7 @@ class AuthController extends Controller
             }
         }
 
-        ActivityLogger::log('auth.failed', 'Sign-in attempt rejected', ['portal' => $portal->value]);
+        AuthAudit::failedSignIn($portal);
 
         return redirect()->route($portal->routeName('login'))->withErrors([
             'email' => 'These credentials do not match our records or account access is restricted.',
@@ -80,14 +80,14 @@ class AuthController extends Controller
 
     public function logout(Request $request, PortalSession $sessions)
     {
+        $portal = Portal::forRequest($request);
         if (Auth::check()) {
-            $user = Auth::user();
-            ActivityLogger::log('auth.logout', "User {$user->name} signed out", ['email' => $user->email], $user);
+            AuthAudit::signOut($portal, Auth::user());
         }
 
         $sessions->end($request);
 
-        return redirect()->route(Portal::forRequest($request)->routeName('login'))->with('success', 'You have been signed out.');
+        return redirect()->route($portal->routeName('login'))->with('success', 'You have been signed out.');
     }
 
     private function retry(Request $request, Portal $portal, string $message, int $status, int $seconds): Response|JsonResponse

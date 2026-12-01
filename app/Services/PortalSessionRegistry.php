@@ -54,7 +54,15 @@ class PortalSessionRegistry
 
     public function revoke(User $user, string $id, int $now): bool
     {
-        return $this->activeRecords($user, $now)->whereKey($this->validId($id))->delete() === 1;
+        return $user->getConnection()->transaction(function () use ($user, $id, $now): bool {
+            if ($this->activeRecords($user, $now)->whereKey($this->validId($id))->delete() !== 1) {
+                return false;
+            }
+
+            AuthAudit::sessionsEnded($user, all: false);
+
+            return true;
+        });
     }
 
     public function end(User $user, string $id): void
@@ -69,6 +77,7 @@ class PortalSessionRegistry
             $current->auth_epoch = Str::random(48);
             $current->save();
             $this->records($current)->delete();
+            AuthAudit::sessionsEnded($current, all: true);
         });
     }
 

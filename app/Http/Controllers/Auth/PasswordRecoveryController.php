@@ -8,7 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\SendPasswordRecoveryLink;
 use App\Models\User;
 use App\Notifications\PasswordChangedNotice;
-use App\Services\ActivityLogger;
+use App\Services\AuthAudit;
 use App\Services\LoginThrottle;
 use App\Services\PasswordRecoveryThrottle;
 use App\Services\PasswordRecoveryTransactions;
@@ -36,10 +36,11 @@ class PasswordRecoveryController extends Controller
     {
         $validated = $request->validate(['email' => ['required', 'email', 'max:255']]);
         $email = Str::lower($validated['email']);
+        $portal = $this->portal($request);
 
-        if ($throttle->allows($email, $request->ip() ?? '')) {
+        if ($throttle->allows($email, $request->ip() ?? '', $portal)) {
             try {
-                Bus::dispatch(new SendPasswordRecoveryLink($email, $this->portal($request)?->value));
+                Bus::dispatch(new SendPasswordRecoveryLink($email, $portal?->value));
             } catch (Throwable $error) {
                 $availability->reportUnavailable($error);
             }
@@ -84,7 +85,7 @@ class PasswordRecoveryController extends Controller
                     ...$this->accountCredentials($email),
                 ], function (User $user, #[\SensitiveParameter] string $password) use (&$recipient): void {
                     $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
-                    ActivityLogger::log('auth.password_reset', 'Verified password recovery completed', null, $user);
+                    AuthAudit::passwordReset($user);
                     $recipient = $user->email;
                 });
 
@@ -147,5 +148,4 @@ class PasswordRecoveryController extends Controller
             static fn (Builder $query) => $query->whereNotNull('email_verified_at')->lockForUpdate(),
         ];
     }
-
 }

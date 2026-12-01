@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Services\ActivityLogger;
+use App\Services\AuthAudit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -50,11 +51,10 @@ class ProfileController extends Controller
             'password' => ['required', 'confirmed', Password::min(8)],
         ]);
 
-        $user->update([
-            'password' => Hash::make($validated['password']),
-        ]);
-
-        ActivityLogger::log('admin.password_update', "User {$user->name} changed their password");
+        $user->getConnection()->transaction(function () use ($user, $validated): void {
+            $user->update(['password' => Hash::make($validated['password'])]);
+            AuthAudit::passwordChanged($user);
+        });
 
         return back()->with('success', 'Password updated successfully.');
     }

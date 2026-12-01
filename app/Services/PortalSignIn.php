@@ -45,11 +45,7 @@ class PortalSignIn
         }
 
         $user->update(['last_login_at' => now(), 'last_login_ip' => $request->ip()]);
-        ActivityLogger::log('auth.login', 'User authenticated successfully', [
-            'portal' => $portal->value,
-            'role' => $portal === Portal::Admin ? $user->staffRole() : $portal->roles()[0],
-            'mfa' => $verified,
-        ], $user);
+        AuthAudit::signIn($portal, $user, $verified);
 
         $destination = $request->session()->pull('url.intended');
         $portalUrl = url($portal->value);

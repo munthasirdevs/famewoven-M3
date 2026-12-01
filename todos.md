@@ -11,7 +11,7 @@
 | Section / Module                                                                  |  Total  | Done  | Pending | Progress |
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
-| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  11   |   11    |  50.0%   |
+| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  12   |   10    |  54.5%   |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   0   |   18    |   0.0%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **15** | **296** | **4.8%** |
+| **TOTAL PLATFORM**                                                                | **311** | **16** | **295** | **5.1%** |
 
 ---
 
@@ -63,7 +63,7 @@ _Progress: 1 / 11 completed_
 
 ## Feature 1: Separate Role Logins
 
-_Progress: 11 / 22 completed_
+_Progress: 12 / 22 completed_
 
 ### Build Tasks
 
@@ -103,7 +103,9 @@ _Progress: 11 / 22 completed_
 
   **Verified.** All four portals list their account's active sessions, with a coarse device description and last meaningful activity. Ending a session invalidates its old cookie while other sessions stay active. Ending all sessions requires sign-in again across portals. Chromium checked the responsive layout, and the main checkout passed 155 tests with 2,648 assertions. Sessions started before the inventory require a fresh sign-in to appear in the list.
 
-- [ ] **`1.10`** Record sign-in outcomes, restriction events, recovery completion and security-method changes using minimal useful information. Never record passwords, one-time codes or active session secrets. Suspicious activity must produce an actionable security event, not thousands of identical alerts. _(Spec L305)_
+- [x] **`1.10`** Record sign-in outcomes, restriction events, recovery completion and security-method changes using minimal useful information. Never record passwords, one-time codes or active session secrets. Suspicious activity must produce an actionable security event, not thousands of identical alerts. _(Spec L305)_
+
+  **Verified.** Sign-in outcomes, verified passkey enrollment, recovery, password changes and session revocation write audit entries with only approved fields. Restriction alerts commit with throttle state and use bounded alert windows. Tests covered all six restriction scopes, repeat and later violations, redacted fields, and neutral recovery responses. An isolated database check verified recovery-code consumption rolls back if its audit write fails. The main checkout passed 162 tests with 3,115 assertions.
 
 - [x] **`1.11`** Protect browser-authenticated changes against request forgery, where another site tricks a signed-in browser into submitting an unwanted action. Use a service-validated unpredictable token tied to the session, check the originating site against the approved application addresses, and reject invalid requests. Handle missing origin information through the reviewed token-based fallback, not an automatic exemption. Opening a viewing link must not change records. Protect login forms as well as settings, finance and permission changes. [SEC8] _(Spec L309)_
 

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Portal;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
@@ -14,7 +15,7 @@ class PasswordRecoveryThrottle
 
     public function __construct(private readonly AuthThrottleStore $store) {}
 
-    public function allows(string $email, string $ip): bool
+    public function allows(string $email, string $ip, ?Portal $portal = null): bool
     {
         try {
             $secret = config('app.key');
@@ -27,12 +28,19 @@ class PasswordRecoveryThrottle
             $accountKey = hash_hmac('sha256', 'recovery:account:'.$recipient, $secret);
             $sourceKey = hash_hmac('sha256', 'recovery:source:'.$source, $secret);
 
-            return $this->store->mutate([$accountKey, $sourceKey], static function (array &$states, int $now) use ($accountKey, $sourceKey): bool {
+            return $this->store->mutate([$accountKey, $sourceKey], static function (array &$states, int $now) use ($accountKey, $sourceKey, $portal): bool {
                 $accountAttempts = self::recentAttempts($states[$accountKey]['attempts'] ?? [], $now - self::ACCOUNT_WINDOW);
                 $sourceAttempts = self::recentAttempts($states[$sourceKey]['attempts'] ?? [], $now - self::SOURCE_WINDOW);
+                $accountRestricted = count($accountAttempts) >= config('auth_throttle.recovery_account_limit', 3);
+                $sourceRestricted = count($sourceAttempts) >= config('auth_throttle.recovery_source_limit', 10);
 
-                if (count($accountAttempts) >= config('auth_throttle.recovery_account_limit', 3)
-                    || count($sourceAttempts) >= config('auth_throttle.recovery_source_limit', 10)) {
+                if ($accountRestricted) {
+                    self::recordRestriction($states[$accountKey], 'password_recovery_account', $accountAttempts, self::ACCOUNT_WINDOW, $now, $portal);
+                }
+                if ($sourceRestricted) {
+                    self::recordRestriction($states[$sourceKey], 'password_recovery_origin', $sourceAttempts, self::SOURCE_WINDOW, $now, $portal);
+                }
+                if ($accountRestricted || $sourceRestricted) {
                     return false;
                 }
 
@@ -50,6 +58,17 @@ class PasswordRecoveryThrottle
 
             return false;
         }
+    }
+
+    /** @param list<int> $attempts */
+    private static function recordRestriction(array &$bucket, string $scope, array $attempts, int $window, int $now, ?Portal $portal): void
+    {
+        if (($bucket['last_notice_until'] ?? 0) > $now) {
+            return;
+        }
+
+        $bucket['last_notice_until'] = $now + $window;
+        AuthAudit::restriction($scope, min($attempts) + $window - $now, $portal);
     }
 
     private static function recentAttempts(array $attempts, int $cutoff): array
