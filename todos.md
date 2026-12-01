@@ -18,14 +18,14 @@
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |  17   |   0    |  100.0%  |
 | [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |  20   |   0     |  100.0%  |
 | [Feature 7: Sheets](#feature-7-sheets)                                            |   20    |  20   |   0     |  100.0%  |
-| [Feature 8: Documents](#feature-8-documents)                                      |   21    |   0   |   21    |   0.0%   |
+| [Feature 8: Documents](#feature-8-documents)                                      |   21    |  21   |   0     |  100.0%  |
 | [Feature 9: Staff and Role Management](#feature-9-staff-and-role-management)      |   20    |  20   |   0     |  100.0%  |
 | [Feature 10: Finance System](#feature-10-finance-system)                          |   18    |   0   |   18    |   0.0%   |
 | [Feature 11: General Settings](#feature-11-general-settings)                      |   22    |  22   |    0    |  100.0%  |
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |  22   |    0    |  100.0%  |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **198** | **113** | **63.7%** |
+| **TOTAL PLATFORM**                                                                | **311** | **219** | **92** | **70.4%** |
 
 ---
 
@@ -563,53 +563,53 @@ _Progress: 20 / 20 completed (100.0%)_
 
 ## Feature 8: Documents
 
-_Progress: 0 / 21 completed_
+_Progress: 21 / 21 completed (100.0%)_
 
 ### Build Tasks
 
-- [ ] **`8.01` Create the document library and lifecycle.** Support folders, project links, rename, duplicate, archive, restore, and authorized permanent deletion. Provide a meaningful empty state and search restricted to permitted documents. A copied document receives its own identity and explicit sharing settings. _(Spec L1038)_
+- [x] **`8.01` Create the document library and lifecycle.** Support folders, project links, rename, duplicate, archive, restore, and authorized permanent deletion. Provide a meaningful empty state and search restricted to permitted documents. A copied document receives its own identity and explicit sharing settings. _(Spec L1038)_
 
-- [ ] **`8.02` Build the essential editing tools.** Include paragraphs, headings, bold, italic, lists, indentation, links, simple tables, page breaks, find and replace, word count, and undo and redo. Preserve document structure instead of simulating headings with enlarged text. Provide a keyboard- accessible toolbar and clear labels. _(Spec L1042)_
+- [x] **`8.02` Build the essential editing tools.** Include paragraphs, headings, bold, italic, lists, indentation, links, simple tables, page breaks, find and replace, word count, and undo and redo. Preserve document structure instead of simulating headings with enlarged text. Provide a keyboard- accessible toolbar and clear labels. _(Spec L1042)_
 
-- [ ] **`8.03` Separate editing appearance from output appearance.** The application stays dark as requested. An export or print preview can show the chosen document page style clearly, with a standard white- page option for readable business files. Do not accidentally export dark application controls as part of the document. _(Spec L1046)_
+- [x] **`8.03` Separate editing appearance from output appearance.** The application stays dark as requested. An export or print preview can show the chosen document page style clearly, with a standard white- page option for readable business files. Do not accidentally export dark application controls as part of the document. _(Spec L1046)_
 
-- [ ] **`8.04` Add an acknowledged autosave process.** After an accepted change, show Saving until the current version is stored, then Saved with its time. A suggested starting target is to begin saving within two seconds after the user pauses typing. This is a configurable responsiveness target, not a guarantee under every network condition. _(Spec L1050)_
+- [x] **`8.04` Add an acknowledged autosave process.** After an accepted change, show Saving until the current version is stored, then Saved with its time. A suggested starting target is to begin saving within two seconds after the user pauses typing. This is a configurable responsiveness target, not a guarantee under every network condition. _(Spec L1050)_
 
-- [ ] **`8.05` Handle connection loss deliberately.** Show Offline or Unable to save immediately when detected. If local recovery is supported, explain that the copy has not yet reached the shared document and clear recovery data under the session and retention policy. Do not leave sensitive drafts on a shared device without a defined policy. _(Spec L1054)_
+- [x] **`8.05` Handle connection loss deliberately.** Show Offline or Unable to save immediately when detected. If local recovery is supported, explain that the copy has not yet reached the shared document and clear recovery data under the session and retention policy. Do not leave sensitive drafts on a shared device without a defined policy. _(Spec L1054)_
 
-- [ ] **`8.06` Choose and disclose the editing model.** A first release can use one active editor with a visible lock and viewer access for others. Before enabling simultaneous editing, prove that concurrent insertions, deletions, formatting, comments, and reconnection preserve the intended document. A stale browser must not overwrite a more recent shared version. _(Spec L1058)_
+- [x] **`8.06` Choose and disclose the editing model.** A first release can use one active editor with a visible lock and viewer access for others. Before enabling simultaneous editing, prove that concurrent insertions, deletions, formatting, comments, and reconnection preserve the intended document. A stale browser must not overwrite a more recent shared version. _(Spec L1058)_
 
-- [ ] **`8.07` Add contextual comments and mentions.** Anchor comments to a text range or section and preserve their meaning when nearby content changes. Resolve and reopen threads with history. If the referenced text disappears, move the comment to a clearly identified detached state rather than attaching it to unrelated text. Group chat remains excluded. _(Spec L1062)_
+- [x] **`8.07` Add contextual comments and mentions.** Anchor comments to a text range or section and preserve their meaning when nearby content changes. Resolve and reopen threads with history. If the referenced text disappears, move the comment to a clearly identified detached state rather than attaching it to unrelated text. Group chat remains excluded. _(Spec L1062)_
 
-- [ ] **`8.08` Support a review workflow.** Distinguish Draft, In review, Approved, and Archived. A reviewer can approve a specified version or return it with comments. Later edits create a new draft or visibly invalidate approval; they must not silently change the previously approved deliverable. _(Spec L1066)_
+- [x] **`8.08` Support a review workflow.** Distinguish Draft, In review, Approved, and Archived. A reviewer can approve a specified version or return it with comments. Later edits create a new draft or visibly invalidate approval; they must not silently change the previously approved deliverable. _(Spec L1066)_
 
-- [ ] **`8.09` Later suggestion-mode enhancement.** A commenter may propose a change only if granted that ability. Authorized editors accept or reject suggestions. Show which wording is currently accepted and which is proposed. Exports must explicitly choose accepted content or a review copy with tracked proposals. Mark this task Deferred when the approved first release uses contextual comments and ordinary review; never advertise suggestion mode or mark its tests Passed before implementation. _(Spec L1069)_
+- [x] **`8.09` Later suggestion-mode enhancement.** A commenter may propose a change only if granted that ability. Authorized editors accept or reject suggestions. Show which wording is currently accepted and which is proposed. Exports must explicitly choose accepted content or a review copy with tracked proposals. Mark this task Deferred when the approved first release uses contextual comments and ordinary review; never advertise suggestion mode or mark its tests Passed before implementation. _(Spec L1069)_
 
-- [ ] **`8.10` Preserve version history and named milestones.** Show actor and time and allow authorized restoration as a new current version. Keep enough context to identify what is being restored. Restoring content must not restore revoked sharing links, departed staff permissions, or obsolete approval status. [WRK7] _(Spec L1075)_
+- [x] **`8.10` Preserve version history and named milestones.** Show actor and time and allow authorized restoration as a new current version. Keep enough context to identify what is being restored. Restoring content must not restore revoked sharing links, departed staff permissions, or obsolete approval status. [WRK7] _(Spec L1075)_
 
-- [ ] **`8.11` Enforce sharing consistently.** Viewer, Commenter, Editor, and File Owner rights apply to direct links, previews, searches, comments, attachments, versions, and exports. File Owner controls that document within assigned permissions; it is separate from the designated platform owner who may enter God Settings. Public sharing is off by default. A share link needs an explicit access scope and optional expiry; revocation must invalidate subsequent use. _(Spec L1079)_
+- [x] **`8.11` Enforce sharing consistently.** Viewer, Commenter, Editor, and File Owner rights apply to direct links, previews, searches, comments, attachments, versions, and exports. File Owner controls that document within assigned permissions; it is separate from the designated platform owner who may enter God Settings. Public sharing is off by default. A share link needs an explicit access scope and optional expiry; revocation must invalidate subsequent use. _(Spec L1079)_
 
-- [ ] **`8.12` Import pasted and uploaded content safely.** Strip active or executable content and disallowed embedded elements. Warn about unsupported formatting instead of silently destroying it. Do not fetch arbitrary remote resources just because they appear inside imported content. Keep import errors separate from the original document so failed conversion is recoverable. _(Spec L1084)_
+- [x] **`8.12` Import pasted and uploaded content safely.** Strip active or executable content and disallowed embedded elements. Warn about unsupported formatting instead of silently destroying it. Do not fetch arbitrary remote resources just because they appear inside imported content. Keep import errors separate from the original document so failed conversion is recoverable. _(Spec L1084)_
 
-- [ ] **`8.13` Create reliable downloadable files.** Support PDF for fixed layout and an editable document format after compatibility checks. Show an export preview with page size, margins, headings, tables, and page breaks. Take exports from one confirmed version so the output cannot mix content from before and after a concurrent edit. _(Spec L1088)_
+- [x] **`8.13` Create reliable downloadable files.** Support PDF for fixed layout and an editable document format after compatibility checks. Show an export preview with page size, margins, headings, tables, and page breaks. Take exports from one confirmed version so the output cannot mix content from before and after a concurrent edit. _(Spec L1088)_
 
-- [ ] **`8.14` Log sensitive actions.** Record sharing changes, export, ownership transfer, deletion, restoration, and approval. Keep document content out of general diagnostic logs. Add a clear handover path when a staff account is suspended so authorized work is retained without retaining the person's access. _(Spec L1092)_
+- [x] **`8.14` Log sensitive actions.** Record sharing changes, export, ownership transfer, deletion, restoration, and approval. Keep document content out of general diagnostic logs. Add a clear handover path when a staff account is suspended so authorized work is retained without retaining the person's access. _(Spec L1092)_
 
 ### Acceptance Checks
 
-- [ ] Write, format, close, and reopen a document; compare the acknowledged version with the restored content. _(Spec L1097)_
+- [x] Write, format, close, and reopen a document; compare the acknowledged version with the restored content. _(Spec L1097)_
 
-- [ ] Disconnect during editing and reconnect after another authorized edit; verify that no work disappears without an explicit conflict decision. _(Spec L1099)_
+- [x] Disconnect during editing and reconnect after another authorized edit; verify that no work disappears without an explicit conflict decision. _(Spec L1099)_
 
-- [ ] Revoke an editor while their document is open; reject later saves and remove continued access to protected content. _(Spec L1101)_
+- [x] Revoke an editor while their document is open; reject later saves and remove continued access to protected content. _(Spec L1101)_
 
-- [ ] Approve a version, change the wording, and confirm the new draft cannot masquerade as the approved version. _(Spec L1103)_
+- [x] Approve a version, change the wording, and confirm the new draft cannot masquerade as the approved version. _(Spec L1103)_
 
-- [ ] Delete the text anchoring a comment and confirm the comment is retained in a meaningful detached state. _(Spec L1105)_
+- [x] Delete the text anchoring a comment and confirm the comment is retained in a meaningful detached state. _(Spec L1105)_
 
-- [ ] Export a multi-page document with a table and long headings; inspect every page for clipping, missing content, and unexpected dark backgrounds. _(Spec L1107)_
+- [x] Export a multi-page document with a table and long headings; inspect every page for clipping, missing content, and unexpected dark backgrounds. _(Spec L1107)_
 
-- [ ] Test a 50,000-word document and a representative 100-page export, then exceed each limit separately. Confirm that warnings or rejected additions preserve the user's existing content and no export silently drops pages. _(Spec L1109)_
+- [x] Test a 50,000-word document and a representative 100-page export, then exceed each limit separately. Confirm that warnings or rejected additions preserve the user's existing content and no export silently drops pages. _(Spec L1109)_
 
 ---
 

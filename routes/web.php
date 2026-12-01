@@ -27,6 +27,7 @@ use App\Http\Controllers\Admin\TrafficController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\SheetController;
 use App\Http\Controllers\Admin\FormController;
+use App\Http\Controllers\Admin\DocumentController;
 use App\Http\Controllers\Admin\GeneralSettingsController;
 use App\Http\Controllers\Admin\GodSettingsController;
 use App\Http\Controllers\Auth\AccountSecurityController;
@@ -251,6 +252,24 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
         Route::post('/{form}/shares/{user}/revoke', [FormController::class, 'revokeShare'])->whereUuid('form')->name('shares.revoke');
     });
 
+    // Feature 8: Documents
+    Route::middleware('can:view-work')->prefix('documents')->name('documents.')->group(function () {
+        Route::get('/', [DocumentController::class, 'index'])->name('index');
+        Route::post('/', [DocumentController::class, 'store'])->name('store');
+        Route::post('/folders', [DocumentController::class, 'createFolder'])->name('folders.store');
+        Route::get('/{document}', [DocumentController::class, 'show'])->whereUuid('document')->name('show');
+        Route::post('/{document}/lease', [DocumentController::class, 'acquireLease'])->whereUuid('document')->name('lease');
+        Route::post('/{document}/save', [DocumentController::class, 'save'])->whereUuid('document')->name('save');
+        Route::post('/{document}/review-status', [DocumentController::class, 'reviewStatus'])->whereUuid('document')->name('review-status');
+        Route::post('/{document}/duplicate', [DocumentController::class, 'duplicate'])->whereUuid('document')->name('duplicate');
+        Route::post('/{document}/comments', [DocumentController::class, 'comment'])->whereUuid('document')->name('comments.store');
+        Route::post('/{document}/comments/{comment}/resolve', [DocumentController::class, 'resolveComment'])->whereUuid(['document', 'comment'])->name('comments.resolve');
+        Route::post('/{document}/versions/{version}/restore', [DocumentController::class, 'restoreVersion'])->whereUuid('document')->name('versions.restore');
+        Route::post('/{document}/shares', [DocumentController::class, 'share'])->whereUuid('document')->name('shares.store');
+        Route::post('/{document}/shares/{share}/revoke', [DocumentController::class, 'revokeShare'])->whereUuid('document')->name('shares.revoke');
+        Route::get('/{document}/export-pdf', [DocumentController::class, 'exportPdf'])->whereUuid('document')->name('export-pdf');
+    });
+
     Route::get('/security', [AccountSecurityController::class, 'show'])->name('security');
     Route::post('/security/sessions/end-all', [AccountSecurityController::class, 'revokeAll'])->name('security.revoke-all');
     Route::post('/security/sessions/{sessionRecord}', [AccountSecurityController::class, 'revoke'])
@@ -375,6 +394,9 @@ Route::get('/forms/{slug}', [PublicFormController::class, 'show'])->name('forms.
 Route::post('/forms/{slug}/submit', [PublicFormController::class, 'submit'])
     ->middleware('throttle:20,1,form-submit:')
     ->name('forms.public.submit');
+Route::get('/documents/shared/{token}', [DocumentController::class, 'showShared'])
+    ->where('token', '[A-Za-z0-9]{20,64}')
+    ->name('documents.shared');
 Route::post('/privacy/analytics-preference', AnalyticsPreferenceController::class)
     ->withoutMiddleware(TrackVisitorTraffic::class)
     ->name('privacy.analytics-preference');
