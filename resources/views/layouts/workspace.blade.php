@@ -21,6 +21,7 @@
     ]],
     ...($sessionPortalMatches && $workspaceUser->can('view-staff-invoices') ? [['title' => 'Billing', 'links' => [
       ['title' => 'Invoices', 'route' => 'admin.invoices.index', 'match' => 'admin.invoices.*'],
+      ['title' => 'Finance System', 'route' => 'admin.finance.index', 'match' => 'admin.finance.*'],
     ]]] : []),
     ['title' => 'Forms & Telemetry', 'links' => [
       ['title' => 'Strategy Inquiries', 'route' => 'admin.strategy-calls.index', 'match' => 'admin.strategy-calls.*',

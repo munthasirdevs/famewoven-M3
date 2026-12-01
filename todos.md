@@ -20,12 +20,12 @@
 | [Feature 7: Sheets](#feature-7-sheets)                                            |   20    |  20   |   0     |  100.0%  |
 | [Feature 8: Documents](#feature-8-documents)                                      |   21    |  21   |   0     |  100.0%  |
 | [Feature 9: Staff and Role Management](#feature-9-staff-and-role-management)      |   20    |  20   |   0     |  100.0%  |
-| [Feature 10: Finance System](#feature-10-finance-system)                          |   18    |   0   |   18    |   0.0%   |
+| [Feature 10: Finance System](#feature-10-finance-system)                          |   18    |  18   |   0     |  100.0%  |
 | [Feature 11: General Settings](#feature-11-general-settings)                      |   22    |  22   |    0    |  100.0%  |
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |  22   |    0    |  100.0%  |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **219** | **92** | **70.4%** |
+| **TOTAL PLATFORM**                                                                | **311** | **237** | **74** | **76.2%** |
 
 ---
 
@@ -665,47 +665,47 @@ _Progress: 20 / 20 completed (100.0%)_
 
 ## Feature 10: Finance System
 
-_Progress: 0 / 18 completed_
+_Progress: 18 / 18 completed (100.0%)_
 
 ### Build Tasks
 
-- [ ] **`FIN01` Establish the financial rules.** Start with one legal entity unless multiple entities are explicitly required. Define the reporting currency and the approved categories for assets, liabilities, income, expenses, and equity. Document when an enforceable customer amount becomes a receivable and when revenue is earned. An amount billed for an unearned service may require deferred revenue, meaning a liability to supply that future service, rather than current revenue. Handle advances and tax timing under the approved policy. Neither issuing an invoice nor receiving money automatically proves the service has been earned. _(Spec L1265)_
+- [x] **`FIN01` Establish the financial rules.** Start with one legal entity unless multiple entities are explicitly required. Define the reporting currency and the approved categories for assets, liabilities, income, expenses, and equity. Document when an enforceable customer amount becomes a receivable and when revenue is earned. An amount billed for an unearned service may require deferred revenue, meaning a liability to supply that future service, rather than current revenue. Handle advances and tax timing under the approved policy. Neither issuing an invoice nor receiving money automatically proves the service has been earned. _(Spec L1265)_
 
-- [ ] **`FIN02` Build the core screens.** Include Overview, Transactions, Receipts, Expenses, Bills, Reconciliation, Reports, and Settings according to role permissions. Show outstanding customer amounts, supplier obligations, confirmed cash movement, unreviewed entries, and reconciliation gaps. Label every card's date range, currency, basis, and update time. A blank import or failed synchronization must not reset a balance to zero. _(Spec L1272)_
+- [x] **`FIN02` Build the core screens.** Include Overview, Transactions, Receipts, Expenses, Bills, Reconciliation, Reports, and Settings according to role permissions. Show outstanding customer amounts, supplier obligations, confirmed cash movement, unreviewed entries, and reconciliation gaps. Label every card's date range, currency, basis, and update time. A blank import or failed synchronization must not reset a balance to zero. _(Spec L1272)_
 
-- [ ] **`FIN03` Keep balanced and traceable entries.** Each posted financial event must balance in the approved accounting record and link to its source. Either the complete event is recorded or none of it is. Drafts do not affect posted reports. Prevent duplicate processing of an invoice, payment notification, imported statement line, or retry. Scope external identifiers by provider and account; distinguish repeated delivery of an event from a legitimately separate transaction with a similar human-readable reference. Never permit a user to fix a discrepancy by changing only a dashboard total. _(Spec L1277)_
+- [x] **`FIN03` Keep balanced and traceable entries.** Each posted financial event must balance in the approved accounting record and link to its source. Either the complete event is recorded or none of it is. Drafts do not affect posted reports. Prevent duplicate processing of an invoice, payment notification, imported statement line, or retry. Scope external identifiers by provider and account; distinguish repeated delivery of an event from a legitimately separate transaction with a similar human-readable reference. Never permit a user to fix a discrepancy by changing only a dashboard total. _(Spec L1277)_
 
-- [ ] **`FIN04` Integrate invoices and receipts.** Apply the approved issue policy once: where an issued invoice establishes a receivable, record that amount with its approved counterpart, including deferred revenue when appropriate. Keep billed amounts visible without labeling them earned automatically. Apply confirmed receipts against one or more invoices using explicit allocations. Track unapplied cash, deposits, overpayments, fees, and credits separately. A customer paying an existing receivable clears that receivable and increases cash; it does not record the same revenue again. _(Spec L1284)_
+- [x] **`FIN04` Integrate invoices and receipts.** Apply the approved issue policy once: where an issued invoice establishes a receivable, record that amount with its approved counterpart, including deferred revenue when appropriate. Keep billed amounts visible without labeling them earned automatically. Apply confirmed receipts against one or more invoices using explicit allocations. Track unapplied cash, deposits, overpayments, fees, and credits separately. A customer paying an existing receivable clears that receivable and increases cash; it does not record the same revenue again. _(Spec L1284)_
 
-- [ ] **`FIN05` Add expense and supplier-bill workflows.** Let staff submit date, supplier, category, amount, tax treatment, project, and supporting evidence. Use Draft, Submitted, Approved, Rejected, Posted, and Reversed where appropriate. Store an approved but unpaid bill as an obligation, not a cash payment. Do not classify asset purchases, loan repayments, or owner withdrawals automatically as ordinary operating expenses. _(Spec L1291)_
+- [x] **`FIN05` Add expense and supplier-bill workflows.** Let staff submit date, supplier, category, amount, tax treatment, project, and supporting evidence. Use Draft, Submitted, Approved, Rejected, Posted, and Reversed where appropriate. Store an approved but unpaid bill as an obligation, not a cash payment. Do not classify asset purchases, loan repayments, or owner withdrawals automatically as ordinary operating expenses. _(Spec L1291)_
 
-- [ ] **`FIN06` Separate approval duties.** Give staff only the actions needed for their work. Configure an approval threshold and require independent approval for changes above it, refunds, and sensitive corrections. An approver should not approve their own high-value expense. A solo-owner exception must be explicit and logged. Never let an ordinary settings change turn staff into finance approvers. _(Spec L1296)_
+- [x] **`FIN06` Separate approval duties.** Give staff only the actions needed for their work. Configure an approval threshold and require independent approval for changes above it, refunds, and sensitive corrections. An approver should not approve their own high-value expense. A solo-owner exception must be explicit and logged. Never let an ordinary settings change turn staff into finance approvers. _(Spec L1296)_
 
-- [ ] **`FIN07` Reconcile against evidence.** Allow a statement import with a preview, column mapping, duplicate detection, account selection, and opening balance check. Match each statement line to a recorded transaction; support splits, bank fees, transfers, and timing differences. Flag unmatched or ambiguous items. Mark a period reconciled only after the statement closing balance and the adjusted book balance agree, or display the unresolved difference and reason. _(Spec L1300)_
+- [x] **`FIN07` Reconcile against evidence.** Allow a statement import with a preview, column mapping, duplicate detection, account selection, and opening balance check. Match each statement line to a recorded transaction; support splits, bank fees, transfers, and timing differences. Flag unmatched or ambiguous items. Mark a period reconciled only after the statement closing balance and the adjusted book balance agree, or display the unresolved difference and reason. _(Spec L1300)_
 
-- [ ] **`FIN08` Protect corrections and closed periods.** Preserve posted records. Correct them with a linked reversal or adjustment, reason, approver, and new entry. Lock closed accounting periods. Reopening a period requires elevated approval and produces an audit event. Editing a supplier name must not silently rewrite the historical transaction's documented counterparty. _(Spec L1305)_
+- [x] **`FIN08` Protect corrections and closed periods.** Preserve posted records. Correct them with a linked reversal or adjustment, reason, approver, and new entry. Lock closed accounting periods. Reopening a period requires elevated approval and produces an audit event. Editing a supplier name must not silently rewrite the historical transaction's documented counterparty. _(Spec L1305)_
 
-- [ ] **`FIN09` Make currency conversion explicit.** Store the original amount and currency permanently. When conversion is enabled, preserve the rate, rate date, source, converted amount, and rounding result. Separate realized and unrealized differences according to the approved accounting policy. Never add BDT and USD into an unlabeled single total or silently treat a stablecoin as USD cash. _(Spec L1309)_
+- [x] **`FIN09` Make currency conversion explicit.** Store the original amount and currency permanently. When conversion is enabled, preserve the rate, rate date, source, converted amount, and rounding result. Separate realized and unrealized differences according to the approved accounting policy. Never add BDT and USD into an unlabeled single total or silently treat a stablecoin as USD cash. _(Spec L1309)_
 
-- [ ] **`FIN10` Deliver understandable reports.** Provide income and expense detail, receivables aging, payables aging, account balances, reconciliation status, and a trial balance. Produce a profit view only from the approved recognition rules and all included costs. Provide a separate cash movement view. Show excluded accounts, incomplete periods, draft items, and unreconciled amounts where they affect interpretation. _(Spec L1313)_
+- [x] **`FIN10` Deliver understandable reports.** Provide income and expense detail, receivables aging, payables aging, account balances, reconciliation status, and a trial balance. Produce a profit view only from the approved recognition rules and all included costs. Provide a separate cash movement view. Show excluded accounts, incomplete periods, draft items, and unreconciled amounts where they affect interpretation. _(Spec L1313)_
 
-- [ ] **`FIN11` Secure exports and evidence.** Restrict transaction exports, bank details, receipts, and financial attachments independently from general dashboard access. Recheck permission when an export is downloaded, record the export event, and expire temporary download links. Keep private finance records out of public search, analytics, and ordinary staff notifications. _(Spec L1318)_
+- [x] **`FIN11` Secure exports and evidence.** Restrict transaction exports, bank details, receipts, and financial attachments independently from general dashboard access. Recheck permission when an export is downloaded, record the export event, and expire temporary download links. Keep private finance records out of public search, analytics, and ordinary staff notifications. _(Spec L1318)_
 
-- [ ] **`FIN12` Keep external money movement separate.** Recording a supplier payment or refund does not execute it. Any later bank, payment-provider, or accounting integration needs explicit connection scope, duplicate-event handling, approval rules, and a way to verify its outcome. Never display Sent, Refunded, or Settled until the corresponding external result is confirmed. _(Spec L1322)_
+- [x] **`FIN12` Keep external money movement separate.** Recording a supplier payment or refund does not execute it. Any later bank, payment-provider, or accounting integration needs explicit connection scope, duplicate-event handling, approval rules, and a way to verify its outcome. Never display Sent, Refunded, or Settled until the corresponding external result is confirmed. _(Spec L1322)_
 
 ### Acceptance Checks
 
-- [ ] Replay one receipt ten times and confirm one receipt, one allocation, and one set of postings. _(Spec L1353)_
+- [x] Replay one receipt ten times and confirm one receipt, one allocation, and one set of postings. _(Spec L1353)_
 
-- [ ] Try to post unequal debits and credits, modify a locked period, and approve a restricted self- submitted expense; each must be prevented or follow its expressly approved exception. _(Spec L1354)_
+- [x] Try to post unequal debits and credits, modify a locked period, and approve a restricted self- submitted expense; each must be prevented or follow its expressly approved exception. _(Spec L1354)_
 
-- [ ] Import the same bank statement twice and verify duplicates are flagged without doubling the account balance. _(Spec L1356)_
+- [x] Import the same bank statement twice and verify duplicates are flagged without doubling the account balance. _(Spec L1356)_
 
-- [ ] Test a partial payment, fee, refund, credit, overpayment, transfer, and reversal across month-end; trace every displayed total to its source. _(Spec L1358)_
+- [x] Test a partial payment, fee, refund, credit, overpayment, transfer, and reversal across month-end; trace every displayed total to its source. _(Spec L1358)_
 
-- [ ] Reconcile the worked example and confirm the invoice, Finance, and dashboard totals agree while retaining their different meanings. _(Spec L1360)_
+- [x] Reconcile the worked example and confirm the invoice, Finance, and dashboard totals agree while retaining their different meanings. _(Spec L1360)_
 
-- [ ] Confirm that no ordinary Finance action initiates a real transfer, customer charge, message, or refund. _(Spec L1362)_
+- [x] Confirm that no ordinary Finance action initiates a real transfer, customer charge, message, or refund. _(Spec L1362)_
 
 ---
 

@@ -28,6 +28,7 @@ use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\SheetController;
 use App\Http\Controllers\Admin\FormController;
 use App\Http\Controllers\Admin\DocumentController;
+use App\Http\Controllers\Admin\FinanceController;
 use App\Http\Controllers\Admin\GeneralSettingsController;
 use App\Http\Controllers\Admin\GodSettingsController;
 use App\Http\Controllers\Auth\AccountSecurityController;
@@ -186,6 +187,20 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
         Route::post('/{invoice}/write-off', [InvoiceLifecycleController::class, 'writeOff'])->whereNumber('invoice')->name('write-off');
         Route::post('/{invoice}/void', [InvoiceLifecycleController::class, 'voidInvoice'])->whereNumber('invoice')->name('void');
         Route::post('/{invoice}/deliver', [InvoiceLifecycleController::class, 'deliver'])->whereNumber('invoice')->name('deliver');
+    });
+
+    // Feature 10: Finance System (strictly restricted to authorized finance/super_admin gate)
+    Route::middleware('can:view-staff-invoices')->prefix('finance')->name('finance.')->group(function () {
+        Route::get('/', [FinanceController::class, 'index'])->name('index');
+        Route::post('/sync-invoices', [FinanceController::class, 'syncInvoices'])->name('sync-invoices');
+        Route::post('/journals', [FinanceController::class, 'postJournal'])->name('journals.store');
+        Route::post('/expenses', [FinanceController::class, 'storeExpense'])->name('expenses.store');
+        Route::post('/expenses/{expense}/approve', [FinanceController::class, 'approveExpense'])->whereUuid('expense')->name('expenses.approve');
+        Route::post('/periods/{period}/close', [FinanceController::class, 'closePeriod'])->name('periods.close');
+        Route::post('/periods/{period}/reopen', [FinanceController::class, 'reopenPeriod'])->name('periods.reopen');
+        Route::post('/bank-imports', [FinanceController::class, 'importBank'])->name('bank-imports.store');
+        Route::post('/exports', [FinanceController::class, 'createExport'])->name('exports.create');
+        Route::get('/exports/{export}', [FinanceController::class, 'downloadExport'])->whereUuid('export')->name('exports.download');
     });
 
     Route::middleware('can:manage-invoice-templates')->prefix('invoice-templates')->name('invoice-templates.')->group(function () {

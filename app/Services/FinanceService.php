@@ -1,0 +1,496 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\User;
+use App\Models\Workspace;
+use App\Support\SheetFormulaEngine;
+use Brick\Math\BigDecimal;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use stdClass;
+
+class FinanceService
+{
+    public const APPROVAL_THRESHOLD = '500.00';
+
+    public const EXPENSE_KINDS = ['expense', 'asset', 'loan_repayment', 'owner_draw'];
+
+    public function ensureChartAndPeriod(int $wsId, string $periodKey): void
+    {
+        $now = now()->toDateTimeString();
+        $defaults = [
+            ['code' => '1000', 'name' => 'Cash & Bank', 'type' => 'asset'],
+            ['code' => '1100', 'name' => 'Accounts Receivable', 'type' => 'asset'],
+            ['code' => '1200', 'name' => 'Equipment & Assets', 'type' => 'asset'],
+            ['code' => '2000', 'name' => 'Accounts Payable', 'type' => 'liability'],
+            ['code' => '2100', 'name' => 'Deferred Revenue', 'type' => 'liability'],
+            ['code' => '2200', 'name' => 'Tax Payable', 'type' => 'liability'],
+            ['code' => '3000', 'name' => 'Owner Draw & Equity', 'type' => 'equity'],
+            ['code' => '4000', 'name' => 'Earned Service Revenue', 'type' => 'revenue'],
+            ['code' => '5000', 'name' => 'Operating Expenses', 'type' => 'expense'],
+        ];
+
+        foreach ($defaults as $acc) {
+            DB::table('finance_accounts')->updateOrInsert(
+                ['workspace_id' => $wsId, 'code' => $acc['code']],
+                ['name' => $acc['name'], 'type' => $acc['type'], 'currency' => 'USD', 'is_system' => true, 'is_active' => true, 'created_at' => $now, 'updated_at' => $now]
+            );
+        }
+
+        $existsPeriod = DB::table('finance_periods')->where('workspace_id', $wsId)->where('period_key', $periodKey)->exists();
+        if (! $existsPeriod) {
+            $start = "{$periodKey}-01";
+            $end = date('Y-m-t', strtotime($start));
+            DB::table('finance_periods')->insert([
+                'workspace_id' => $wsId,
+                'period_key' => $periodKey,
+                'start_date' => $start,
+                'end_date' => $end,
+                'status' => 'open',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+    }
+
+    public function postBalancedJournal(User $actor, array $payload): stdClass
+    {
+        $wsId = Workspace::defaultId();
+        $entryDate = (string) ($payload['entry_date'] ?? now()->toDateString());
+        $periodKey = substr($entryDate, 0, 7);
+        $this->ensureChartAndPeriod($wsId, $periodKey);
+
+        if (! empty($payload['idempotency_key'])) {
+            $existing = DB::table('finance_journals')->where('idempotency_key', $payload['idempotency_key'])->first();
+            if ($existing !== null) {
+                return $existing;
+            }
+        }
+
+        $period = DB::table('finance_periods')->where('workspace_id', $wsId)->where('period_key', $periodKey)->firstOrFail();
+        if ($period->status === 'closed') {
+            abort(409, "Accounting period {$periodKey} is locked. Post an audited adjustment in an open period or formally reopen first.");
+        }
+
+        $lines = $payload['lines'] ?? [];
+        if (count($lines) < 2) {
+            throw ValidationException::withMessages(['lines' => 'A balanced journal requires at least two lines.']);
+        }
+
+        $totalDebit = BigDecimal::zero();
+        $totalCredit = BigDecimal::zero();
+        foreach ($lines as $line) {
+            $d = BigDecimal::of((string) ($line['debit'] ?? '0'));
+            $c = BigDecimal::of((string) ($line['credit'] ?? '0'));
+            if ($d->isNegative() || $c->isNegative() || ($d->isZero() && $c->isZero())) {
+                throw ValidationException::withMessages(['lines' => 'Each journal line must have a positive debit or credit amount.']);
+            }
+            $totalDebit = $totalDebit->plus($d);
+            $totalCredit = $totalCredit->plus($c);
+        }
+
+        if (! $totalDebit->isEqualTo($totalCredit)) {
+            throw ValidationException::withMessages([
+                'lines' => "Unbalanced journal rejected: debits ({$totalDebit}) must equal credits ({$totalCredit}).",
+            ]);
+        }
+
+        $origCur = strtoupper((string) ($payload['original_currency'] ?? 'USD'));
+        $repCur = strtoupper((string) ($payload['reporting_currency'] ?? 'USD'));
+        $fxRate = (string) ($payload['fx_rate'] ?? '1.000000');
+        if ($origCur !== $repCur && BigDecimal::of($fxRate)->isLessThanOrEqualTo('0')) {
+            throw ValidationException::withMessages(['fx_rate' => 'Foreign currency journal requires an explicit positive FX rate.']);
+        }
+
+        return DB::transaction(function () use ($wsId, $actor, $payload, $entryDate, $periodKey, $lines, $origCur, $repCur, $fxRate): stdClass {
+            $id = (string) Str::uuid();
+            $now = now()->toDateTimeString();
+            $num = 'JRN-'.strtoupper(Str::random(8));
+
+            DB::table('finance_journals')->insert([
+                'id' => $id,
+                'workspace_id' => $wsId,
+                'journal_number' => $num,
+                'idempotency_key' => $payload['idempotency_key'] ?? null,
+                'entry_date' => $entryDate,
+                'period_key' => $periodKey,
+                'source_type' => $payload['source_type'] ?? 'manual',
+                'source_id' => $payload['source_id'] ?? null,
+                'description' => Str::limit((string) ($payload['description'] ?? 'Manual Journal'), 255, ''),
+                'status' => 'posted',
+                'original_currency' => $origCur,
+                'reporting_currency' => $repCur,
+                'fx_rate' => $fxRate,
+                'fx_source' => $payload['fx_source'] ?? 'manual_rate',
+                'fx_date' => $payload['fx_date'] ?? $entryDate,
+                'created_by' => $actor->getKey(),
+                'posted_at' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+
+            foreach ($lines as $line) {
+                $accountId = isset($line['account_id'])
+                    ? (int) $line['account_id']
+                    : (int) DB::table('finance_accounts')->where('workspace_id', $wsId)->where('code', $line['account_code'])->value('id');
+
+                abort_if($accountId <= 0, 422, 'Referenced chart-of-accounts code does not exist.');
+
+                DB::table('finance_journal_lines')->insert([
+                    'journal_id' => $id,
+                    'account_id' => $accountId,
+                    'debit_amount' => number_format((float) ($line['debit'] ?? 0), 2, '.', ''),
+                    'credit_amount' => number_format((float) ($line['credit'] ?? 0), 2, '.', ''),
+                    'original_amount' => number_format((float) ($line['original_amount'] ?? ($line['debit'] ?: $line['credit'])), 2, '.', ''),
+                    'currency' => $origCur,
+                    'memo' => $line['memo'] ?? null,
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ]);
+            }
+
+            ActivityLogger::log('finance.journal_posted', "Posted journal {$num}.", ['journal_id' => $id], $actor);
+
+            return DB::table('finance_journals')->where('id', $id)->first();
+        });
+    }
+
+    public function syncInvoiceLedgerEvents(User $actor): int
+    {
+        $wsId = Workspace::defaultId();
+        $events = DB::table('finance_ledger_events')->where('workspace_id', $wsId)->orderBy('id')->get();
+        $synced = 0;
+
+        foreach ($events as $ev) {
+            $key = "fle:{$ev->id}";
+            if (DB::table('finance_journals')->where('idempotency_key', $key)->exists()) {
+                continue;
+            }
+            $debitCode = $this->mapAccountLabelToCode($ev->debit_account);
+            $creditCode = $this->mapAccountLabelToCode($ev->credit_account);
+
+            $this->postBalancedJournal($actor, [
+                'idempotency_key' => $key,
+                'entry_date' => substr((string) $ev->created_at, 0, 10),
+                'source_type' => 'invoice_event',
+                'source_id' => (string) $ev->id,
+                'description' => "Invoice #{$ev->invoice_id} {$ev->event_type}: {$ev->reason}",
+                'original_currency' => $ev->currency,
+                'reporting_currency' => $ev->currency,
+                'lines' => [
+                    ['account_code' => $debitCode, 'debit' => (string) $ev->amount, 'credit' => '0'],
+                    ['account_code' => $creditCode, 'debit' => '0', 'credit' => (string) $ev->amount],
+                ],
+            ]);
+            $synced++;
+        }
+
+        return $synced;
+    }
+
+    public function createExpense(User $actor, array $data): stdClass
+    {
+        $wsId = Workspace::defaultId();
+        $kind = $data['category_kind'] ?? 'expense';
+        if (! in_array($kind, self::EXPENSE_KINDS, true)) {
+            throw ValidationException::withMessages(['category_kind' => 'Invalid expense category kind.']);
+        }
+        $date = (string) ($data['incurred_date'] ?? now()->toDateString());
+        $this->ensureChartAndPeriod($wsId, substr($date, 0, 7));
+
+        $id = (string) Str::uuid();
+        $now = now()->toDateTimeString();
+        $amount = BigDecimal::of((string) $data['amount']);
+        $requiresDual = $amount->isGreaterThan(BigDecimal::of(self::APPROVAL_THRESHOLD));
+
+        $accountCode = match ($kind) {
+            'asset' => '1200',
+            'loan_repayment' => '2000',
+            'owner_draw' => '3000',
+            default => '5000',
+        };
+        $accId = DB::table('finance_accounts')->where('workspace_id', $wsId)->where('code', $accountCode)->value('id');
+
+        DB::table('finance_expenses')->insert([
+            'id' => $id,
+            'workspace_id' => $wsId,
+            'expense_number' => 'EXP-'.strtoupper(Str::random(7)),
+            'vendor_name' => Str::limit(trim((string) $data['vendor_name']), 160, ''),
+            'category_kind' => $kind,
+            'account_id' => $accId,
+            'incurred_date' => $date,
+            'currency' => strtoupper((string) ($data['currency'] ?? 'USD')),
+            'amount' => (string) $amount,
+            'tax_amount' => number_format((float) ($data['tax_amount'] ?? 0), 2, '.', ''),
+            'fx_rate' => (string) ($data['fx_rate'] ?? '1.000000'),
+            'description' => Str::limit((string) ($data['description'] ?? 'Expense item'), 255, ''),
+            'receipt_reference' => $data['receipt_reference'] ?? null,
+            'status' => 'submitted',
+            'requires_dual_approval' => $requiresDual,
+            'submitted_by' => $actor->getKey(),
+            'submitted_at' => $now,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return DB::table('finance_expenses')->where('id', $id)->first();
+    }
+
+    public function approveAndPostExpense(User $approver, string $expenseId, ?string $soleOwnerReason = null): stdClass
+    {
+        $exp = DB::table('finance_expenses')->where('workspace_id', Workspace::defaultId())->where('id', $expenseId)->firstOrFail();
+        if (! in_array($exp->status, ['draft', 'submitted'], true)) {
+            abort(409, 'Expense is not awaiting approval.');
+        }
+
+        // Enforce submitter != approver above threshold unless explicit logged Sole-Owner Override (FIN05, AC1)
+        if ($exp->requires_dual_approval && (int) $exp->submitted_by === (int) $approver->getKey()) {
+            if (! $approver->isDesignatedOwner() || trim((string) $soleOwnerReason) === '') {
+                abort(403, 'Dual approval required above threshold: submitter cannot self-approve without designated sole-owner audit override.');
+            }
+        }
+
+        $now = now()->toDateTimeString();
+        $debitCode = match ($exp->category_kind) {
+            'asset' => '1200',
+            'loan_repayment' => '2000',
+            'owner_draw' => '3000',
+            default => '5000',
+        };
+
+        $journal = $this->postBalancedJournal($approver, [
+            'idempotency_key' => "exp:{$exp->id}",
+            'entry_date' => $exp->incurred_date,
+            'source_type' => 'expense',
+            'source_id' => $exp->id,
+            'description' => "{$exp->expense_number} ({$exp->category_kind}) - {$exp->vendor_name}",
+            'original_currency' => $exp->currency,
+            'reporting_currency' => $exp->currency,
+            'fx_rate' => $exp->fx_rate,
+            'lines' => [
+                ['account_code' => $debitCode, 'debit' => (string) $exp->amount, 'credit' => '0'],
+                ['account_code' => '1000', 'debit' => '0', 'credit' => (string) $exp->amount],
+            ],
+        ]);
+
+        DB::table('finance_expenses')->where('id', $exp->id)->update([
+            'status' => 'posted',
+            'sole_owner_override' => (int) $exp->submitted_by === (int) $approver->getKey(),
+            'sole_owner_override_reason' => $soleOwnerReason,
+            'approved_by' => $approver->getKey(),
+            'approved_at' => $now,
+            'posted_journal_id' => $journal->id,
+            'updated_at' => $now,
+        ]);
+
+        return DB::table('finance_expenses')->where('id', $exp->id)->first();
+    }
+
+    public function closePeriod(User $actor, string $periodKey): void
+    {
+        $wsId = Workspace::defaultId();
+        $this->ensureChartAndPeriod($wsId, $periodKey);
+        DB::table('finance_periods')->where('workspace_id', $wsId)->where('period_key', $periodKey)->update([
+            'status' => 'closed',
+            'closed_by' => $actor->getKey(),
+            'closed_at' => now()->toDateTimeString(),
+            'updated_at' => now()->toDateTimeString(),
+        ]);
+        ActivityLogger::log('finance.period_closed', "Closed accounting period {$periodKey}.", [], $actor);
+    }
+
+    public function reopenPeriod(User $actor, string $periodKey, string $reason): void
+    {
+        abort_unless($actor->staffRole() === User::ROLE_SUPER_ADMIN || $actor->isDesignatedOwner(), 403, 'Elevated Finance Owner / Super Admin authority required to reopen a closed period.');
+        if (trim($reason) === '') {
+            throw ValidationException::withMessages(['reason' => 'Audit reason is required to reopen a closed accounting period.']);
+        }
+        $wsId = Workspace::defaultId();
+        DB::table('finance_periods')->where('workspace_id', $wsId)->where('period_key', $periodKey)->update([
+            'status' => 'reopened',
+            'reopened_by' => $actor->getKey(),
+            'reopened_at' => now()->toDateTimeString(),
+            'reopen_reason' => Str::limit(trim($reason), 255, ''),
+            'updated_at' => now()->toDateTimeString(),
+        ]);
+        ActivityLogger::log('finance.period_reopened', "Reopened accounting period {$periodKey}: {$reason}", ['reason' => $reason], $actor);
+    }
+
+    public function importBankStatement(User $actor, string $bankAccountName, string $currency, string $openingBalance, string $closingBalance, array $rows): array
+    {
+        $wsId = Workspace::defaultId();
+        $open = BigDecimal::of($openingBalance);
+        $close = BigDecimal::of($closingBalance);
+
+        $sumRows = BigDecimal::zero();
+        $duplicates = 0;
+        $prepared = [];
+
+        foreach ($rows as $row) {
+            $txDate = (string) $row['tx_date'];
+            $desc = trim((string) $row['description']);
+            $ref = trim((string) ($row['reference'] ?? ''));
+            $amt = BigDecimal::of((string) $row['amount']);
+            $hash = hash('sha256', "{$wsId}|{$bankAccountName}|{$currency}|{$txDate}|{$desc}|{$ref}|{$amt}");
+
+            $exists = DB::table('finance_bank_lines')->where('workspace_id', $wsId)->where('line_hash', $hash)->exists();
+            if ($exists) {
+                $duplicates++;
+                continue;
+            }
+            $sumRows = $sumRows->plus($amt);
+            $prepared[] = compact('txDate', 'desc', 'ref', 'amt', 'hash');
+        }
+
+        // Balance proof check when non-duplicate statement lines present (FIN09, AC5)
+        if ($prepared !== [] && $duplicates === 0 && ! $open->plus($sumRows)->isEqualTo($close)) {
+            throw ValidationException::withMessages([
+                'closing_balance' => "Bank statement balance mismatch: opening ({$open}) + lines ({$sumRows}) != closing ({$close}).",
+            ]);
+        }
+
+        $importId = (string) Str::uuid();
+        $now = now()->toDateTimeString();
+        DB::table('finance_bank_imports')->insert([
+            'id' => $importId,
+            'workspace_id' => $wsId,
+            'bank_account_name' => $bankAccountName,
+            'currency' => strtoupper($currency),
+            'opening_balance' => (string) $open,
+            'closing_balance' => (string) $close,
+            'status' => 'committed',
+            'imported_by' => $actor->getKey(),
+            'committed_at' => $now,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        foreach ($prepared as $item) {
+            DB::table('finance_bank_lines')->insert([
+                'import_id' => $importId,
+                'workspace_id' => $wsId,
+                'line_hash' => $item['hash'],
+                'tx_date' => $item['txDate'],
+                'description' => Str::limit($item['desc'], 255, ''),
+                'reference' => $item['ref'] !== '' ? $item['ref'] : null,
+                'amount' => (string) $item['amt'],
+                'reconcile_status' => 'unmatched',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+
+        return ['import_id' => $importId, 'inserted' => count($prepared), 'duplicates_skipped' => $duplicates];
+    }
+
+    /**
+     * Multi-currency-safe report: groups balances strictly by original currency so USD and BDT never silently add together (FIN08, FIN10, AC4).
+     */
+    public function summaryByCurrency(): array
+    {
+        $wsId = Workspace::defaultId();
+        $rows = DB::table('finance_journal_lines as l')
+            ->join('finance_journals as j', 'j.id', '=', 'l.journal_id')
+            ->join('finance_accounts as a', 'a.id', '=', 'l.account_id')
+            ->where('j.workspace_id', $wsId)
+            ->where('j.status', 'posted')
+            ->select(['l.currency', 'a.type', 'a.code', DB::raw('SUM(l.debit_amount) as debits'), DB::raw('SUM(l.credit_amount) as credits')])
+            ->groupBy(['l.currency', 'a.type', 'a.code'])
+            ->get();
+
+        $byCurrency = [];
+        foreach ($rows as $r) {
+            $cur = $r->currency;
+            if (! isset($byCurrency[$cur])) {
+                $byCurrency[$cur] = ['cash_balance' => 0.0, 'receivables' => 0.0, 'earned_revenue' => 0.0, 'deferred_revenue' => 0.0, 'expenses' => 0.0];
+            }
+            $netDebit = (float) $r->debits - (float) $r->credits;
+            $netCredit = (float) $r->credits - (float) $r->debits;
+            if ($r->code === '1000') {
+                $byCurrency[$cur]['cash_balance'] += $netDebit;
+            } elseif ($r->code === '1100') {
+                $byCurrency[$cur]['receivables'] += $netDebit;
+            } elseif ($r->code === '2100') {
+                $byCurrency[$cur]['deferred_revenue'] += $netCredit;
+            } elseif ($r->type === 'revenue') {
+                $byCurrency[$cur]['earned_revenue'] += $netCredit;
+            } elseif ($r->type === 'expense') {
+                $byCurrency[$cur]['expenses'] += $netDebit;
+            }
+        }
+
+        return $byCurrency;
+    }
+
+    public function createExpiringExport(User $actor, string $reportType = 'summary', int $hours = 24): stdClass
+    {
+        $wsId = Workspace::defaultId();
+        $data = $this->summaryByCurrency();
+        $handle = fopen('php://temp', 'r+');
+        fputcsv($handle, ['Currency', 'Cash Balance', 'Receivables', 'Earned Revenue', 'Deferred Revenue', 'Expenses']);
+        foreach ($data as $cur => $metrics) {
+            fputcsv($handle, [
+                SheetFormulaEngine::sanitizeCsvExportValue($cur),
+                number_format($metrics['cash_balance'], 2, '.', ''),
+                number_format($metrics['receivables'], 2, '.', ''),
+                number_format($metrics['earned_revenue'], 2, '.', ''),
+                number_format($metrics['deferred_revenue'], 2, '.', ''),
+                number_format($metrics['expenses'], 2, '.', ''),
+            ]);
+        }
+        rewind($handle);
+        $csv = stream_get_contents($handle) ?: '';
+        fclose($handle);
+
+        $id = (string) Str::uuid();
+        $now = now()->toDateTimeString();
+        DB::table('finance_export_jobs')->insert([
+            'id' => $id,
+            'workspace_id' => $wsId,
+            'requested_by' => $actor->getKey(),
+            'report_type' => $reportType,
+            'format' => 'csv',
+            'payload_content' => $csv,
+            'expires_at' => now()->addHours($hours)->toDateTimeString(),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return DB::table('finance_export_jobs')->where('id', $id)->first();
+    }
+
+    public function downloadExport(User $actor, string $exportId): string
+    {
+        abort_unless($actor->can('view-staff-invoices'), 403, 'Finance export permission revoked or missing.');
+        $job = DB::table('finance_export_jobs')->where('workspace_id', Workspace::defaultId())->where('id', $exportId)->firstOrFail();
+        abort_if($job->expires_at <= now()->toDateTimeString(), 403, 'Finance export artifact has expired.');
+
+        DB::table('finance_export_jobs')->where('id', $job->id)->update(['downloaded_at' => now()->toDateTimeString()]);
+
+        return (string) ($job->payload_content ?? '');
+    }
+
+    private function mapAccountLabelToCode(string $label): string
+    {
+        $low = strtolower($label);
+        if (str_contains($low, 'cash')) {
+            return '1000';
+        }
+        if (str_contains($low, 'receivable')) {
+            return '1100';
+        }
+        if (str_contains($low, 'deferred') || str_contains($low, 'unearned')) {
+            return '2100';
+        }
+        if (str_contains($low, 'tax') || str_contains($low, 'payable')) {
+            return '2200';
+        }
+        if (str_contains($low, 'revenue') || str_contains($low, 'income')) {
+            return '4000';
+        }
+
+        return '5000';
+    }
+}
