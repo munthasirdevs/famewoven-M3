@@ -188,7 +188,7 @@
       }
 
       let field = fields.get(key.replace(/^draft\./, ''));
-      const itemField = /^draft\.items\.(\d+)\.(description|quantity|unit_price)$/.exec(key);
+      const itemField = /^draft\.items\.(\d+)\.(description|quantity|unit|unit_price)$/.exec(key);
       if (itemField) field = lines.children[Number(itemField[1])]?.querySelector('[data-line-field="' + itemField[2] + '"]');
       field?.setAttribute('aria-invalid', 'true');
     }

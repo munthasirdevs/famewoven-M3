@@ -262,12 +262,14 @@ class InvoiceDraftTest extends TestCase
             'customer_name' => $customer, 'project_reference' => 'SAMPLE-PROJECT', 'currency' => 'USD',
             'layout' => 'detailed', 'issue_date' => '2026-10-01', 'due_date' => '2026-10-31',
             'terms' => 'Example terms & delivery', 'notes' => 'Transfer draft service notes for review.', 'items' => $items,
+            'customer_billing_address' => '', 'customer_contact_name' => '', 'customer_billing_email' => '',
+            'customer_tax_id' => '', 'customer_reference' => '', 'service_start_date' => '', 'service_end_date' => '',
         ];
     }
 
     private function line(string $description, string $quantity, string $unitPrice): array
     {
-        return ['id' => Str::uuid()->toString(), 'description' => $description, 'quantity' => $quantity, 'unit_price' => $unitPrice];
+        return ['id' => Str::uuid()->toString(), 'description' => $description, 'quantity' => $quantity, 'unit_price' => $unitPrice, 'unit' => ''];
     }
 
     private function draftPayload(int $baseRevision, array $document): array

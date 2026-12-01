@@ -6,6 +6,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use JsonException;
 use stdClass;
 
@@ -14,6 +15,16 @@ class InvoiceDrafts
     public const HEADERS = ['Cache-Control' => 'private, no-store', 'Referrer-Policy' => 'strict-origin'];
 
     public const MAX_ITEMS = 100;
+
+    private const BILLING_DEFAULTS = [
+        'customer_billing_address' => '',
+        'customer_contact_name' => '',
+        'customer_billing_email' => '',
+        'customer_tax_id' => '',
+        'customer_reference' => '',
+        'service_start_date' => '',
+        'service_end_date' => '',
+    ];
 
     public const DOCUMENT = [
         'customer_name' => '',
@@ -25,7 +36,7 @@ class InvoiceDrafts
         'terms' => '',
         'notes' => '',
         'items' => [],
-    ];
+    ] + self::BILLING_DEFAULTS;
 
     public static function page(int $workspaceId): LengthAwarePaginator
     {
@@ -101,12 +112,16 @@ class InvoiceDrafts
             return (int) $existing->actor_id === $actorId && hash_equals($existing->request_hash, $requestHash) ? $existing : null;
         }
 
-        $document = json_encode(self::normalize($input), JSON_THROW_ON_ERROR);
         $now = now()->toDateTimeString();
-        $saved = (int) $draft->revision === $baseRevision && self::query($workspaceId)->where('id', $draft->id)
-            ->where('revision', $baseRevision)->update(['document' => $document, 'revision' => $baseRevision + 1, 'updated_at' => $now]) === 1;
-        if (! $saved && (int) $draft->revision === $baseRevision) {
-            $draft = self::record($workspaceId, $draft->id, lock: true);
+        $matches = (int) $draft->revision === $baseRevision;
+        $saved = false;
+        if ($matches) {
+            $document = self::encode($input, self::document($draft->document));
+            $saved = self::query($workspaceId)->where('id', $draft->id)->where('revision', $baseRevision)
+                ->update(['document' => $document, 'revision' => $baseRevision + 1, 'updated_at' => $now]) === 1;
+            if (! $saved) {
+                $draft = self::record($workspaceId, $draft->id, lock: true);
+            }
         }
 
         $receipt = [
@@ -118,7 +133,7 @@ class InvoiceDrafts
             'outcome' => $saved ? 'saved' : 'conflict',
             'request_hash' => $requestHash,
             'winning_snapshot' => $saved ? null : $draft->document,
-            'proposed_snapshot' => $saved ? null : $document,
+            'proposed_snapshot' => $saved ? null : self::encode($input),
             'created_at' => $now,
         ];
         DB::table('invoice_draft_saves')->insert($receipt);
@@ -172,37 +187,57 @@ class InvoiceDrafts
         return $id;
     }
 
-    private static function normalize(array $input): array
+    private static function encode(array $input, ?array $retained = null): string
     {
         $document = [];
         foreach (self::DOCUMENT as $key => $default) {
             $document[$key] = $input[$key] ?? $default;
         }
+        if ($retained !== null) {
+            foreach (array_diff_key(self::BILLING_DEFAULTS, $input) as $key => $default) {
+                $document[$key] = $retained[$key];
+            }
+        }
+        if ($document['service_start_date'] !== '' && $document['service_end_date'] !== ''
+            && $document['service_end_date'] < $document['service_start_date']) {
+            throw ValidationException::withMessages(['draft.service_end_date' => 'The service end date must be on or after the service start date.']);
+        }
+
         $document['currency'] = strtoupper($document['currency']);
         $document['layout'] = $document['layout'] === '' ? self::DOCUMENT['layout'] : $document['layout'];
-        $document['items'] = array_map(static fn (array $item): array => [
-            'id' => strtolower($item['id']),
-            'description' => $item['description'] ?? '',
-            'quantity' => $item['quantity'] ?? '',
-            'unit_price' => $item['unit_price'] ?? '',
-        ], $document['items']);
+        $retainedUnits = array_change_key_case(array_column($retained['items'] ?? [], 'unit', 'id'));
+        $document['items'] = array_map(static function (array $item) use ($retainedUnits): array {
+            $id = strtolower($item['id']);
 
-        return $document;
+            return [
+                'id' => $id,
+                'description' => $item['description'] ?? '',
+                'quantity' => $item['quantity'] ?? '',
+                'unit_price' => $item['unit_price'] ?? '',
+                'unit' => array_key_exists('unit', $item) ? ($item['unit'] ?? '') : ($retainedUnits[$id] ?? ''),
+            ];
+        }, $document['items']);
+
+        return json_encode($document, JSON_THROW_ON_ERROR);
     }
 
     private static function document(?string $json): array
     {
         $document = $json === null ? null : json_decode($json, true, flags: JSON_THROW_ON_ERROR);
+        if (is_array($document)) {
+            $document += self::BILLING_DEFAULTS;
+        }
         if (! is_array($document) || array_diff_key(self::DOCUMENT, $document) !== []
             || ! is_array($document['items']) || ! array_is_list($document['items'])
             || array_filter(array_diff_key($document, ['items' => []]), static fn ($value): bool => ! is_string($value)) !== []) {
             throw new JsonException('Invalid invoice draft.');
         }
-        foreach ($document['items'] as $item) {
+        foreach ($document['items'] as $index => $item) {
             if (! is_array($item) || ! is_string($item['id'] ?? null) || ! is_string($item['description'] ?? null)
-                || ! is_string($item['quantity'] ?? null) || ! is_string($item['unit_price'] ?? null)) {
+                || ! is_string($item['quantity'] ?? null) || ! is_string($item['unit_price'] ?? null) || ! is_string($item['unit'] ?? '')) {
                 throw new JsonException('Invalid invoice draft item.');
             }
+            $document['items'][$index]['unit'] = $item['unit'] ?? '';
         }
 
         return $document;

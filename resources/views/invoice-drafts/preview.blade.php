@@ -10,7 +10,16 @@
   $document = $draft->document;
   $settings = $template['settings'];
   $display = static fn (string $value): string => trim($value) === '' ? 'Not entered' : $value;
-  $optionalFields = array_intersect_key(['project_reference' => 'Project reference', 'notes' => 'Notes'], array_flip($settings['optional_fields']));
+  $optionalFields = array_intersect_key([
+      'project_reference' => 'Project reference', 'service_period' => 'Service period', 'notes' => 'Notes',
+  ], array_flip($settings['optional_fields']));
+  $billingFields = array_filter([
+      'customer_contact_name' => 'Contact name',
+      'customer_billing_email' => 'Billing email',
+      'customer_billing_address' => 'Billing address',
+      'customer_tax_id' => 'Customer tax ID',
+      'customer_reference' => 'Customer reference',
+  ], static fn (string $field): bool => trim($document[$field]) !== '', ARRAY_FILTER_USE_KEY);
   $dates = ['issue_date' => 'Issue date', 'due_date' => 'Due date'];
 @endphp
 
@@ -64,6 +73,16 @@
           <div>
             <h3>Customer</h3>
             <p>{{ $display($document['customer_name']) }}</p>
+            @if ($billingFields !== [])
+              <dl class="sample-facts draft-preview-customer">
+                @foreach ($billingFields as $field => $label)
+                  <div>
+                    <dt>{{ $label }}</dt>
+                    <dd class="draft-text" data-draft-preview-field="{{ $field }}">{{ $document[$field] }}</dd>
+                  </div>
+                @endforeach
+              </dl>
+            @endif
           </div>
         </div>
 
@@ -72,7 +91,22 @@
             @foreach ($optionalFields as $field => $label)
               <div data-draft-preview-optional="{{ $field }}">
                 <dt>{{ $label }}</dt>
-                <dd class="draft-text">{{ $display($document[$field]) }}</dd>
+                @if ($field === 'service_period')
+                  <dd>
+                    @if ($document['service_start_date'] !== '')
+                      From <time datetime="{{ $document['service_start_date'] }}">{{ $document['service_start_date'] }}</time>
+                      @if ($document['service_end_date'] !== '')
+                        through <time datetime="{{ $document['service_end_date'] }}">{{ $document['service_end_date'] }}</time>
+                      @endif
+                    @elseif ($document['service_end_date'] !== '')
+                      Through <time datetime="{{ $document['service_end_date'] }}">{{ $document['service_end_date'] }}</time>
+                    @else
+                      Not entered
+                    @endif
+                  </dd>
+                @else
+                  <dd class="draft-text">{{ $display($document[$field]) }}</dd>
+                @endif
               </div>
             @endforeach
           </dl>
@@ -91,6 +125,10 @@
                     <div>
                       <dt>Quantity</dt>
                       <dd data-draft-preview-quantity>{{ $display($item['quantity']) }}</dd>
+                    </div>
+                    <div>
+                      <dt>Unit</dt>
+                      <dd data-draft-preview-unit>{{ $display($item['unit']) }}</dd>
                     </div>
                     <div>
                       <dt>Unit price</dt>

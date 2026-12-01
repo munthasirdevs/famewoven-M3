@@ -12,6 +12,10 @@
           <input class="workspace-field" type="text" inputmode="decimal" data-line-field="quantity" maxlength="19" value="{{ $item['quantity'] }}" aria-describedby="draft-decimal-help">
         </label>
         <label>
+          <span class="workspace-label">Unit</span>
+          <input class="workspace-field" type="text" data-line-field="unit" maxlength="40" value="{{ $item['unit'] }}">
+        </label>
+        <label>
           <span class="workspace-label">Unit price</span>
           <input class="workspace-field" type="text" inputmode="decimal" data-line-field="unit_price" maxlength="19" value="{{ $item['unit_price'] }}" aria-describedby="draft-decimal-help">
         </label>

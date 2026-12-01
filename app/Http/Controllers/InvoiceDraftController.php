@@ -30,10 +30,36 @@ class InvoiceDraftController extends Controller
 
     private const TEXT_LIMITS = [
         'draft.customer_name' => 255,
+        'draft.customer_billing_address' => 1000,
+        'draft.customer_contact_name' => 255,
+        'draft.customer_billing_email' => 254,
+        'draft.customer_tax_id' => 80,
+        'draft.customer_reference' => 100,
         'draft.project_reference' => 100,
         'draft.terms' => 1500,
         'draft.notes' => 2000,
         'draft.items.*.description' => 1000,
+        'draft.items.*.unit' => 40,
+    ];
+
+    private const SINGLE_LINE_FIELDS = [
+        'draft.customer_contact_name',
+        'draft.customer_billing_email',
+        'draft.customer_tax_id',
+        'draft.customer_reference',
+        'draft.items.*.unit',
+    ];
+
+    private const STRUCTURED_FIELDS = [
+        'draft.customer_billing_email',
+        'draft.currency',
+        'draft.layout',
+        'draft.issue_date',
+        'draft.due_date',
+        'draft.service_start_date',
+        'draft.service_end_date',
+        'draft.items.*.quantity',
+        'draft.items.*.unit_price',
     ];
 
     public function __construct(private readonly PortalSession $sessions) {}
@@ -92,16 +118,15 @@ class InvoiceDraftController extends Controller
             $raw = $request->getContent();
             try {
                 $data = $this->validateBody($this->draftBody($raw), $this->saveRules(), 'draft');
-                $this->validateWhitespaceFields($data['draft']);
+                $this->validateDraftText($data['draft']);
+                $saveId = strtolower($data['save_id']);
+                $requestHash = hash('sha256', $raw);
+                $receipt = $this->mutate($actor, fn (int $workspaceId, int $actorId) => InvoiceDrafts::save(
+                    $workspaceId, $actorId, strtolower($draft), $saveId, (int) $data['base_revision'], $data['draft'], $requestHash,
+                ));
             } catch (ValidationException $error) {
                 return response()->json(['message' => $error->getMessage(), 'errors' => $error->errors()], 422, InvoiceDrafts::HEADERS);
             }
-
-            $saveId = strtolower($data['save_id']);
-            $requestHash = hash('sha256', $raw);
-            $receipt = $this->mutate($actor, fn (int $workspaceId, int $actorId) => InvoiceDrafts::save(
-                $workspaceId, $actorId, strtolower($draft), $saveId, (int) $data['base_revision'], $data['draft'], $requestHash,
-            ));
 
             if ($receipt === null) {
                 return response()->json(['type' => 'save_id_reused', 'save_id' => $saveId], 409, InvoiceDrafts::HEADERS);
@@ -215,15 +240,30 @@ class InvoiceDraftController extends Controller
         return $body;
     }
 
-    private function validateWhitespaceFields(array $draft): void
+    private function validateDraftText(array $draft): void
     {
         $errors = [];
         foreach (Arr::dot($draft, 'draft.') as $key => $value) {
-            if (! is_string($value) || $value === '' || trim($value) !== '') {
+            if (! is_string($value) || $value === '') {
                 continue;
             }
             $ruleKey = preg_replace('/\Adraft\.items\.\d+\./', 'draft.items.*.', $key);
-            if (in_array($ruleKey, ['draft.currency', 'draft.layout', 'draft.issue_date', 'draft.due_date', 'draft.items.*.quantity', 'draft.items.*.unit_price'], true)) {
+            if (in_array($ruleKey, self::SINGLE_LINE_FIELDS, true) && preg_match('/\R/u', $value) === 1) {
+                $errors[$key] = 'Enter this field on one line.';
+
+                continue;
+            }
+
+            $trimmed = trim($value);
+            if ($ruleKey === 'draft.customer_billing_email' && $trimmed !== $value) {
+                $errors[$key] = 'Enter a billing email address without surrounding spaces.';
+
+                continue;
+            }
+            if ($trimmed !== '') {
+                continue;
+            }
+            if (in_array($ruleKey, self::STRUCTURED_FIELDS, true)) {
                 $errors[$key] = 'Enter a valid value or leave this field blank.';
             }
             $limit = self::TEXT_LIMITS[$ruleKey] ?? null;
@@ -254,18 +294,22 @@ class InvoiceDraftController extends Controller
     private function saveRules(): array
     {
         $decimal = ['nullable', 'bail', 'string', 'regex:/\A[0-9]{1,12}(?:\.[0-9]{1,6})?\z/'];
+        $text = array_map(static fn (int $limit): array => ['nullable', 'string', "max:{$limit}"], self::TEXT_LIMITS);
+        $text['draft.customer_billing_email'][] = 'email:rfc';
 
         return [
             'base_revision' => ['required', 'integer', 'min:1', 'max:4294967295'],
             'save_id' => ['required', 'string', 'uuid'],
             'draft' => ['required', 'array:'.implode(',', array_keys(InvoiceDrafts::DOCUMENT))],
-            ...array_map(static fn (int $limit): array => ['nullable', 'string', "max:{$limit}"], self::TEXT_LIMITS),
+            ...$text,
             'draft.currency' => ['nullable', 'string', 'regex:/\A[A-Za-z]{3}\z/'],
             'draft.layout' => ['nullable', 'string', Rule::in(array_keys(InvoiceTemplates::LAYOUTS))],
             'draft.issue_date' => ['nullable', 'string', 'date_format:Y-m-d'],
             'draft.due_date' => ['nullable', 'string', 'date_format:Y-m-d'],
+            'draft.service_start_date' => ['nullable', 'string', 'date_format:Y-m-d'],
+            'draft.service_end_date' => ['nullable', 'string', 'date_format:Y-m-d'],
             'draft.items' => ['present', 'array', 'list', 'max:'.InvoiceDrafts::MAX_ITEMS],
-            'draft.items.*' => ['required', 'array:id,description,quantity,unit_price'],
+            'draft.items.*' => ['required', 'array:id,description,quantity,unit_price,unit'],
             'draft.items.*.id' => ['required', 'string', 'uuid', 'distinct:ignore_case'],
             'draft.items.*.quantity' => $decimal,
             'draft.items.*.unit_price' => $decimal,

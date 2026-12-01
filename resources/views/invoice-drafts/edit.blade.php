@@ -19,6 +19,13 @@
       'issue_date' => ['label' => 'Issue date', 'type' => 'date'],
       'due_date' => ['label' => 'Due date', 'type' => 'date'],
   ];
+  $billingFields = [
+      'customer_contact_name' => ['label' => 'Contact name', 'type' => 'text', 'max' => 255],
+      'customer_billing_email' => ['label' => 'Billing email', 'type' => 'email', 'max' => 254],
+      'customer_tax_id' => ['label' => 'Customer tax ID', 'type' => 'text', 'max' => 80],
+      'customer_reference' => ['label' => 'Customer reference', 'type' => 'text', 'max' => 100],
+  ];
+  $serviceDates = ['service_start_date' => 'Service start date', 'service_end_date' => 'Service end date'];
 @endphp
 
 @section('content')
@@ -85,6 +92,36 @@
           </div>
         </section>
 
+        <section class="draft-stack" aria-labelledby="draft-billing-heading" data-draft-billing>
+          <h2 id="draft-billing-heading">Customer billing</h2>
+          <div class="draft-grid">
+            @foreach ($billingFields as $name => $field)
+              <div>
+                <label class="workspace-label" for="draft-{{ $name }}">{{ $field['label'] }}</label>
+                <input class="workspace-field" id="draft-{{ $name }}" type="{{ $field['type'] }}" name="{{ $name }}" data-draft-field="{{ $name }}"
+                  maxlength="{{ $field['max'] }}" value="{{ $document[$name] }}">
+              </div>
+            @endforeach
+          </div>
+          <div>
+            <label class="workspace-label" for="draft-customer_billing_address">Billing address</label>
+            <textarea class="workspace-field draft-textarea" id="draft-customer_billing_address" name="customer_billing_address"
+              data-draft-field="customer_billing_address" maxlength="1000" rows="3">{{ "\n".$document['customer_billing_address'] }}</textarea>
+          </div>
+        </section>
+
+        <section class="draft-stack" aria-labelledby="draft-service-period-heading">
+          <h2 id="draft-service-period-heading">Service period</h2>
+          <div class="draft-grid">
+            @foreach ($serviceDates as $name => $label)
+              <div>
+                <label class="workspace-label" for="draft-{{ $name }}">{{ $label }}</label>
+                <input class="workspace-field" id="draft-{{ $name }}" type="date" name="{{ $name }}" data-draft-field="{{ $name }}" value="{{ $document[$name] }}">
+              </div>
+            @endforeach
+          </div>
+        </section>
+
         <section class="draft-stack" aria-labelledby="draft-lines-heading">
           <div>
             <h2 id="draft-lines-heading">Line items</h2>
@@ -101,7 +138,7 @@
             @endforeach
           </ol>
           <template data-draft-line-template>
-            @include('invoice-drafts.line', ['item' => ['id' => '', 'description' => '', 'quantity' => '', 'unit_price' => ''], 'number' => ''])
+            @include('invoice-drafts.line', ['item' => ['id' => '', 'description' => '', 'quantity' => '', 'unit' => '', 'unit_price' => ''], 'number' => ''])
           </template>
         </section>
       </fieldset>

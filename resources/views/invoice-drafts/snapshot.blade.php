@@ -1,12 +1,20 @@
 @php
   $label = $version === 'winning' ? 'Saved revision '.$conflict->current_revision : 'Proposed version';
+  $display = static fn (string $value): string => trim($value) === '' ? 'Not entered' : $value;
   $fields = [
-      'Customer name' => $snapshot['customer_name'],
-      'Project reference' => $snapshot['project_reference'],
-      'Currency code' => $snapshot['currency'],
-      'Layout' => \App\Support\InvoiceTemplates::LAYOUTS[$snapshot['layout']]['name'] ?? 'Standard',
-      'Issue date' => $snapshot['issue_date'],
-      'Due date' => $snapshot['due_date'],
+      'customer_name' => 'Customer name',
+      'customer_contact_name' => 'Contact name',
+      'customer_billing_email' => 'Billing email',
+      'customer_billing_address' => 'Billing address',
+      'customer_tax_id' => 'Customer tax ID',
+      'customer_reference' => 'Customer reference',
+      'project_reference' => 'Project reference',
+      'currency' => 'Currency code',
+      'layout' => 'Layout',
+      'issue_date' => 'Issue date',
+      'due_date' => 'Due date',
+      'service_start_date' => 'Service start date',
+      'service_end_date' => 'Service end date',
   ];
 @endphp
 
@@ -21,10 +29,10 @@
   </div>
 
   <dl class="draft-facts">
-    @foreach ($fields as $label => $value)
+    @foreach ($fields as $field => $label)
       <div>
         <dt>{{ $label }}</dt>
-        <dd>{{ $value === '' ? 'Not entered' : $value }}</dd>
+        <dd class="draft-text" data-draft-snapshot-field="{{ $field }}">{{ $field === 'layout' ? (\App\Support\InvoiceTemplates::LAYOUTS[$snapshot['layout']]['name'] ?? 'Standard') : $display($snapshot[$field]) }}</dd>
       </div>
     @endforeach
   </dl>
@@ -53,6 +61,10 @@
               <div>
                 <dt>Quantity</dt>
                 <dd>{{ $item['quantity'] === '' ? 'Not entered' : $item['quantity'] }}</dd>
+              </div>
+              <div>
+                <dt>Unit</dt>
+                <dd data-draft-snapshot-unit>{{ $display($item['unit']) }}</dd>
               </div>
               <div>
                 <dt>Unit price</dt>

@@ -43,6 +43,7 @@
       }
       .draft-preview-status { color: var(--workspace-accent); }
       .draft-preview-paper .sample-total { padding-block-start: var(--sample-row-gap); }
+      .draft-preview-paper .draft-preview-customer { display: grid; gap: var(--sample-row-gap); margin-block-start: var(--sample-row-gap); }
       @media (min-width: 46rem) {
         .draft-list-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
         .draft-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; }
