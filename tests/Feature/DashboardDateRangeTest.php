@@ -44,10 +44,18 @@ class DashboardDateRangeTest extends TestCase
                 'last_7_days' => [5, '2026-02-24', '2026-03-02'],
                 'this_month' => [3, '2026-03-01', '2026-03-31'],
             ];
+            $dateSelect = '//form[@data-dashboard-date-filter]//select[@name="dashboard_date_range"]';
+            $defaultOptions = $this->document($default);
+            $presetsGroup = $dateSelect.'/optgroup[@label="Calendar presets"]';
+            $this->assertCount(1, $defaultOptions->query($presetsGroup));
+            $values = $defaultOptions->query($presetsGroup.'/option/@value');
+            $this->assertSame(array_keys($presets), array_map(fn ($value) => $value->nodeValue, iterator_to_array($values)));
+            $this->assertCount(1, $defaultOptions->query($dateSelect.'/option[@value="custom"]'));
+
             foreach ($presets as $preset => [$count, $from, $to]) {
                 $response = $this->get(route('admin.dashboard', ['dashboard_date_range' => $preset]))->assertOk();
                 $this->assertCardCounts($response, $count, $count);
-                $this->assertCount(1, $this->document($response)->query('//form[@data-dashboard-date-filter]//select[@name="dashboard_date_range"]/option[@value="'.$preset.'" and @selected]'));
+                $this->assertCount(1, $this->document($response)->query($dateSelect.'//option[@value="'.$preset.'" and @selected]'));
                 $this->assertLink($this->cardUrl($response, 'strategy-review'), 'admin.strategy-calls.index', [
                     'status' => 'pending',
                     'dashboard_date_range' => 'custom',

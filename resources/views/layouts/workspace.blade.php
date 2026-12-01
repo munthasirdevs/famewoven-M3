@@ -106,19 +106,23 @@
         @foreach ($navGroups as $group)
           <div class="workspace-nav-group">
             @isset ($group['title'])
-              <p class="workspace-nav-heading">{{ $group['title'] }}</p>
+              <p class="workspace-nav-heading" id="workspace-nav-group-{{ $loop->index }}">{{ $group['title'] }}</p>
             @endisset
-            @foreach ($group['links'] as $link)
-              <a class="workspace-nav-link" href="{{ route($link['route']) }}"
-                @if (request()->routeIs($link['match'] ?? $link['route']))
-                  aria-current="{{ request()->routeIs($link['route']) ? 'page' : 'location' }}"
-                @endif>
-                <span>{{ $link['title'] }}</span>
-                @if (($link['count'] ?? 0) > 0)
-                  <span class="workspace-nav-count">{{ $link['count'] }}</span>
-                @endif
-              </a>
-            @endforeach
+            <ul class="workspace-nav-links" role="list" @isset ($group['title']) aria-labelledby="workspace-nav-group-{{ $loop->index }}" @endisset>
+              @foreach ($group['links'] as $link)
+                <li>
+                  <a class="workspace-nav-link" href="{{ route($link['route']) }}"
+                    @if (request()->routeIs($link['match'] ?? $link['route']))
+                      aria-current="{{ request()->routeIs($link['route']) ? 'page' : 'location' }}"
+                    @endif>
+                    <span>{{ $link['title'] }}</span>
+                    @if (($link['count'] ?? 0) > 0)
+                      <span class="workspace-nav-count">{{ $link['count'] }}</span>
+                    @endif
+                  </a>
+                </li>
+              @endforeach
+            </ul>
           </div>
         @endforeach
       </nav>
@@ -147,7 +151,7 @@
         <h1 class="workspace-page-title" id="workspace-page-title">@yield('header_title', $workspaceTitle)</h1>
       </header>
 
-      <main class="workspace-content flex-1 p-6 sm:p-8 max-w-7xl w-full mx-auto" id="workspace-main" tabindex="-1">
+      <main class="workspace-content flex-1 max-w-7xl w-full mx-auto" id="workspace-main" tabindex="-1">
         @foreach (['success' => 'status', 'error' => 'alert'] as $type => $role)
           @if (session($type))
             <div class="workspace-notice {{ $type === 'error' ? 'workspace-notice--error' : '' }}" role="{{ $role }}">

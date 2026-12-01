@@ -21,7 +21,7 @@
   @if ($dashboardPreferenceState === 'ready')
     <div class="dashboard-preference-body">
       <section aria-labelledby="dashboard-widget-order-heading">
-        <h3 id="dashboard-widget-order-heading">Widget order</h3>
+        <h2 id="dashboard-widget-order-heading">Widget order</h2>
         <ol class="dashboard-widget-order">
           @foreach ($cards as $card)
             @php
@@ -53,7 +53,7 @@
       </section>
 
       <section class="dashboard-filter-preferences" aria-labelledby="dashboard-saved-filter-heading">
-        <h3 id="dashboard-saved-filter-heading">Saved date filter</h3>
+        <h2 id="dashboard-saved-filter-heading">Saved date filter</h2>
         @if ($savedPreset === 'custom')
           <p>
             <time datetime="{{ $savedDashboardFilter['dashboard_from'] }}">{{ $savedDashboardFilter['dashboard_from'] }}</time>

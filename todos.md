@@ -12,7 +12,7 @@
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  21   |   1    |  95.5%   |
-| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  12   |   6    |  66.7%   |
+| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  13   |   5    |  72.2%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   2   |   15    |  11.8%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **36** | **275** | **11.6%** |
+| **TOTAL PLATFORM**                                                                | **311** | **37** | **274** | **11.9%** |
 
 ---
 
@@ -159,7 +159,7 @@ _Progress: 21 / 22 completed_
 
 ## Feature 2: Enterprise Dashboard
 
-_Progress: 12 / 18 completed_
+_Progress: 13 / 18 completed_
 
 ### Build Tasks
 
@@ -207,7 +207,9 @@ _Progress: 12 / 18 completed_
 
   **Verified.** Staff can reorder approved cards with native buttons and save or remove a personal date filter. Relative presets follow the reporting calendar, and an explicit overview can bypass a saved filter. Preferences store card keys and date choices. Tests verified different users keep independent layouts, demotion removes restricted keys while preserving shared order, and the old metrics session is denied. Chromium verified keyboard ordering, focus restoration, and saving and clearing a filter. All 242 tests passed with 4,812 assertions.
 
-- [ ] **`2.12` Check accessibility in the dark theme.** Target WCAG 2.2 AA, including at least 4.5 to 1 contrast for ordinary text and 3 to 1 for large text, subject to the standard's exceptions. Use text labels alongside status colours. Provide keyboard alternatives to dragging, logical focus order, and clear focus visibility. [WRK1] _(Spec L478)_
+- [x] **`2.12` Check accessibility in the dark theme.** Target WCAG 2.2 AA, including at least 4.5 to 1 contrast for ordinary text and 3 to 1 for large text, subject to the standard's exceptions. Use text labels alongside status colours. Provide keyboard alternatives to dragging, logical focus order, and clear focus visibility. [WRK1] _(Spec L478)_
+
+  **Verified for the dashboard.** Navigation and refresh actions use semantic lists. Date controls and keyboard widget movement fit a 320 CSS-pixel Chromium viewport at 200% text-size emulation, including populated dates and their calendar buttons. The moved widget regained visible focus. Sampled dark-panel text ratios were 8.93:1 or higher. Axe reported zero violations and zero incomplete checks. Pa11y reported zero errors and two reflow warnings, both checked manually. The full suite passed 242 tests with 4,863 assertions. A screen-reader run remains open. [W3C contrast guidance](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum)
 
 ### Acceptance Checks
 

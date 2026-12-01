@@ -61,11 +61,16 @@
 
 @push('styles')
   <style>
-    .dashboard-overview { display: grid; gap: 1.5rem; }
-    .dashboard-date-filter { display: grid; gap: 1rem; }
+    .dashboard-overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+    .dashboard-date-filter { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
     .dashboard-date-filter h2 { font-size: 1.125rem; font-weight: 700; }
     .dashboard-date-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); align-items: start; gap: .75rem; }
+    .dashboard-date-fields > div { min-inline-size: 0; }
     .dashboard-date-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .dashboard-date-actions > *, .dashboard-date-actions .workspace-action { min-inline-size: 0; max-inline-size: 100%; }
+    .dashboard-date-actions .workspace-action { overflow-wrap: anywhere; white-space: normal; }
+    .dashboard-refresh-actions { margin: 0; padding: 0; list-style: none; }
+    .dashboard-refresh-actions > li:has(> [hidden]) { display: none; }
     .dashboard-date-copy { color: var(--workspace-muted); font-size: .875rem; }
     .dashboard-date-error { margin-top: .375rem; color: var(--workspace-error); font-size: .875rem; }
     .dashboard-cards, .dashboard-records { display: grid; gap: 1rem; }
@@ -85,12 +90,13 @@
     .dashboard-preview-action { display: inline-block; margin-top: .5rem; color: var(--workspace-accent); text-decoration: underline; text-underline-offset: .2em; }
     :is(.dashboard-definitions, .dashboard-preferences) { padding-block: .625rem; }
     :is(.dashboard-definitions, .dashboard-preferences) summary { padding-block: .5rem; font-weight: 600; cursor: pointer; }
+    .dashboard-preferences [autofocus]:focus { outline: 2px solid var(--workspace-accent); outline-offset: 3px; }
     .dashboard-definitions dl { margin: .25rem 0 0; }
     .dashboard-definitions dl > div { padding-block: .75rem; border-top: 1px solid var(--workspace-line); }
     .dashboard-definitions dt { font-weight: 600; }
     .dashboard-definitions dd { margin: .125rem 0 0; color: var(--workspace-muted); font-size: .875rem; }
     .dashboard-preference-body { display: grid; gap: 1.5rem; padding-block: .75rem; }
-    .dashboard-preference-body h3 { margin-bottom: .5rem; font-weight: 700; }
+    .dashboard-preference-body h2 { margin-bottom: .5rem; font-weight: 700; }
     .dashboard-widget-order { list-style: decimal; margin: 0; padding-inline-start: 1.5rem; }
     .dashboard-widget-order li { padding-block: .75rem; border-top: 1px solid var(--workspace-line); }
     .dashboard-widget-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; }
@@ -105,6 +111,9 @@
     .dashboard-record-link:hover .dashboard-record-name { text-decoration: underline; text-underline-offset: .2em; }
     .dashboard-record-name { font-weight: 600; }
     .dashboard-record-note { display: block; }
+    @media (max-width: 30rem) {
+      .dashboard-overview .workspace-panel, .dashboard-overview .workspace-field { padding-inline: clamp(.375rem, 3vw, 1rem); }
+    }
   </style>
 @endpush
 
@@ -115,11 +124,11 @@
     <div>
       <div class="flex flex-wrap items-center justify-between gap-3">
         <p class="dashboard-date-copy" data-dashboard-refresh-note>Cards update when this page loads. Refresh after changing a record.</p>
-        <div class="dashboard-date-actions">
-          <button class="workspace-action" type="button" data-dashboard-refresh-metrics hidden>Refresh metrics</button>
-          <a class="workspace-action" href="{{ $dashboardReload }}" data-dashboard-refresh>Refresh dashboard</a>
-          <a class="workspace-action" href="{{ route('admin.login') }}" data-dashboard-sign-in hidden>Sign in again</a>
-        </div>
+        <ul class="dashboard-date-actions dashboard-refresh-actions" role="list" aria-label="Dashboard refresh actions">
+          <li><button class="workspace-action" type="button" data-dashboard-refresh-metrics hidden>Refresh metrics</button></li>
+          <li><a class="workspace-action" href="{{ $dashboardReload }}" data-dashboard-refresh>Refresh dashboard</a></li>
+          <li><a class="workspace-action" href="{{ route('admin.login') }}" data-dashboard-sign-in hidden>Sign in again</a></li>
+        </ul>
       </div>
       <p class="dashboard-date-copy dashboard-metrics-status" role="status" tabindex="-1" data-dashboard-metrics-status>{{ $hasUnavailableCards ? 'Some dashboard metrics are temporarily unavailable. Try refreshing the dashboard.' : '' }}</p>
     </div>
@@ -139,10 +148,13 @@
           <select class="workspace-field" id="dashboard-date-preset" name="dashboard_date_range"
             aria-describedby="dashboard-date-help{{ $errors->has('dashboard_date_range') ? ' dashboard-date-preset-error' : '' }}"
             @error('dashboard_date_range') aria-invalid="true" @enderror>
-            <option value="" @selected($selectedPreset === '')>Default overview</option>
-            @foreach (\App\Support\DashboardDateRange::PRESETS as $preset => $label)
-              <option value="{{ $preset }}" @selected($selectedPreset === $preset)>{{ $label }}</option>
-            @endforeach
+            <option value="" @selected($selectedPreset === '')>Overview</option>
+            <optgroup label="Calendar presets">
+              @foreach (\Illuminate\Support\Arr::except(\App\Support\DashboardDateRange::PRESETS, 'custom') as $preset => $label)
+                <option value="{{ $preset }}" @selected($selectedPreset === $preset)>{{ $label }}</option>
+              @endforeach
+            </optgroup>
+            <option value="custom" @selected($selectedPreset === 'custom')>{{ \App\Support\DashboardDateRange::PRESETS['custom'] }}</option>
           </select>
           @error('dashboard_date_range')
             <p class="dashboard-date-error" id="dashboard-date-preset-error">{{ $message }}</p>

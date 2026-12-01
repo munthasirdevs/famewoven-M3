@@ -44,6 +44,9 @@ class WorkspaceShellTest extends TestCase
         }
 
         $this->assertCount(1, $xpath->query(self::NAV_LINKS.'[@href="'.route('admin.dashboard').'" and @aria-current="page"]'));
+        $refreshControls = '//ul[li/button[@data-dashboard-refresh-metrics] and li/a[@data-dashboard-refresh] and li/a[@data-dashboard-sign-in]]';
+        $this->assertCount(1, $xpath->query($refreshControls));
+        $this->assertCount(3, $xpath->query($refreshControls.'/li[*[@data-dashboard-refresh-metrics or @data-dashboard-refresh or @data-dashboard-sign-in]]'));
     }
 
     public static function externalPortals(): array
@@ -107,7 +110,12 @@ class WorkspaceShellTest extends TestCase
         $shell = '//*[@data-workspace-shell]';
         $this->assertCount(1, $xpath->query($shell));
         $this->assertCount(1, $xpath->query('//head/link[@rel="stylesheet" and @href="'.asset('css/workspace.css').'"]'));
-        $this->assertCount(1, $xpath->query($shell.'//*[@id="workspace-navigation"]/descendant-or-self::nav'));
+        $navigation = $shell.'//*[@id="workspace-navigation"]/descendant-or-self::nav';
+        $this->assertCount(1, $xpath->query($navigation));
+        $this->assertGreaterThan(0, $xpath->query($navigation.'//ul')->length);
+        $this->assertCount(0, $xpath->query($navigation.'//a[not(parent::li[parent::ul])]'));
+        $this->assertCount(0, $xpath->query($navigation.'//ul[not(li)]'));
+        $this->assertCount(0, $xpath->query($navigation.'//ul/*[not(self::li)]'));
         $this->assertCount(1, $xpath->query($shell.'//button[@type="button" and @aria-controls="workspace-navigation" and @aria-expanded and (@aria-label or normalize-space(.))]'));
         $this->assertCount(1, $xpath->query($shell.'//main[@id]'));
         $this->assertCount(1, $xpath->query('//a[@href=concat("#", '.$shell.'//main/@id) and normalize-space(.)]'));

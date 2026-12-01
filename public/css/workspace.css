@@ -58,11 +58,14 @@
     z-index: 60;
     top: 1rem;
     inset-inline-start: 1rem;
+    max-inline-size: calc(100% - 2rem);
+    box-sizing: border-box;
     padding: 0.625rem 1rem;
     border-radius: 0.5rem;
     background: var(--workspace-accent);
     color: var(--workspace-page);
     font-weight: 600;
+    overflow-wrap: anywhere;
     transform: translateY(calc(-100% - 2rem));
 }
 
@@ -171,6 +174,12 @@
     margin-top: 1rem;
 }
 
+.workspace-nav-links {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
 .workspace-nav-heading {
     margin: 0;
     padding: 0.5rem 0.75rem;
@@ -252,6 +261,12 @@
     box-sizing: border-box;
     margin-inline: auto;
     padding: var(--workspace-gutter);
+}
+
+@media (max-width: 30rem) {
+    [data-workspace-shell] {
+        --workspace-gutter: clamp(0.5rem, 4vw, 1rem);
+    }
 }
 
 .workspace-notice {
