@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // 2. Sliding Active Lime Dot on Nav Hover
   if (navTrack && navDot) {
     const links = navTrack.querySelectorAll('.nav-link');
-    const activeLink = navTrack.querySelector('.nav-link.is-current') || links[0];
+    const activeLink = navTrack.querySelector('.nav-link.is-current');
 
     function moveDot(target) {
       if (!target) return;

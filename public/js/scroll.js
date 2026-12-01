@@ -284,12 +284,19 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   // 5. Accordion Mechanics (Section 10.11)
-  document.querySelectorAll('.faq-accordion-item').forEach(item => {
+  document.querySelectorAll('.faq-accordion-item').forEach((item, index) => {
     const trigger = item.querySelector('.faq-trigger');
     const body = item.querySelector('.faq-answer-inner');
     const icon = item.querySelector('.faq-icon');
 
     if (trigger && body) {
+      trigger.id = `faq-question-${index + 1}`;
+      body.id = `faq-answer-${index + 1}`;
+      trigger.setAttribute('aria-controls', body.id);
+      body.setAttribute('role', 'region');
+      body.setAttribute('aria-labelledby', trigger.id);
+      body.setAttribute('aria-hidden', 'true');
+
       trigger.addEventListener('click', () => {
         const isOpen = item.classList.contains('is-open');
 
@@ -299,7 +306,10 @@ document.addEventListener('DOMContentLoaded', function () {
             other.classList.remove('is-open');
             const otherBody = other.querySelector('.faq-answer-inner');
             const otherIcon = other.querySelector('.faq-icon');
-            if (otherBody) otherBody.style.height = '0px';
+            if (otherBody) {
+              otherBody.style.height = '0px';
+              otherBody.setAttribute('aria-hidden', 'true');
+            }
             if (otherIcon) otherIcon.style.transform = 'rotate(0deg)';
             other.querySelector('.faq-trigger')?.setAttribute('aria-expanded', 'false');
           }
@@ -308,11 +318,13 @@ document.addEventListener('DOMContentLoaded', function () {
         if (isOpen) {
           item.classList.remove('is-open');
           body.style.height = '0px';
+          body.setAttribute('aria-hidden', 'true');
           if (icon) icon.style.transform = 'rotate(0deg)';
           trigger.setAttribute('aria-expanded', 'false');
         } else {
           item.classList.add('is-open');
           body.style.height = body.scrollHeight + 'px';
+          body.setAttribute('aria-hidden', 'false');
           if (icon) icon.style.transform = 'rotate(45deg)';
           trigger.setAttribute('aria-expanded', 'true');
         }
@@ -335,36 +347,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }, 7000);
   }
 
-  // 7. Creators Dual Audience Switch (Section 11.3)
-  const toggleBrands = document.getElementById('toggle-brands');
-  const toggleCreators = document.getElementById('toggle-creators');
-  const viewBrands = document.getElementById('audience-brands-view');
-  const viewCreators = document.getElementById('audience-creators-view');
-  const toggleThumb = document.getElementById('audience-toggle-thumb');
-
-  if (toggleBrands && toggleCreators && viewBrands && viewCreators && toggleThumb) {
-    toggleBrands.addEventListener('click', () => {
-      toggleThumb.style.transform = 'translateX(0%)';
-      toggleBrands.classList.add('text-ink');
-      toggleBrands.classList.remove('text-muted');
-      toggleCreators.classList.remove('text-ink');
-      toggleCreators.classList.add('text-muted');
-
-      viewBrands.classList.remove('hidden');
-      viewCreators.classList.add('hidden');
-    });
-
-    toggleCreators.addEventListener('click', () => {
-      toggleThumb.style.transform = 'translateX(100%)';
-      toggleCreators.classList.add('text-ink');
-      toggleCreators.classList.remove('text-muted');
-      toggleBrands.classList.remove('text-ink');
-      toggleBrands.classList.add('text-muted');
-
-      viewCreators.classList.remove('hidden');
-      viewBrands.classList.add('hidden');
-    });
-  }
+  // 7. Creators Dual Audience Switch handled cleanly in creators.blade.php (Creators 1st, Brands 2nd)
 
   // 8. Contact Strategy Call Form AJAX Submission Simulator (Section 11.7)
   const contactForm = document.getElementById('strategy-call-form');
