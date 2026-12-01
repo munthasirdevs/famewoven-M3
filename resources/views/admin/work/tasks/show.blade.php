@@ -97,6 +97,10 @@
     @include('admin.work.tasks.subtasks')
     @include('admin.work.tasks.checklist')
     @include('admin.work.tasks.dependencies')
+    @include('admin.work.tasks.comments')
+    @if ($canManageShares)
+      @include('admin.work.tasks.shares')
+    @endif
     @include('admin.work.tasks.history')
   </div>
 @endsection

@@ -14,7 +14,7 @@
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  22   |   0    |  100.0%  |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  13   |   5    |  72.2%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   3   |   14    |  17.6%   |
-| [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   8   |   11    |  42.1%   |
+| [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   9   |   10    |  47.4%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   6   |   11    |  35.3%   |
 | [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |   0   |   20    |   0.0%   |
 | [Feature 7: Sheets](#feature-7-sheets)                                            |   20    |   0   |   20    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **53** | **258** | **17.0%** |
+| **TOTAL PLATFORM**                                                                | **311** | **54** | **257** | **17.4%** |
 
 ---
 
@@ -297,7 +297,7 @@ _Progress: 3 / 17 completed_
 
 ## Feature 4: Enterprise Task Management
 
-_Progress: 8 / 19 completed_
+_Progress: 9 / 19 completed_
 
 ### Build Tasks
 
@@ -325,7 +325,9 @@ _Progress: 8 / 19 completed_
 
   **Verified.** Assignment and reassignment queue in-app notices for the responsible staff account. Date-only reminders run on the UTC due day, and timed reminders begin within 24 hours of the deadline. Personal preferences control each notice type. Repeated runs deduplicate events, and failed attempts remain visible in the recipient's delivery log. The focused suite passed 12 tests with 468 assertions, including a forced delivery failure and retry. Isolated Chromium verified keyboard reassignment, notice isolation and preference changes at 320 CSS pixels with 200% text.
 
-- [ ] **`4.07` Support comments attached to a task, mentions, and attachments if enabled.** These comments inherit the task's permission scope. A mention cannot grant access automatically. Keep internal comments separate from client-visible comments with an explicit visibility label. Do not build group chat. _(Spec L649)_
+- [x] **`4.07` Support comments attached to a task, mentions, and attachments if enabled.** These comments inherit the task's permission scope. A mention cannot grant access automatically. Keep internal comments separate from client-visible comments with an explicit visibility label. Do not build group chat. _(Spec L649)_
+
+  **Verified.** Staff comments default to internal. Staff can mention only active colleagues who already have task access. Administrators can share a curated task title and summary with a specific client, and each client conversation belongs to that grant. Revocation removes access immediately. A new grant begins a new conversation. Work attachments are disabled. The focused suite passed 26 tests with 981 assertions. Isolated Chromium verified keyboard sharing, internal and client replies, revocation, and reflow at 320 CSS pixels with 200% text.
 
 - [ ] **`4.08`** Record an activity history for assignment, dates, status, dependency, visibility, and attachment changes. Each entry identifies the actor, action, time, and relevant old and new value. Ordinary users cannot rewrite history. This operational history complements the separate security audit trail. _(Spec L653)_
 

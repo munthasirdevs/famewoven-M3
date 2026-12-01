@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\PortalSession;
 use App\Support\WorkTaskDependencies;
+use App\Support\WorkTaskDiscussion;
 use App\Support\WorkTaskFilters;
 use App\Support\WorkTaskNotices;
 use App\Support\WorkTaskWorkflow;
@@ -229,6 +230,136 @@ class WorkController extends Controller
 
             return redirect()->to($returnUrl, 303, self::HEADERS)
                 ->with('workStatus', $changed ? 'Assignment updated.' : 'Assignment is unchanged.');
+        });
+    }
+
+    public function storeComment(Request $request, string $task): Response
+    {
+        return $this->inAdmin($request, function (User $actor, string $role, int $workspace) use ($request, $task): Response {
+            $returnUrl = route('admin.work.tasks.show', ['task' => strtolower($task)]);
+            $input = $this->body($request);
+            $posted = $this->write($actor, function (User $current, string $currentRole) use ($workspace, $task, $input, $returnUrl): bool {
+                [$record] = $this->lockTask($current, $currentRole, $workspace, $task);
+                $data = $this->validateInput($input, [
+                    'body' => ['required', 'string', 'max:3000'],
+                    'submission_id' => ['required', 'string', 'uuid'],
+                    'client_share_id' => ['nullable', 'string', 'uuid'],
+                    'mention_id' => ['nullable', 'integer', 'min:1'],
+                ], $returnUrl);
+                $share = isset($data['client_share_id']) ? strtolower($data['client_share_id']) : null;
+                $mention = isset($data['mention_id']) ? (int) $data['mention_id'] : null;
+                if ($mention !== null && $share !== null) {
+                    throw ValidationException::withMessages(['mention_id' => 'Staff mentions are available in internal comments.'])->redirectTo($returnUrl);
+                }
+                if ($mention !== null) {
+                    $this->assertMentionEligible($workspace, $record->id, $mention, $returnUrl);
+                }
+                if ($share !== null) {
+                    $grant = DB::table('work_task_client_shares')->where(['task_id' => $record->id, 'id' => $share])
+                        ->lockForUpdate()->first(['client_user_id']);
+                    if ($grant === null || ! $this->activeClient($workspace, (int) $grant->client_user_id)) {
+                        throw ValidationException::withMessages(['client_share_id' => 'Choose a current client share for this task.'])->redirectTo($returnUrl);
+                    }
+                }
+
+                return WorkTaskDiscussion::post($record->id, (int) $current->getKey(), strtolower($data['submission_id']), $data['body'], $share, $mention);
+            }, ability: 'view-work', workspace: $workspace);
+
+            return redirect()->to($returnUrl, 303, self::HEADERS)->with('workStatus', $posted ? 'Comment posted.' : 'Comment already posted.');
+        });
+    }
+
+    public function storeShare(Request $request, string $task): Response
+    {
+        return $this->changeShare($request, $task);
+    }
+
+    public function destroyShare(Request $request, string $task, string $share): Response
+    {
+        return $this->changeShare($request, $task, strtolower($share));
+    }
+
+    private function changeShare(Request $request, string $task, ?string $share = null): Response
+    {
+        return $this->inAdmin($request, function (User $actor, string $role, int $workspace) use ($request, $task, $share): Response {
+            abort_unless($this->administrator($role), 403, '', self::HEADERS);
+            $returnUrl = route('admin.work.tasks.show', ['task' => strtolower($task)]);
+            $input = $this->body($request);
+            $changed = $this->write($actor, function (User $current, string $currentRole) use ($workspace, $task, $share, $input, $returnUrl): bool {
+                abort_unless($this->administrator($currentRole), 403, '', self::HEADERS);
+                [$record] = $this->lockTask($current, $currentRole, $workspace, $task, managed: true);
+                $adding = $share === null;
+                $rules = ['revision' => ['required', 'integer', 'min:1', 'max:4294967295']];
+                if ($adding) {
+                    $rules += [
+                        'client_user_id' => ['required', 'integer', 'min:1'],
+                        'client_title' => ['required', 'string', 'max:160'],
+                        'client_summary' => ['nullable', 'string', 'max:3000'],
+                    ];
+                }
+                $data = $this->validateInput($input, $rules, $returnUrl);
+                $revision = (int) $data['revision'];
+                $this->assertCurrentRevision((int) $record->revision === $revision);
+                $shares = DB::table('work_task_client_shares')->where('task_id', $record->id);
+                if ($adding) {
+                    $client = (int) $data['client_user_id'];
+                    if (! $this->activeClient($workspace, $client)) {
+                        throw ValidationException::withMessages(['client_user_id' => 'Choose an active client in this workspace.'])->redirectTo($returnUrl);
+                    }
+                    $title = $data['client_title'];
+                    $summary = $data['client_summary'] ?? null;
+                    $existing = (clone $shares)->where('client_user_id', $client)->lockForUpdate()->first(['client_title', 'client_summary']);
+                    if ($existing !== null) {
+                        abort_unless($existing->client_title === $title && $existing->client_summary === $summary, 409, 'This client already has a different share for the task.', self::HEADERS);
+
+                        return false;
+                    }
+                    $grantId = (string) Str::uuid();
+                } else {
+                    $grant = $this->requiredRow($shares->where('id', $share)->lockForUpdate()->select(['id', 'client_user_id']));
+                    $grantId = $grant->id;
+                    $client = (int) $grant->client_user_id;
+                }
+
+                $this->assertCurrentRevision($revision < 4294967295);
+                $at = Date::now('UTC')->toDateTimeString();
+                $saved = DB::table('work_tasks')->where('id', $record->id)->where('revision', $revision)
+                    ->update(['revision' => $revision + 1, 'updated_at' => $at]);
+                $this->assertCurrentRevision($saved === 1);
+                if ($adding) {
+                    DB::table('work_task_client_shares')->insert([
+                        'id' => $grantId,
+                        'task_id' => $record->id,
+                        'client_user_id' => $client,
+                        'client_title' => $title,
+                        'client_summary' => $summary,
+                        'shared_by' => $current->getKey(),
+                        'created_at' => $at,
+                    ]);
+                } else {
+                    $this->assertCurrentRevision($shares->delete() === 1);
+                }
+
+                DB::table('work_task_activity')->insert([
+                    'task_id' => $record->id,
+                    'actor_user_id' => $current->getKey(),
+                    'revision' => $revision + 1,
+                    'action' => $adding ? 'visibility_added' : 'visibility_removed',
+                    'changes' => json_encode([
+                        'client_user_id' => ['old' => $adding ? null : $client, 'new' => $adding ? $client : null],
+                        'client_share_id' => ['old' => $adding ? null : $grantId, 'new' => $adding ? $grantId : null],
+                    ], JSON_THROW_ON_ERROR),
+                    'created_at' => $at,
+                ]);
+
+                return true;
+            }, workspace: $workspace);
+
+            return redirect()->to($returnUrl, 303, self::HEADERS)->with('workStatus', match (true) {
+                ! $changed => 'Client share is unchanged.',
+                $share === null => 'Task shared with client.',
+                default => 'Client share removed.',
+            });
         });
     }
 
@@ -610,9 +741,40 @@ class WorkController extends Controller
                 'canCreateSubtask' => $editable && $manager,
                 'canEditChecklist' => $editable && $this->managesChecklist($actor, $role, $record, $item),
                 'checklistSubmissionId' => (string) Str::uuid(),
-            ] + $this->taskBreakdown($actor, $role, $workspace, $item)
+            ] + $this->taskDiscussion($role, $workspace, $record, $item)
+                + $this->taskBreakdown($actor, $role, $workspace, $item)
                 + $this->taskDependencies($actor, $role, $workspace, $item, $editable && $manager, substr($asOf, 0, 10)));
         });
+    }
+
+    private function taskDiscussion(string $role, int $workspace, stdClass $project, stdClass $task): array
+    {
+        $canManageShares = $this->administrator($role);
+        $clients = $this->activeMembers($workspace, Portal::Client->roles());
+        $grants = DB::table('work_task_client_shares as shares')->join('users as clients', 'clients.id', '=', 'shares.client_user_id')
+            ->where('shares.task_id', $task->id)->orderBy('clients.name')->orderBy('shares.id');
+        $participants = array_filter([$task->assignee_user_id, $task->review_required ? $task->reviewer_user_id : null]);
+        $staffRoles = array_keys(User::roles());
+        $mentions = User::query()->where('users.status', AccountStatus::Active->value)
+            ->whereHas('memberships', fn (EloquentBuilder $memberships) => $memberships->where('workspace_id', $workspace)
+                ->where(function (EloquentBuilder $grants) use ($project, $participants, $staffRoles): void {
+                    $grants->whereIn('role', [User::ROLE_ADMIN, User::ROLE_SUPER_ADMIN])
+                        ->orWhere(fn (EloquentBuilder $owner) => $owner->where('users.id', $project->owner_user_id)->where('role', User::ROLE_EDITOR))
+                        ->orWhere(fn (EloquentBuilder $participant) => $participant->whereIn('users.id', $participants)->whereIn('role', $staffRoles));
+                }));
+
+        return [
+            'comments' => WorkTaskDiscussion::staffComments($task->id),
+            'commentSubmissionId' => (string) Str::uuid(),
+            'mentionChoices' => $mentions->orderBy('users.name')->orderBy('users.id')->pluck('users.name', 'users.id')->all(),
+            'clientShareChoices' => (clone $grants)->whereIn('shares.client_user_id', (clone $clients)->select('users.id'))
+                ->pluck('clients.name', 'shares.id')->all(),
+            'canManageShares' => $canManageShares,
+            'shares' => $canManageShares ? $grants->get([
+                'shares.id', 'shares.client_user_id', 'shares.client_title', 'shares.client_summary', 'shares.created_at', 'clients.name as client_name',
+            ]) : collect(),
+            'clientChoices' => $canManageShares ? $clients->orderBy('users.name')->orderBy('users.id')->pluck('users.name', 'users.id')->all() : [],
+        ];
     }
 
     private function taskDependencies(User $actor, string $role, int $workspace, stdClass $task, bool $canManage, string $today): array
@@ -895,9 +1057,30 @@ class WorkController extends Controller
 
     private function activeStaffChoices(int $workspace): array
     {
-        return User::query()->where('status', AccountStatus::Active->value)
-            ->whereHas('memberships', fn (EloquentBuilder $membership) => $membership->where('workspace_id', $workspace)->whereIn('role', array_keys(User::roles())))
+        return $this->activeMembers($workspace, array_keys(User::roles()))
             ->orderBy('name')->orderBy('id')->pluck('name', 'id')->all();
+    }
+
+    private function activeMembers(int $workspace, array $roles): EloquentBuilder
+    {
+        return User::query()->where('users.status', AccountStatus::Active->value)
+            ->whereHas('memberships', fn (EloquentBuilder $membership) => $membership->where('workspace_id', $workspace)->whereIn('role', $roles));
+    }
+
+    private function activeClient(int $workspace, int $user): bool
+    {
+        $client = $this->activeMembers($workspace, Portal::Client->roles())->lockForUpdate()->find($user, ['users.id', 'users.status']);
+
+        return $client?->isActive() ?? false;
+    }
+
+    private function assertMentionEligible(int $workspace, string $task, int $user, string $returnUrl): void
+    {
+        $member = $this->activeMembers($workspace, array_keys(User::roles()))->lockForUpdate()->find($user, ['users.id', 'users.status']);
+        $role = $member?->staffRole();
+        if ($role === null || ! $member->isActive() || ! $this->tasks($member, $role, $workspace)->where('work_tasks.id', $task)->exists()) {
+            throw ValidationException::withMessages(['mention_id' => 'Choose an active staff member who can already view this task.'])->redirectTo($returnUrl);
+        }
     }
 
     private function assertActiveStaff(int $workspace, int $id, string $field, string $returnUrl): void

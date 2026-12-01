@@ -3,6 +3,7 @@
 use App\Enums\Portal;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AnalyticsPreferenceController;
+use App\Http\Controllers\ClientWorkController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\InvoiceDraftController;
 use App\Http\Controllers\InvoiceWorkspaceController;
@@ -73,6 +74,11 @@ foreach ([Portal::Influencer, Portal::Partner, Portal::Client] as $portal) {
                 Route::get('/{invoice}', [InvoiceWorkspaceController::class, 'clientShow'])
                     ->whereNumber('invoice')->defaults('portal', $portal->value)->name('show');
             });
+            Route::middleware('role')->prefix('work')->name('work.')->controller(ClientWorkController::class)->group(function () use ($portal) {
+                Route::get('/', 'index')->defaults('portal', $portal->value)->name('index');
+                Route::get('/tasks/{task}', 'show')->whereUuid('task')->defaults('portal', $portal->value)->name('tasks.show');
+                Route::post('/tasks/{task}/comments', 'storeComment')->whereUuid('task')->defaults('portal', $portal->value)->name('tasks.comments.store');
+            });
         }
         Route::prefix('security')->name('security')->middleware('role')->group(function () use ($portal) {
             Route::get('/', [AccountSecurityController::class, 'show'])->defaults('portal', $portal->value)->name('');
@@ -105,6 +111,7 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
             Route::patch('/notifications/preferences', 'saveNoticePreferences')->name('notifications.preferences');
             Route::post('/task-filters', 'saveFilters')->name('tasks.filters');
             Route::patch('/tasks/{task}/transition', 'transitionTask')->whereUuid('task')->name('tasks.transition');
+            Route::post('/tasks/{task}/comments', 'storeComment')->whereUuid('task')->name('tasks.comments.store');
             Route::post('/tasks/{task}/checklist', 'storeChecklistItem')->whereUuid('task')->name('tasks.checklist.store');
             Route::patch('/tasks/{task}/checklist/{item}', 'updateChecklistItem')->whereUuid(['task', 'item'])->name('tasks.checklist.update');
             Route::middleware('can:create-work')->group(function () {
@@ -118,6 +125,8 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
                 Route::delete('/tasks/{task}/dependencies/{prerequisite}', 'destroyDependency')->whereUuid(['task', 'prerequisite'])->name('tasks.dependencies.destroy');
                 Route::patch('/tasks/{task}/status', 'moveTask')->whereUuid('task')->name('tasks.status');
                 Route::patch('/tasks/{task}/assignment', 'updateAssignment')->whereUuid('task')->name('tasks.assignment');
+                Route::post('/tasks/{task}/shares', 'storeShare')->whereUuid('task')->name('tasks.shares.store');
+                Route::delete('/tasks/{task}/shares/{share}', 'destroyShare')->whereUuid(['task', 'share'])->name('tasks.shares.destroy');
             });
             Route::get('/projects/{project}', 'showProject')->whereUuid('project')->name('projects.show');
             Route::get('/tasks/{task}', 'showTask')->whereUuid('task')->name('tasks.show');

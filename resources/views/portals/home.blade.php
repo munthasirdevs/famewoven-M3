@@ -27,6 +27,9 @@
 @endpush
 
 @section('content')
+  @if ($portal['slug'] === \App\Enums\Portal::Client->value)
+    <p><a class="workspace-action" href="{{ route('portal.client.work.index') }}" data-client-work-link>Shared work</a></p>
+  @endif
   <section class="workspace-panel portal-access-requests" aria-labelledby="portal-access-requests-heading" data-access-requests>
     <h2 id="portal-access-requests-heading">Access requests</h2>
 
