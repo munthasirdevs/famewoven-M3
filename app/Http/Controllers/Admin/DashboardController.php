@@ -14,16 +14,23 @@ use App\Models\VisitorTraffic;
 use App\Models\Workspace;
 use App\Support\DashboardDateRange;
 use App\Support\DashboardWidgets;
+use App\Support\InvoiceWorkspace;
+use App\Support\WorkTaskFilters;
+use App\Support\WorkTaskWorkflow;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -45,7 +52,7 @@ class DashboardController extends Controller
         }
 
         $range = $request->query->has('dashboard_date_range') ? DashboardDateRange::fromRequest($request) : $savedRange;
-        $data = $this->dashboardData($mode, $range, includeRecent: true);
+        $data = $this->dashboardData($mode, $range, includeRecent: true, actor: $request->user());
         $cards = array_column($data['cards'], null, 'key');
         $order = DashboardWidgets::ordered($preference?->card_order, array_keys($cards));
         $data['cards'] = array_map(fn (string $key): array => $cards[$key], $order);
@@ -59,7 +66,8 @@ class DashboardController extends Controller
 
     public function metrics(Request $request): JsonResponse
     {
-        $data = $this->dashboardData($this->dashboardMode($request), DashboardDateRange::fromRequest($request), includeRecent: false);
+        $actor = $request->user()?->fresh();
+        $data = $this->dashboardData($this->dashboardMode($request), DashboardDateRange::fromRequest($request), includeRecent: false, actor: $actor);
         $cards = [];
         foreach ($data['cards'] as $card) {
             $cards[$card['key']] = [
@@ -68,11 +76,22 @@ class DashboardController extends Controller
             ];
         }
 
+        $moduleCards = [];
+        foreach ($data['moduleCards'] as $card) {
+            $moduleCards[$card['key']] = [
+                'value' => $card['value'],
+                'href' => route($card['route'], $card['parameters']),
+                'checkedAt' => $card['checkedAt']?->toIso8601String(),
+                'currencyTotals' => $card['currencyTotals'] ?? [],
+            ];
+        }
+
         return response()->json([
             'dashboardMode' => $data['dashboardMode'],
             'userId' => (string) $request->user()->getAuthIdentifier(),
             'sessionVersion' => (string) $request->session()->get('portal_session.epoch'),
             'cards' => $cards,
+            'moduleCards' => $moduleCards,
             'trafficRecordedAt' => $data['trafficRecordedAt']?->toIso8601String(),
         ])->header('Cache-Control', 'no-store, private');
     }
@@ -195,6 +214,71 @@ class DashboardController extends Controller
             $this->searchGroup('Creator applications', $creators, 'admin.creators.show', ['name', 'handle'], $pattern, $parameters),
         ];
 
+        $actor = $request->user()?->fresh();
+        if ($actor instanceof User && Gate::forUser($actor)->allows('view-work') && Schema::hasTable('work_tasks')) {
+            $wsId = Workspace::defaultId();
+            $isAdmin = in_array($actor->staffRole(), [User::ROLE_SUPER_ADMIN, User::ROLE_ADMIN], true);
+            $taskData = $this->readSource('work-tasks-search', function () use ($wsId, $isAdmin, $actor, $pattern): array {
+                $rows = DB::table('work_tasks')
+                    ->join('work_projects', 'work_projects.id', '=', 'work_tasks.project_id')
+                    ->where('work_projects.workspace_id', $wsId)
+                    ->when(! $isAdmin, fn (QueryBuilder $q) => $q->where(fn (QueryBuilder $s) => $s
+                        ->where('work_projects.owner_user_id', $actor->getKey())
+                        ->orWhere('work_tasks.assignee_user_id', $actor->getKey())))
+                    ->whereRaw("work_tasks.title LIKE ? ESCAPE '!'", [$pattern])
+                    ->orderByDesc('work_tasks.created_at')
+                    ->limit(5)
+                    ->get(['work_tasks.id', 'work_tasks.title', 'work_tasks.status']);
+
+                return ['records' => $rows];
+            });
+
+            $taskRecords = ($taskData['records'] ?? collect())->map(static fn ($t): array => [
+                'title' => Str::limit((string) $t->title, 100),
+                'context' => ucfirst(str_replace('_', ' ', (string) $t->status)),
+                'href' => route('admin.work.tasks.show', $t->id),
+            ])->all();
+
+            if ($taskRecords !== []) {
+                $dashboardSearchResults[] = [
+                    'label' => 'Tasks',
+                    'records' => $taskRecords,
+                    'available' => isset($taskData['records']),
+                ];
+            }
+        }
+
+        // Strict pre-query gate: users without finance access NEVER query or see invoice search suggestions
+        if ($actor instanceof User && Gate::forUser($actor)->allows('view-staff-invoices') && Schema::hasTable('invoices')) {
+            $wsId = Workspace::defaultId();
+            $invData = $this->readSource('invoices-search', function () use ($wsId, $pattern): array {
+                $rows = DB::table('invoices')
+                    ->where('workspace_id', $wsId)
+                    ->where(fn (QueryBuilder $q) => $q
+                        ->whereRaw("invoice_number LIKE ? ESCAPE '!'", [$pattern])
+                        ->orWhereRaw("client_name LIKE ? ESCAPE '!'", [$pattern]))
+                    ->orderByDesc('issue_date')
+                    ->limit(5)
+                    ->get(['id', 'invoice_number', 'client_name']);
+
+                return ['records' => $rows];
+            });
+
+            $invRecords = ($invData['records'] ?? collect())->map(static fn ($inv): array => [
+                'title' => Str::limit((string) $inv->invoice_number, 100),
+                'context' => Str::limit((string) $inv->client_name, 100),
+                'href' => route('admin.invoices.show', $inv->id),
+            ])->all();
+
+            if ($invRecords !== []) {
+                $dashboardSearchResults[] = [
+                    'label' => 'Invoices',
+                    'records' => $invRecords,
+                    'available' => isset($invData['records']),
+                ];
+            }
+        }
+
         if ($request->expectsJson()) {
             return response()->json(['groups' => $dashboardSearchResults]);
         }
@@ -242,7 +326,7 @@ class DashboardController extends Controller
         return [$strategyCalls, $creators];
     }
 
-    private function dashboardData(string $dashboardMode, ?DashboardDateRange $dashboardDateRange, bool $includeRecent): array
+    private function dashboardData(string $dashboardMode, ?DashboardDateRange $dashboardDateRange, bool $includeRecent, ?User $actor = null): array
     {
         $dates = $dashboardDateRange?->destinationParameters() ?? [];
         [$strategyCalls, $creators] = $this->submissionQueries($dashboardDateRange);
@@ -373,15 +457,72 @@ class DashboardController extends Controller
 
         $recentStrategyCalls = $strategyData['recent'] ?? collect();
         $recentCreators = $creatorData['recent'] ?? collect();
+        $moduleCards = $actor instanceof User ? $this->moduleCardsForUser($actor) : [];
 
         return compact(
             'dashboardMode',
             'dashboardDateRange',
             'cards',
+            'moduleCards',
             'recentStrategyCalls',
             'recentCreators',
             'trafficRecordedAt',
         );
+    }
+
+    private function moduleCardsForUser(User $actor): array
+    {
+        $cards = [];
+        $wsId = Workspace::defaultId();
+        $asOf = Date::now('UTC')->toDateTimeString();
+
+        if ($actor->isActive() && Gate::forUser($actor)->allows('view-work') && Schema::hasTable('work_tasks')) {
+            $isAdmin = in_array($actor->staffRole(), [User::ROLE_SUPER_ADMIN, User::ROLE_ADMIN], true);
+            $overdueData = $this->readSource('work-overdue', function () use ($wsId, $isAdmin, $actor, $asOf): array {
+                $q = DB::table('work_tasks')
+                    ->join('work_projects', 'work_projects.id', '=', 'work_tasks.project_id')
+                    ->where('work_projects.workspace_id', $wsId)
+                    ->when(! $isAdmin, fn (QueryBuilder $scope) => $scope->where(fn (QueryBuilder $s) => $s
+                        ->where('work_projects.owner_user_id', $actor->getKey())
+                        ->orWhere('work_tasks.assignee_user_id', $actor->getKey())));
+                WorkTaskFilters::apply($q, ['overdue' => '1'], $asOf, array_keys(WorkTaskWorkflow::ACTIVE_STATES));
+
+                return ['value' => $q->count()];
+            });
+
+            $cards[] = $this->card(
+                'overdue-tasks',
+                'Overdue tasks',
+                'Permitted active tasks whose date deadline has passed today or timed deadline passed before now (UTC).',
+                $overdueData,
+                'admin.work.tasks.index',
+                ['overdue' => '1'],
+            );
+        }
+
+        // Strict pre-query gate: never query invoices or calculate totals without finance permission
+        if ($actor->isActive() && Gate::forUser($actor)->allows('view-staff-invoices') && Schema::hasTable('invoices')) {
+            $invoiceData = $this->readSource('finance-outstanding', function () use ($asOf): array {
+                $scope = InvoiceWorkspace::scope(null, $asOf);
+                $filtered = InvoiceWorkspace::filter($scope, ['state' => 'outstanding'], $asOf);
+
+                return [
+                    'value' => (clone $filtered)->count(),
+                    'currencyTotals' => InvoiceWorkspace::currencyTotals($filtered, $asOf),
+                ];
+            });
+
+            $cards[] = $this->card(
+                'outstanding-invoices',
+                'Outstanding invoices',
+                'Issued and partially paid invoices with remaining balances, grouped strictly by currency.',
+                $invoiceData,
+                'admin.invoices.index',
+                ['state' => 'outstanding'],
+            ) + ['currencyTotals' => $invoiceData['currencyTotals'] ?? []];
+        }
+
+        return $cards;
     }
 
     private function readSource(string $source, Closure $query): array

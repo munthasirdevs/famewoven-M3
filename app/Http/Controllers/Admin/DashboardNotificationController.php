@@ -14,6 +14,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
@@ -24,6 +25,9 @@ class DashboardNotificationController extends Controller
     public function index(Request $request): View
     {
         $pendingCount = $unreadCount = null;
+        $workNoticesCount = 0;
+        $financeAlerts = null;
+
         try {
             if ($this->setupMissing()) {
                 $notificationState = 'setup';
@@ -42,13 +46,43 @@ class DashboardNotificationController extends Controller
                 $notificationState = 'ready';
                 $pendingCount = (int) $counts->pending_count;
                 $unreadCount = $pendingCount - (int) $counts->read_count;
+
+                if ($reviewer instanceof User && Gate::forUser($reviewer)->allows('view-work') && Schema::hasTable('work_task_notices')) {
+                    $workNoticesCount = (int) DB::table('work_task_notices')
+                        ->where('workspace_id', Workspace::defaultId())
+                        ->where('recipient_user_id', $reviewer->getKey())
+                        ->count();
+                }
+
+                // Finance alerts queried ONLY when user currently holds finance permission
+                if ($reviewer instanceof User && Gate::forUser($reviewer)->allows('view-staff-invoices') && Schema::hasTable('invoices')) {
+                    $today = now()->toDateString();
+                    $wsId = Workspace::defaultId();
+                    $financeAlerts = [
+                        'overdue_count' => (int) DB::table('invoices')
+                            ->where('workspace_id', $wsId)
+                            ->whereIn('status', ['issued', 'partially_paid'])
+                            ->whereNull('written_off_at')
+                            ->where('due_date', '<', $today)
+                            ->count(),
+                        'failed_pdf_count' => Schema::hasColumn('invoices', 'pdf_status')
+                            ? (int) DB::table('invoices')->where('workspace_id', $wsId)->where('pdf_status', 'failed')->count()
+                            : 0,
+                    ];
+                }
             }
         } catch (QueryException $error) {
             $this->reportUnavailable($error);
             $notificationState = 'unavailable';
         }
 
-        return view('admin.notifications.index', compact('notificationState', 'pendingCount', 'unreadCount'));
+        return view('admin.notifications.index', compact(
+            'notificationState',
+            'pendingCount',
+            'unreadCount',
+            'workNoticesCount',
+            'financeAlerts'
+        ));
     }
 
     public function read(Request $request): RedirectResponse

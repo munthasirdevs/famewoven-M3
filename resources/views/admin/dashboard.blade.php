@@ -235,6 +235,32 @@
       @endforeach
     </section>
 
+    @if (! empty($moduleCards))
+      <section class="dashboard-cards" aria-label="Operations and finance summaries" data-dashboard-module-cards data-dashboard-protected>
+        @foreach ($moduleCards as $card)
+          @php($checkedAt = $card['checkedAt']?->copy()->setTimezone($dashboardTimezone))
+          <a class="workspace-panel dashboard-card" href="{{ route($card['route'], $card['parameters']) }}" data-dashboard-module-card="{{ $card['key'] }}">
+            <span class="dashboard-card-label">
+              {{ $card['label'] }}
+              <span aria-hidden="true">↗</span>
+            </span>
+            <strong class="dashboard-card-value" data-dashboard-module-value @if ($card['value'] === null) data-unavailable @endif>{{ $card['value'] === null ? 'Unavailable' : number_format($card['value']) }}</strong>
+            @if ($card['key'] === 'outstanding-invoices' && ! empty($card['currencyTotals']))
+              <span class="dashboard-card-note" data-dashboard-finance-totals>
+                @foreach ($card['currencyTotals'] as $curr => $totals)
+                  <span>{{ $curr }} {{ $totals['outstanding'] ?? 'Verification required' }} outstanding</span>@if (! $loop->last) · @endif
+                @endforeach
+              </span>
+            @endif
+            <span class="dashboard-card-note">
+              Last checked
+              <time @if ($checkedAt) datetime="{{ $checkedAt->toIso8601String() }}" @endif>{{ $checkedAt?->format('M j, Y \a\t H:i T') ?? 'Unavailable' }}</time>
+            </span>
+          </a>
+        @endforeach
+      </section>
+    @endif
+
     @include('admin.partials.dashboard-preferences')
 
     <details class="workspace-panel dashboard-definitions" data-dashboard-definitions data-dashboard-protected>
@@ -244,6 +270,12 @@
           <div>
             <dt>{{ $card['label'] }}</dt>
             <dd data-dashboard-definition="{{ $card['key'] }}">{{ $card['definition'] }}</dd>
+          </div>
+        @endforeach
+        @foreach ($moduleCards ?? [] as $mCard)
+          <div>
+            <dt>{{ $mCard['label'] }}</dt>
+            <dd data-dashboard-module-definition="{{ $mCard['key'] }}">{{ $mCard['definition'] }}</dd>
           </div>
         @endforeach
       </dl>

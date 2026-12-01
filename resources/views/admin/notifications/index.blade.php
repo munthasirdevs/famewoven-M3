@@ -38,5 +38,30 @@
         </div>
       </section>
     @endif
+
+    @if (($workNoticesCount ?? 0) > 0)
+      <section class="workspace-panel mt-4 grid gap-3" aria-labelledby="notification-work-title" data-notification-work>
+        <h2 id="notification-work-title" class="text-lg font-bold">Task assignment &amp; deadline reminders</h2>
+        <p class="text-sm text-[#AAB6A2]">{{ $workNoticesCount }} task reminder(s) queued for your active assignments.</p>
+        <div>
+          <a class="workspace-action" href="{{ route('admin.work.notifications.index') }}">Open task notifications</a>
+        </div>
+      </section>
+    @endif
+
+    @if (! empty($financeAlerts) && (($financeAlerts['overdue_count'] ?? 0) > 0 || ($financeAlerts['failed_pdf_count'] ?? 0) > 0))
+      <section class="workspace-panel mt-4 grid gap-3" aria-labelledby="notification-finance-title" data-notification-finance>
+        <h2 id="notification-finance-title" class="text-lg font-bold">Invoice &amp; PDF alerts</h2>
+        <p class="text-sm text-[#AAB6A2]">
+          {{ $financeAlerts['overdue_count'] }} overdue invoice(s)
+          @if ($financeAlerts['failed_pdf_count'] > 0)
+            · {{ $financeAlerts['failed_pdf_count'] }} failed PDF generation(s)
+          @endif
+        </p>
+        <div>
+          <a class="workspace-action" href="{{ route('admin.invoices.index', ['state' => 'outstanding']) }}">Review outstanding invoices</a>
+        </div>
+      </section>
+    @endif
   </div>
 @endsection

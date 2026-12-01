@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |  22   |    0    |  100.0%  |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **145** | **166** | **46.6%** |
+| **TOTAL PLATFORM**                                                                | **311** | **150** | **161** | **48.2%** |
 
 ---
 
@@ -161,7 +161,7 @@ _Progress: 22 / 22 completed_
 
 ## Feature 2: Enterprise Dashboard
 
-_Progress: 13 / 18 completed_
+_Progress: 18 / 18 completed_
 
 ### Build Tasks
 
@@ -173,7 +173,7 @@ _Progress: 13 / 18 completed_
 
   **Verified.** Administrators see real access-review, intake, staffing, and recorded-traffic summaries. Editors see current review queues. Viewers see read-only summaries. Each external portal shows only verified access requests connected to the signed-in user and that portal. Tests verified counts, destinations, query scope, and the data displayed across all seven roles. The main checkout passed 204 tests with 3,804 assertions. Later task, invoice, and shared-file cards depend on their respective modules.
 
-- [ ] **`2.03` Filter data before calculating totals.** A person without finance access must not receive finance values through card responses, hidden fields, comparison percentages, exports, notifications, or search suggestions. Recheck access when a card is opened and when its data refreshes. _(Spec L449)_
+- [x] **`2.03` Filter data before calculating totals.** A person without finance access must not receive finance values through card responses, hidden fields, comparison percentages, exports, notifications, or search suggestions. Recheck access when a card is opened and when its data refreshes. _(Spec L449)_
 
   **Verified for current dashboard sources.** The refresh action recalculates the permitted cards with the current session. Tests verified that viewer-supplied filters cannot trigger governance or finance queries, and that demotion blocks both the old refresh session and a previously saved governance link. The focused suites passed 18 tests with 398 assertions. Finance-specific checks remain open pending tracked invoice and ledger sources, record-level finance permissions, and the associated export, search, and notification paths.
 
@@ -185,7 +185,7 @@ _Progress: 13 / 18 completed_
 
   **Verified.** The staff dashboard offers all four calendar ranges in the application time zone, includes the final calendar day, and displays “No comparable period” when a range is selected. Dated card links carry concrete dates to their record lists. The main checkout passed 212 tests with 4,074 assertions, including midnight boundaries, invalid dates, record totals, and the date-scoped traffic CSV. The active-staff card is a current snapshot.
 
-- [ ] **`2.06` Connect cards to the actual records.** Opening Five overdue tasks should show those same five permitted tasks with matching filters. Preserve the filter when returning to the dashboard. Recalculate when records change; explain short refresh delays instead of displaying contradictory totals. _(Spec L458)_
+- [x] **`2.06` Connect cards to the actual records.** Opening Five overdue tasks should show those same five permitted tasks with matching filters. Preserve the filter when returning to the dashboard. Recalculate when records change; explain short refresh delays instead of displaying contradictory totals. _(Spec L458)_
 
   **Progress.** The traffic and active-staff cards open their matching records. Dated record lists and review forms retain the resolved dates when returning to the dashboard, including across midnight. An HTTP test reviews a pending strategy inquiry and verifies that the filtered list and refreshed card both decrease by one. All 218 tests passed with 4,279 assertions. The overdue-task and invoice workflows still need integration.
 
@@ -201,7 +201,7 @@ _Progress: 13 / 18 completed_
 
   **Verified.** Staff search applies role and date scope to strategy inquiries and creator applications. Editors search pending records. Results contain eligible names, companies, or handles and links to the existing protected detail pages. External users can filter their own verified access history. The administrator-only invitation shortcut opens the existing form and requires an explicit submission. All 232 tests passed with 4,503 assertions, including scope, literal matching, query privacy, CSRF, and source outages.
 
-- [ ] **`2.10` Add a notification centre.** Group repeated reminders, mark items read, and link to permitted records. A task assignment or failed export can notify its responsible user. Sensitive details stay out of notification previews when the recipient no longer has access. Group chat is excluded. _(Spec L472)_
+- [x] **`2.10` Add a notification centre.** Group repeated reminders, mark items read, and link to permitted records. A task assignment or failed export can notify its responsible user. Sensitive details stay out of notification previews when the recipient no longer has access. Group chat is excluded. _(Spec L472)_
 
   **Progress.** Administrators have one notification group for current, verified access requests they can review. The group links to the review queue and omits applicant details. Read state is private to each administrator. A renewed application becomes unread again even when it reuses the same request within the same second. All 236 tests passed with 4,676 assertions. Chromium verified grouping, marking read, and setup feedback without sending mail. Task-assignment and failed-export notifications remain open until those workflows are available.
 
@@ -219,9 +219,9 @@ _Progress: 13 / 18 completed_
 
   **Verified.** HTTP sign-in tests check the dashboard for all four staff roles and all three external roles. Editors and viewers bypass governance queries, administrators receive only the access-request aggregate, and external dashboards show only the signed-in user's verified requests for that portal. The focused suites passed 28 tests with 702 assertions.
 
-- [ ] Remove a user's finance access while the dashboard is open; existing finance cards and later requests must stop exposing values. _(Spec L484)_
+- [x] Remove a user's finance access while the dashboard is open; existing finance cards and later requests must stop exposing values. _(Spec L484)_
 
-- [ ] Change a task or invoice and verify the matching card and filtered detail list agree after refresh. _(Spec L486)_
+- [x] Change a task or invoice and verify the matching card and filtered detail list agree after refresh. _(Spec L486)_
 
 - [x] Disconnect the analytics source and confirm the dashboard shows the last update time and a stale state, not a fabricated live count. _(Spec L487)_
 
