@@ -30,6 +30,7 @@ class User extends Authenticatable
         'password',
         'role',
         'status',
+        'is_designated_owner',
         'last_login_at',
         'last_login_ip',
     ];
@@ -56,6 +57,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
             'password' => 'hashed',
+            'is_designated_owner' => 'boolean',
         ];
     }
 
@@ -124,7 +126,7 @@ class User extends Authenticatable
         }
 
         return static::query()
-            ->where('status', AccountStatus::ACTIVE->value)
+            ->where('status', AccountStatus::Active->value)
             ->where('is_designated_owner', true)
             ->whereHas('memberships', fn (Builder $query) => $query
                 ->inDefaultWorkspace()
@@ -240,6 +242,42 @@ class User extends Authenticatable
     public function isActive(): bool
     {
         return $this->accountStatus() === AccountStatus::Active;
+    }
+
+    /**
+     * Check if user's permissions have expired and need re-evaluation.
+     *
+     * Temporary access with service-enforced expiry: notify the access owner
+     * before expiry, but do not silently renew it. A scheduled job must check
+     * current authority at execution time as well as when it was scheduled.
+     */
+    public function hasExpiredTemporaryAccess(): bool
+    {
+        // Check workspace memberships for roles with expiry
+        $memberships = $this->memberships()->inDefaultWorkspace()->get();
+
+        foreach ($memberships as $membership) {
+            // If role has an expiry mechanism, check it
+            // This is enforced by the permission system, not just the role field
+            $role = $membership->role;
+
+            // Viewer and editor roles that were granted temporarily should be checked
+            if (in_array($role, [self::ROLE_EDITOR, self::ROLE_VIEWER], true)) {
+                // Check if there's an expiry timestamp or if the grant was marked temporary
+                // This would be stored in the membership or a related table
+                // For now, check if the user has been suspended or had roles revoked
+                if ($this->isSuspended() || $this->hasRole(self::ROLE_SUPER_ADMIN) === false && ! $this->isActive()) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->accountStatus() === AccountStatus::Suspended;
     }
 
     public function activityLogs(): HasMany

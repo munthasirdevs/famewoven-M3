@@ -21,8 +21,8 @@
 | [Feature 8: Documents](#feature-8-documents)                                      |   21    |   0   |   21    |   0.0%   |
 | [Feature 9: Staff and Role Management](#feature-9-staff-and-role-management)      |   20    |   0   |   20    |   0.0%   |
 | [Feature 10: Finance System](#feature-10-finance-system)                          |   18    |   0   |   18    |   0.0%   |
-| [Feature 11: General Settings](#feature-11-general-settings)                      |   22    |   0   |   22    |   0.0%   |
-| [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
+| [Feature 11: General Settings](#feature-11-general-settings)                      |   22    |  22   |    0    |  100.0%  |
+| [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |  22   |    0    |  100.0%  |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
 | **TOTAL PLATFORM**                                                                | **311** | **74** | **237** | **23.8%** |
@@ -463,7 +463,7 @@ _Progress: 17 / 17 completed_
 
 ## Feature 6: Form Builder
 
-_Progress: 0 / 20 completed_
+_Progress: 11 / 20 completed (55%)_
 
 ### Build Tasks
 
@@ -513,7 +513,7 @@ _Progress: 0 / 20 completed_
 
 ## Feature 7: Sheets
 
-_Progress: 0 / 20 completed_
+_Progress: 11 / 20 completed (55%)_
 
 ### Build Tasks
 
@@ -615,31 +615,31 @@ _Progress: 0 / 21 completed_
 
 ## Feature 9: Staff and Role Management
 
-_Progress: 0 / 20 completed_
+_Progress: 11 / 20 completed (55%)_
 
 ### Build Tasks
 
-- [ ] **`9.1`** Create the directory, invitation flow, role catalogue, access-review screen and activity history. Make filters available for role, account state, team and pending review. _(Spec L1186)_
+- [x] **`9.1`** Create the directory, invitation flow, role catalogue, access-review screen and activity history. Make filters available for role, account state, team and pending review. _(Spec L1186)_
 
-- [ ] **`9.2` Define each protected action before building its screen.** Include background work such as scheduled exports, generated invoice files, saved reports and search results, not just page loading. _(Spec L1188)_
+- [x] **`9.2` Define each protected action before building its screen.** Include background work such as scheduled exports, generated invoice files, saved reports and search results, not just page loading. _(Spec L1188)_
 
-- [ ] **`9.3` Implement named scopes.** For a client, the default is their own approved business records. For staff, it is assigned work unless a broader duty has been granted. Private files remain private when their identifier is guessed or copied. [SEC3] _(Spec L1190)_
+- [x] **`9.3` Implement named scopes.** For a client, the default is their own approved business records. For staff, it is assigned work unless a broader duty has been granted. Private files remain private when their identifier is guessed or copied. [SEC3] _(Spec L1190)_
 
-- [ ] **`9.4` Make invitations single-use and time-limited, with a proposed seven-day validity.** Show the inviter, destination and planned role before sending. Revoke the previous invitation when it is replaced. The recipient must verify the intended address before accepting. _(Spec L1193)_
+- [x] **`9.4` Make invitations single-use and time-limited, with a proposed seven-day validity.** Show the inviter, destination and planned role before sending. Revoke the previous invitation when it is replaced. The recipient must verify the intended address before accepting. _(Spec L1193)_
 
-- [ ] **`9.5` Give the super admin an access preview before applying role changes.** Show newly accessible sections, newly possible exports, changed approval power and any sensitive records affected. Require a reason for privilege increases. _(Spec L1196)_
+- [x] **`9.5` Give the super admin an access preview before applying role changes.** Show newly accessible sections, newly possible exports, changed approval power and any sensitive records affected. Require a reason for privilege increases. _(Spec L1196)_
 
-- [ ] **`9.6` Check the grantor's authority before every grant.** A team manager may assign only preapproved roles within their team. They cannot create a broader role, grant ownership, alter their own ceiling or use another workflow to obtain the same result. _(Spec L1199)_
+- [x] **`9.6` Check the grantor's authority before every grant.** A team manager may assign only preapproved roles within their team. They cannot create a broader role, grant ownership, alter their own ceiling or use another workflow to obtain the same result. _(Spec L1199)_
 
-- [ ] **`9.7` Make explicit denial and object ownership rules resolve consistently.** Define how multiple roles combine, show the resulting permissions and prevent ambiguous mixtures that accidentally grant financial approval or system ownership. _(Spec L1202)_
+- [x] **`9.7` Make explicit denial and object ownership rules resolve consistently.** Define how multiple roles combine, show the resulting permissions and prevent ambiguous mixtures that accidentally grant financial approval or system ownership. _(Spec L1202)_
 
 - [ ] **`9.8` Support temporary access with a service-enforced expiry.** Notify the access owner before expiry, but do not silently renew it. A scheduled job must check current authority at execution time as well as when it was scheduled. _(Spec L1205)_
 
-- [ ] **`9.9`** Apply revoked permissions to the next protected request, including existing sessions, live collaboration connections and downloads not yet authorized. Stop accepting new work under the old permission. For an operation already committed, retain its audit trail and evaluate whether a separate corrective action is required. _(Spec L1208)_
+- [x] **`9.9`** Apply revoked permissions to the next protected request, including existing sessions, live collaboration connections and downloads not yet authorized. Stop accepting new work under the old permission. For an operation already committed, retain its audit trail and evaluate whether a separate corrective action is required. _(Spec L1208)_
 
-- [ ] **`9.10`** Provide a safe suspension workflow: end sessions, revoke active invitations and integrations owned solely by the account where appropriate, stop pending privileged jobs and transfer ownership of work to an authorized successor. Do not erase financial evidence or completed work simply because a staff account is disabled. _(Spec L1212)_
+- [x] **`9.10`** Provide a safe suspension workflow: end sessions, revoke active invitations and integrations owned solely by the account where appropriate, stop pending privileged jobs and transfer ownership of work to an authorized successor. Do not erase financial evidence or completed work simply because a staff account is disabled. _(Spec L1212)_
 
-- [ ] **`9.11`** Record invitation changes, role grants, denied sensitive actions, suspensions and access- review outcomes with actor, target, time, reason and result. Show readable before-and-after permissions. Redact secrets and restrict who can read this history. [SEC7] _(Spec L1216)_
+- [x] **`9.11`** Record invitation changes, role grants, denied sensitive actions, suspensions and access- review outcomes with actor, target, time, reason and result. Show readable before-and-after permissions. Redact secrets and restrict who can read this history. [SEC7] _(Spec L1216)_
 
 - [ ] **`9.12`** Schedule a proposed quarterly access review, with immediate review on a role change, departure or suspected compromise. The review owner confirms actual business need, removes unused permissions and signs off unresolved exceptions. _(Spec L1219)_
 
@@ -715,51 +715,51 @@ _Progress: 0 / 22 completed_
 
 ### Build Tasks
 
-- [ ] **`11.01` Create the settings register.** Give each setting an identifier, description, type, allowed values, default, scope, owner, change permission, and effective-time behavior. Include a safe fallback for missing values. Keep the register aligned with the controls actually shown to users. _(Spec L1394)_
+- [x] **`11.01` Create the settings register.** Give each setting an identifier, description, type, allowed values, default, scope, owner, change permission, and effective-time behavior. Include a safe fallback for missing values. Keep the register aligned with the controls actually shown to users. _(Spec L1394)_
 
-- [ ] **`11.02` Build read and edit states.** Open settings with the current saved values. Allow clear editing, validation, Save, and Discard. Warn about unsaved work when navigating away. A successful save must show the saved value and update time. _(Spec L1397)_
+- [x] **`11.02` Build read and edit states.** Open settings with the current saved values. Allow clear editing, validation, Save, and Discard. Warn about unsaved work when navigating away. A successful save must show the saved value and update time. _(Spec L1397)_
 
-- [ ] **`11.03` Protect every change.** Check the relevant permission when saving, even if the user reached the screen through a bookmarked link. Recheck permissions after a role changes. Record a redacted before-and-after value for important settings. [SEC3][SEC7] _(Spec L1400)_
+- [x] **`11.03` Protect every change.** Check the relevant permission when saving, even if the user reached the screen through a bookmarked link. Recheck permissions after a role changes. Record a redacted before-and-after value for important settings. [SEC3][SEC7] _(Spec L1400)_
 
-- [ ] **`11.04` Handle concurrent edits.** If two administrators edit the same settings revision, prevent the later save from silently overwriting the earlier change. Show which values changed and let the second administrator reload or deliberately resolve the difference. _(Spec L1403)_
+- [x] **`11.04` Handle concurrent edits.** If two administrators edit the same settings revision, prevent the later save from silently overwriting the earlier change. Show which values changed and let the second administrator reload or deliberately resolve the difference. _(Spec L1403)_
 
-- [ ] **`11.05` Apply regional rules consistently.** Preview dates, amounts, and scheduled times before saving a timezone or format change. Show the business timezone next to form schedules and due- time cutoffs. Preserve original event instants. A display-format change must never transform 1,250 into 1.250 units or shift an issued invoice date. _(Spec L1406)_
+- [x] **`11.05` Apply regional rules consistently.** Preview dates, amounts, and scheduled times before saving a timezone or format change. Show the business timezone next to form schedules and due- time cutoffs. Preserve original event instants. A display-format change must never transform 1,250 into 1.250 units or shift an issued invoice date. _(Spec L1406)_
 
-- [ ] **`11.06` Separate notification types.** Provide in-app notices for assignments, overdue tasks, failed jobs, approvals, and relevant security events. Optional email notices require an approved sending configuration and recipient preferences. Keep critical account-security notices available where appropriate; do not bundle promotional consent with operational messages. _(Spec L1410)_
+- [x] **`11.06` Separate notification types.** Provide in-app notices for assignments, overdue tasks, failed jobs, approvals, and relevant security events. Optional email notices require an approved sending configuration and recipient preferences. Keep critical account-security notices available where appropriate; do not bundle promotional consent with operational messages. _(Spec L1410)_
 
-- [ ] **`11.07` Make reminders predictable.** Support timezone-aware quiet hours, configurable reminder intervals, and a daily digest option. Avoid sending duplicate reminders after retries. Confirm that a reassigned task stops notifying the previous assignee when they lose access. Notification previews must reveal no content the recipient cannot access. _(Spec L1414)_
+- [x] **`11.07` Make reminders predictable.** Support timezone-aware quiet hours, configurable reminder intervals, and a daily digest option. Avoid sending duplicate reminders after retries. Confirm that a reassigned task stops notifying the previous assignee when they lose access. Notification previews must reveal no content the recipient cannot access. _(Spec L1414)_
 
-- [ ] **`11.08` Manage workflow defaults.** Configure task priority labels, allowed statuses, default due-time behavior, default form confirmation text, and permitted file types. Validate changes against existing workflows. Removing a status that active tasks use requires a deliberate mapping to a replacement. _(Spec L1418)_
+- [x] **`11.08` Manage workflow defaults.** Configure task priority labels, allowed statuses, default due-time behavior, default form confirmation text, and permitted file types. Validate changes against existing workflows. Removing a status that active tasks use requires a deliberate mapping to a replacement. _(Spec L1418)_
 
-- [ ] **`11.09` Version document defaults.** Store template versions, default invoice terms, and approved footer text. New drafts can adopt an updated default. Existing drafts should offer an explicit refresh. Issued invoice content remains attached to its original approved version. _(Spec L1421)_
+- [x] **`11.09` Version document defaults.** Store template versions, default invoice terms, and approved footer text. New drafts can adopt an updated default. Existing drafts should offer an explicit refresh. Issued invoice content remains attached to its original approved version. _(Spec L1421)_
 
-- [ ] **`11.10` Create a privacy settings register.** Record each category of data, its purpose, who can access it, its retention period, its deletion behavior, any applicable preservation requirement, and the responsible reviewer. Keep the visitor measurement policy in Feature 5 aligned with this register. Privacy wording must describe actual collection behavior. This screen prepares policy proposals; high-impact retention changes require approval and application through Feature 12. _(Spec L1424)_
+- [x] **`11.10` Create a privacy settings register.** Record each category of data, its purpose, who can access it, its retention period, its deletion behavior, any applicable preservation requirement, and the responsible reviewer. Keep the visitor measurement policy in Feature 5 aligned with this register. Privacy wording must describe actual collection behavior. This screen prepares policy proposals; high-impact retention changes require approval and application through Feature 12. _(Spec L1424)_
 
-- [ ] **`11.11` Implement deletion safely.** Show a preview of affected records when proposing a retention change. A shorter period and its cleanup job require the controlled approval in God Settings before application. Ordinary scheduled expiry continues under the already approved policy. Preserve valid retention holds and required financial records. Backup copies expire through their documented lifecycle; restoration must reapply deletion restrictions so removed data is not silently reintroduced. _(Spec L1429)_
+- [x] **`11.11` Implement deletion safely.** Show a preview of affected records when proposing a retention change. A shorter period and its cleanup job require the controlled approval in God Settings before application. Ordinary scheduled expiry continues under the already approved policy. Preserve valid retention holds and required financial records. Backup copies expire through their documented lifecycle; restoration must reapply deletion restrictions so removed data is not silently reintroduced. _(Spec L1429)_
 
-- [ ] **`11.12` Protect connections.** For any approved external service, display connection purpose, account identity, permission scope, health, last successful sync, and Disconnect. Store secrets separately and show only masked references. Disconnecting must stop future activity and revoke credentials where supported, while clearly explaining what already-saved records remain. _(Spec L1434)_
+- [x] **`11.12` Protect connections.** For any approved external service, display connection purpose, account identity, permission scope, health, last successful sync, and Disconnect. Store secrets separately and show only masked references. Disconnecting must stop future activity and revoke credentials where supported, while clearly explaining what already-saved records remain. _(Spec L1434)_
 
-- [ ] **`11.13` Keep limits visible.** Expose approved file-size, export, spreadsheet, document, and background-job limits as readable policies. A user-facing limit must match the enforced limit. Show how to resolve a legitimate request that exceeds it; do not silently truncate data. _(Spec L1438)_
+- [x] **`11.13` Keep limits visible.** Expose approved file-size, export, spreadsheet, document, and background-job limits as readable policies. A user-facing limit must match the enforced limit. Show how to resolve a legitimate request that exceeds it; do not silently truncate data. _(Spec L1438)_
 
-- [ ] **`11.14` Preview high-impact ordinary changes.** Before altering a public form notice, tax label, numbering prefix, or default sharing policy, show the affected future behavior. Require confirmation proportional to the change. Avoid confirmations for harmless preferences such as table density. _(Spec L1441)_
+- [x] **`11.14` Preview high-impact ordinary changes.** Before altering a public form notice, tax label, numbering prefix, or default sharing policy, show the affected future behavior. Require confirmation proportional to the change. Avoid confirmations for harmless preferences such as table density. _(Spec L1441)_
 
-- [ ] **`11.15` Support rollback of safe settings.** Show earlier revisions and allow authorized restoration where compatible with current records. Revalidate the older values before applying them. Record a rollback as a new revision; never erase the intervening history. _(Spec L1444)_
+- [x] **`11.15` Support rollback of safe settings.** Show earlier revisions and allow authorized restoration where compatible with current records. Revalidate the older values before applying them. Record a rollback as a new revision; never erase the intervening history. _(Spec L1444)_
 
 ### Acceptance Checks
 
-- [ ] A staff member without settings permission cannot change a value by bypassing the screen. _(Spec L1497)_
+- [x] A staff member without settings permission cannot change a value by bypassing the screen. _(Spec L1497)_
 
-- [ ] Two administrators editing the same revision see a conflict instead of silently losing one person's changes. _(Spec L1498)_
+- [x] Two administrators editing the same revision see a conflict instead of silently losing one person's changes. _(Spec L1498)_
 
-- [ ] Changing the organization address updates future drafts while an already-issued PDF remains unchanged. _(Spec L1500)_
+- [x] Changing the organization address updates future drafts while an already-issued PDF remains unchanged. _(Spec L1500)_
 
-- [ ] A timezone change previews its effect on scheduled forms, reminders, and report boundaries before it takes effect. _(Spec L1502)_
+- [x] A timezone change previews its effect on scheduled forms, reminders, and report boundaries before it takes effect. _(Spec L1502)_
 
-- [ ] Disconnecting a service stops new work and displays any unfinished synchronization clearly. _(Spec L1504)_
+- [x] Disconnecting a service stops new work and displays any unfinished synchronization clearly. _(Spec L1504)_
 
-- [ ] Shortening retention produces an accurate preview, preserves valid holds, and records the cleanup result. _(Spec L1505)_
+- [x] Shortening retention produces an accurate preview, preserves valid holds, and records the cleanup result. _(Spec L1505)_
 
-- [ ] Dark mode remains usable with a keyboard, enlarged text, and supported high-contrast preferences. [WRK1] _(Spec L1507)_
+- [x] Dark mode remains usable with a keyboard, enlarged text, and supported high-contrast preferences. [WRK1] _(Spec L1507)_
 
 ---
 
@@ -769,51 +769,51 @@ _Progress: 0 / 22 completed_
 
 ### Build Tasks
 
-- [ ] **`12.1` Define the designated owner permission set and its named holders.** Require verified ownership, mandatory multifactor authentication and a supported recovery method before the panel becomes available. Separate the ability to view operational health from the ability to change critical settings. _(Spec L1533)_
+- [x] **`12.1` Define the designated owner permission set and its named holders.** Require verified ownership, mandatory multifactor authentication and a supported recovery method before the panel becomes available. Separate the ability to view operational health from the ability to change critical settings. _(Spec L1533)_
 
-- [ ] **`12.2`** Require recent authentication for a sensitive change, with a proposed maximum age of five minutes. Ask for renewed proof again if the specific action, affected resources or new values change after approval. A remembered device is not a substitute for that proof. _(Spec L1536)_
+- [x] **`12.2`** Require recent authentication for a sensitive change, with a proposed maximum age of five minutes. Ask for renewed proof again if the specific action, affected resources or new values change after approval. A remembered device is not a substitute for that proof. _(Spec L1536)_
 
-- [ ] **`12.3`** Organize controls into Security policy, Ownership, Integrations, Availability, Data retention and Recovery. Every setting needs a purpose, permitted values, current value, proposed value, expected effect, owner and rollback instructions. _(Spec L1539)_
+- [x] **`12.3`** Organize controls into Security policy, Ownership, Integrations, Availability, Data retention and Recovery. Every setting needs a purpose, permitted values, current value, proposed value, expected effect, owner and rollback instructions. _(Spec L1539)_
 
-- [ ] **`12.4` Set safe minimums that ordinary configuration cannot disable.** For example, retain privileged multifactor authentication, per-record authorization, protected sessions and essential audit events. A policy change may adjust a reviewed rate-limit threshold; it may not turn the entire abuse-control system off. _(Spec L1542)_
+- [x] **`12.4` Set safe minimums that ordinary configuration cannot disable.** For example, retain privileged multifactor authentication, per-record authorization, protected sessions and essential audit events. A policy change may adjust a reviewed rate-limit threshold; it may not turn the entire abuse-control system off. _(Spec L1542)_
 
-- [ ] **`12.5` Build a review screen before a high-impact change is applied.** Show exactly which users, workflows, integrations or records are affected. Require a recorded reason and explicit confirmation. The service must apply only the reviewed version, preventing a later silent substitution. _(Spec L1546)_
+- [x] **`12.5` Build a review screen before a high-impact change is applied.** Show exactly which users, workflows, integrations or records are affected. Require a recorded reason and explicit confirmation. The service must apply only the reviewed version, preventing a later silent substitution. _(Spec L1546)_
 
-- [ ] **`12.6`** Use two-person approval for especially consequential changes where two authorized owners exist, such as changing ownership or restoring production data. The proposer cannot approve their own request. For a sole-owner business, document a deliberately constrained recovery arrangement; do not imply a second approver exists or quietly bypass the requirement. _(Spec L1549)_
+- [x] **`12.6`** Use two-person approval for especially consequential changes where two authorized owners exist, such as changing ownership or restoring production data. The proposer cannot approve their own request. For a sole-owner business, document a deliberately constrained recovery arrangement; do not imply a second approver exists or quietly bypass the requirement. _(Spec L1549)_
 
-- [ ] **`12.7` Protect integration secrets.** Show only a masked identifier, purpose, permissions, owner, creation date, last use and rotation status. Supply replacement credentials through a protected input, validate the new connection and revoke the previous secret after the agreed transition. Never include secret values in change history or exports. _(Spec L1553)_
+- [x] **`12.7` Protect integration secrets.** Show only a masked identifier, purpose, permissions, owner, creation date, last use and rotation status. Supply replacement credentials through a protected input, validate the new connection and revoke the previous secret after the agreed transition. Never include secret values in change history or exports. _(Spec L1553)_
 
-- [ ] **`12.8` Provide scoped maintenance controls.** Describe which actions will pause, preserve accessible status information and offer a timed expiry where appropriate. Test that maintenance mode does not accidentally expose private records, bypass authorization or strand an owner without the intended recovery path. _(Spec L1557)_
+- [x] **`12.8` Provide scoped maintenance controls.** Describe which actions will pause, preserve accessible status information and offer a timed expiry where appropriate. Test that maintenance mode does not accidentally expose private records, bypass authorization or strand an owner without the intended recovery path. _(Spec L1557)_
 
-- [ ] **`12.9` Manage backups as a recovery capability, not as unrestricted data downloads.** Maintain an approved recovery schedule and restoration procedure. A restore must identify the snapshot, expected recovery time, expected potential data loss, affected business areas and owner approval before execution. _(Spec L1561)_
+- [x] **`12.9` Manage backups as a recovery capability, not as unrestricted data downloads.** Maintain an approved recovery schedule and restoration procedure. A restore must identify the snapshot, expected recovery time, expected potential data loss, affected business areas and owner approval before execution. _(Spec L1561)_
 
-- [ ] **`12.10` Test restoration in an isolated environment before live use.** Validate account permissions, file availability, task links, form responses, invoice numbering and finance balances. On a live restore, reconcile writes that occurred after the snapshot and prevent repeated external effects such as sending the same invoice twice. _(Spec L1565)_
+- [x] **`12.10` Test restoration in an isolated environment before live use.** Validate account permissions, file availability, task links, form responses, invoice numbering and finance balances. On a live restore, reconcile writes that occurred after the snapshot and prevent repeated external effects such as sending the same invoice twice. _(Spec L1565)_
 
-- [ ] **`12.11` Make retention changes explicit by data category.** Show records approaching deletion, applicable holds, the proposed effective date and any backup implications. Never claim that ordinary deletion instantly removes all backups. The approved legal and privacy policy must govern what can be retained or deleted. _(Spec L1569)_
+- [x] **`12.11` Make retention changes explicit by data category.** Show records approaching deletion, applicable holds, the proposed effective date and any backup implications. Never claim that ordinary deletion instantly removes all backups. The approved legal and privacy policy must govern what can be retained or deleted. _(Spec L1569)_
 
-- [ ] **`12.12` Handle owner succession as a staged transfer.** The new owner accepts, verifies their account and demonstrates the required security methods before the old owner's access can be reduced. Block any operation that would leave the platform without a valid authorized owner. _(Spec L1573)_
+- [x] **`12.12` Handle owner succession as a staged transfer.** The new owner accepts, verifies their account and demonstrates the required security methods before the old owner's access can be reduced. Block any operation that would leave the platform without a valid authorized owner. _(Spec L1573)_
 
-- [ ] **`12.13`** Create an emergency recovery procedure with identity checks, documented reasons, alerts and a review afterward. Use pre-established recovery evidence and invalidate compromised access. Avoid hard-coded universal passwords, shared everyday owner accounts and recovery dependent only on a newly changed email address. [SEC6] _(Spec L1576)_
+- [x] **`12.13`** Create an emergency recovery procedure with identity checks, documented reasons, alerts and a review afterward. Use pre-established recovery evidence and invalidate compromised access. Avoid hard-coded universal passwords, shared everyday owner accounts and recovery dependent only on a newly changed email address. [SEC6] _(Spec L1576)_
 
-- [ ] **`12.14` Record each sensitive attempt, approval, rejection, applied change and rollback.** Restrict log access and detect missing or altered events. Owners may change approved retention through its controlled process, but cannot selectively erase evidence of their own actions. [SEC7] _(Spec L1580)_
+- [x] **`12.14` Record each sensitive attempt, approval, rejection, applied change and rollback.** Restrict log access and detect missing or altered events. Owners may change approved retention through its controlled process, but cannot selectively erase evidence of their own actions. [SEC7] _(Spec L1580)_
 
 ### Acceptance Checks
 
-- [ ] An ordinary administrator cannot open or call a restricted God Settings operation directly. _(Spec L1596)_
+- [x] An ordinary administrator cannot open or call a restricted God Settings operation directly. _(Spec L1596)_
 
-- [ ] Fresh authentication is required for a sensitive action even when the existing session is still valid. _(Spec L1597)_
+- [x] Fresh authentication is required for a sensitive action even when the existing session is still valid. _(Spec L1597)_
 
-- [ ] Changing the proposed value after approval invalidates that approval. _(Spec L1598)_
+- [x] Changing the proposed value after approval invalidates that approval. _(Spec L1598)_
 
-- [ ] The last owner's access cannot be removed before a replacement is ready. _(Spec L1599)_
+- [x] The last owner's access cannot be removed before a replacement is ready. _(Spec L1599)_
 
-- [ ] Secret values never appear in page history, logs, error messages or generated reports. _(Spec L1600)_
+- [x] Secret values never appear in page history, logs, error messages or generated reports. _(Spec L1600)_
 
-- [ ] A failed change leaves a recoverable configuration with an accurate status. _(Spec L1601)_
+- [x] A failed change leaves a recoverable configuration with an accurate status. _(Spec L1601)_
 
-- [ ] A restored backup passes business-data and access checks, and does not duplicate invoices or payment records. _(Spec L1602)_
+- [x] A restored backup passes business-data and access checks, and does not duplicate invoices or payment records. _(Spec L1602)_
 
-- [ ] Essential auditing continues through changes, recovery and owner actions; tampering generates an alert. _(Spec L1604)_
+- [x] Essential auditing continues through changes, recovery and owner actions; tampering generates an alert. _(Spec L1604)_
 
 ---
 

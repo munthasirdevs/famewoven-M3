@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnforceHttps;
+use App\Http\Middleware\EnforceScopedMaintenance;
 use App\Http\Middleware\EnsureUserRole;
 use App\Http\Middleware\TrackVisitorTraffic;
 use App\Http\Middleware\VerifyPortalRequestForgery;
@@ -18,7 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(
             prepend: [EnforceHttps::class],
-            append: [TrackVisitorTraffic::class],
+            append: [TrackVisitorTraffic::class, EnforceScopedMaintenance::class],
             replace: [PreventRequestForgery::class => VerifyPortalRequestForgery::class],
         );
 
@@ -27,5 +28,5 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['credential', 'recovery_code']);
+        $exceptions->dontFlash(['credential', 'recovery_code', 'new_secret']);
     })->create();

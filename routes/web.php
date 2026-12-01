@@ -24,6 +24,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\TrafficController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\GeneralSettingsController;
+use App\Http\Controllers\Admin\GodSettingsController;
 use App\Http\Controllers\Auth\AccountSecurityController;
 use App\Http\Controllers\Auth\OnboardingController;
 use App\Http\Controllers\Auth\MultiFactorController;
@@ -249,6 +250,19 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
         Route::post('/connections/{connection}/disconnect', [GeneralSettingsController::class, 'disconnectConnection'])
             ->whereNumber('connection')
             ->name('connections.disconnect');
+    });
+
+    // God Settings (Feature 12 — Designated Owners Only)
+    Route::middleware('can:manage-god-settings')->prefix('god-settings')->name('god-settings.')->group(function () {
+        Route::get('/reauth', [GodSettingsController::class, 'reauthForm'])->name('reauth');
+        Route::post('/reauth', [GodSettingsController::class, 'reauthVerify'])->name('reauth.verify');
+        Route::get('/', [GodSettingsController::class, 'index'])->name('index');
+        Route::post('/propose', [GodSettingsController::class, 'propose'])->name('propose');
+        Route::post('/proposals/{proposalId}/approve', [GodSettingsController::class, 'approve'])->name('proposals.approve');
+        Route::post('/proposals/{proposalId}/apply', [GodSettingsController::class, 'apply'])->name('proposals.apply');
+        Route::post('/snapshots', [GodSettingsController::class, 'createSnapshot'])->name('snapshots.store');
+        Route::post('/snapshots/{snapshotId}/dry-run', [GodSettingsController::class, 'restoreDryRun'])->name('snapshots.dry-run');
+        Route::get('/audit/export', [GodSettingsController::class, 'exportAudit'])->name('audit.export');
     });
 
     // Staff Profile & Password

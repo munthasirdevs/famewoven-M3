@@ -37,6 +37,7 @@
       ['title' => 'Access requests', 'route' => 'admin.onboarding.index', 'match' => 'admin.onboarding.*'],
       ['title' => 'Notifications', 'route' => 'admin.notifications.index', 'match' => 'admin.notifications.*'],
       ['title' => 'General Settings', 'route' => 'admin.settings.index', 'match' => 'admin.settings.*'],
+      ...($workspaceUser?->isDesignatedOwner() ? [['title' => 'God Settings', 'route' => 'admin.god-settings.index', 'match' => 'admin.god-settings.*']] : []),
     ]]] : []),
     ['title' => 'Account', 'links' => [
       ['title' => 'Account Settings', 'route' => 'admin.profile'],
