@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\Portal;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\NewsletterController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Admin\LogController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\TrafficController;
+use App\Http\Controllers\Auth\PasswordRecoveryController;
 
 // Admin Authentication Routes (Guest accessible)
 Route::prefix('admin')->name('admin.')->group(function () {
@@ -21,6 +23,21 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])->name('register.submit');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });
+
+Route::get('/forgot-password', [PasswordRecoveryController::class, 'showRequest'])->name('password.request');
+Route::post('/forgot-password', [PasswordRecoveryController::class, 'sendLink'])->name('password.email');
+Route::get('/reset-password/{token}', [PasswordRecoveryController::class, 'showReset'])->name('password.reset');
+Route::post('/reset-password', [PasswordRecoveryController::class, 'reset'])->name('password.update');
+
+foreach ([Portal::Influencer, Portal::Partner, Portal::Client] as $portal) {
+    Route::prefix($portal->value)->name($portal->routeName(''))->group(function () use ($portal) {
+        Route::get('/login', [AuthController::class, 'showLogin'])->defaults('portal', $portal->value)->name('login');
+        Route::post('/login', [AuthController::class, 'login'])->defaults('portal', $portal->value)->name('login.submit');
+        Route::post('/logout', [AuthController::class, 'logout'])->defaults('portal', $portal->value)->name('logout');
+        Route::get('/', [AuthController::class, 'showPortal'])->defaults('portal', $portal->value)
+            ->middleware('role')->name('home');
+    });
+}
 
 // Protected Admin Panel Routes
 Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () {

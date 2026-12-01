@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\Portal;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,11 +18,14 @@ class EnsureUserRole
      */
     public function handle(Request $request, Closure $next, ...$roles): Response
     {
+        $portal = Portal::forRequest($request);
+        $login = $portal->routeName('login');
+
         if (!Auth::check()) {
             if ($request->expectsJson()) {
                 return response()->json(['message' => 'Unauthenticated.'], 401);
             }
-            return redirect()->guest(route('admin.login'))->with('error', 'Please log in to access the admin portal.');
+            return redirect()->guest(route($login))->with('error', 'Please sign in to access this workspace.');
         }
 
         $user = Auth::user();
@@ -30,20 +34,17 @@ class EnsureUserRole
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
-            return redirect()->route('admin.login')->with('error', 'Your account has been deactivated. Please contact an administrator.');
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Unauthenticated.'], 401);
+            }
+            return redirect()->route($login)->with('error', 'Your account is unavailable. Please contact your administrator.');
         }
 
-        // If no specific roles required, any authenticated active user can pass
-        if (empty($roles)) {
-            return $next($request);
-        }
-
-        // Check if user has one of the allowed roles
-        if (!$user->hasRole($roles)) {
+        if (!$user->hasRole($roles ?: $portal->roles())) {
             if ($request->expectsJson()) {
                 return response()->json(['message' => 'Unauthorized action for your role.'], 403);
             }
-            abort(403, 'Access Denied: Your assigned role (' . strtoupper($user->role) . ') does not have permission to access this resource.');
+            abort(403, 'You do not have permission to access this workspace.');
         }
 
         return $next($request);

@@ -107,8 +107,9 @@ class TrackVisitorTraffic
      */
     protected function shouldSkipTracking(Request $request): bool
     {
-        // Don't track admin operations
-        if ($request->is('admin') || $request->is('admin/*')) {
+        // Portal and recovery URLs can contain identifiers or recovery tokens.
+        if ($request->is('admin', 'admin/*', 'forgot-password', 'reset-password', 'reset-password/*')
+            || $request->routeIs('portal.*', 'password.*')) {
             return true;
         }
 

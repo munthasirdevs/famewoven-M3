@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Enums\Portal;
+use App\Models\User;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
@@ -20,8 +23,24 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        if (app()->isProduction() || config('app.force_https', false)) {
+        $forceHttps = app()->isProduction() || config('app.force_https', false);
+        if ($forceHttps) {
             URL::forceScheme('https');
         }
+
+        ResetPassword::createUrlUsing(static function (User $user, #[\SensitiveParameter] string $token) use ($forceHttps): string {
+            $parameters = ['token' => $token, 'email' => $user->getEmailForPasswordReset()];
+            $slug = request()->input('portal');
+            if (is_string($slug) && Portal::tryFrom($slug)) {
+                $parameters['portal'] = $slug;
+            }
+
+            $origin = rtrim(config('app.url'), '/');
+            if ($forceHttps && str_starts_with($origin, 'http://')) {
+                $origin = 'https://'.substr($origin, 7);
+            }
+
+            return $origin.route('password.reset', $parameters, false);
+        });
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\Portal;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\ActivityLogger;
@@ -12,41 +13,36 @@ use Illuminate\Validation\Rules\Password;
 
 class AuthController extends Controller
 {
-    /**
-     * Display the dark-themed Admin login view.
-     */
-    public function showLogin()
+    public function showLogin(Request $request)
     {
-        if (Auth::check()) {
-            return redirect()->route('admin.dashboard');
+        $portal = Portal::forRequest($request);
+        $user = $request->user();
+
+        if ($user && $user->isActive() && $user->hasRole($portal->roles())) {
+            return redirect()->route($portal->homeRoute());
         }
 
-        return view('admin.auth.login');
+        return view('admin.auth.login', ['portal' => $portal->viewData()]);
     }
 
-    /**
-     * Handle admin login authentication.
-     */
+    public function showPortal(Request $request)
+    {
+        return view('portals.home', ['portal' => Portal::forRequest($request)->viewData()]);
+    }
+
     public function login(Request $request)
     {
+        $portal = Portal::forRequest($request);
         $credentials = $request->validate([
-            'email' => 'required|email',
-            'password' => 'required|string',
+            'email' => 'required|email|max:255',
+            'password' => 'required|string|max:1024',
         ]);
 
-        $remember = $request->boolean('remember');
+        $remember = $portal === Portal::Admin && $request->boolean('remember');
+        $allowsPortal = fn (User $user): bool => $user->isActive() && $user->hasRole($portal->roles());
 
-        if (Auth::attempt($credentials, $remember)) {
+        if (Auth::attemptWhen($credentials, $allowsPortal, $remember)) {
             $user = Auth::user();
-
-            if (!$user->isActive()) {
-                Auth::logout();
-                ActivityLogger::log('auth.failed', "Suspended user attempted login: {$request->email}", ['email' => $request->email]);
-
-                return back()->withErrors([
-                    'email' => 'Your account has been deactivated. Please contact an administrator.',
-                ])->withInput($request->only('email'));
-            }
 
             $user->update([
                 'last_login_at' => now(),
@@ -57,17 +53,23 @@ class AuthController extends Controller
 
             ActivityLogger::log(
                 'auth.login',
-                "User {$user->name} ({$user->role}) authenticated successfully",
-                ['role' => $user->role, 'email' => $user->email],
+                'User authenticated successfully',
+                ['portal' => $portal->value, 'role' => $user->role],
                 $user
             );
 
-            return redirect()->intended(route('admin.dashboard'))->with('success', "Welcome back, {$user->name}.");
+            $destination = $request->session()->pull('url.intended');
+            $portalUrl = url($portal->value);
+            if (! is_string($destination) || ($destination !== $portalUrl && ! str_starts_with($destination, $portalUrl.'/'))) {
+                $destination = route($portal->homeRoute());
+            }
+
+            return redirect()->to($destination)->with('success', "Welcome back, {$user->name}.");
         }
 
-        ActivityLogger::log('auth.failed', "Failed admin login attempt for: {$request->email}", ['email' => $request->email]);
+        ActivityLogger::log('auth.failed', 'Sign-in attempt rejected', ['portal' => $portal->value]);
 
-        return back()->withErrors([
+        return redirect()->route($portal->routeName('login'))->withErrors([
             'email' => 'These credentials do not match our records or account access is restricted.',
         ])->withInput($request->only('email'));
     }
@@ -122,9 +124,6 @@ class AuthController extends Controller
         return redirect()->route('admin.dashboard')->with('success', "Account created successfully. Welcome to Famewoven Admin, {$user->name}!");
     }
 
-    /**
-     * Log out of the admin panel.
-     */
     public function logout(Request $request)
     {
         if (Auth::check()) {
@@ -136,6 +135,6 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('admin.login')->with('success', 'You have been signed out.');
+        return redirect()->route(Portal::forRequest($request)->routeName('login'))->with('success', 'You have been signed out.');
     }
 }
