@@ -11,7 +11,7 @@
 | Section / Module                                                                  |  Total  | Done  | Pending | Progress |
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
-| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  21   |   1    |  95.5%   |
+| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  22   |   0    |  100.0%  |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  13   |   5    |  72.2%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   3   |   14    |  17.6%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **40** | **271** | **12.9%** |
+| **TOTAL PLATFORM**                                                                | **311** | **41** | **270** | **13.2%** |
 
 ---
 
@@ -63,7 +63,7 @@ _Progress: 1 / 11 completed_
 
 ## Feature 1: Separate Role Logins
 
-_Progress: 21 / 22 completed_
+_Progress: 22 / 22 completed_
 
 ### Build Tasks
 
@@ -153,7 +153,9 @@ _Progress: 21 / 22 completed_
 
   **Verified.** Tests compared known and unknown identifiers' failure messages, redirects, retry headers and blocked response bodies. Recovery returned the same public redirect and notice for eligible, unknown and quota-blocked requests.
 
-- [ ] Cross-site attempts to change settings, permissions or financial records are rejected; hostile rich text remains inert wherever it is displayed. _(Spec L417)_
+- [x] Cross-site attempts to change settings, permissions or financial records are rejected; hostile rich text remains inert wherever it is displayed. _(Spec L417)_
+
+  **Verified.** HTTP checks with the real origin and session-token middleware rejected foreign-origin changes to profile settings, staff membership, and persisted invoice drafts, including when the request had a valid token. Approved requests committed successfully. Both staff Markdown previews were checked for escaped raw markup, rejected link schemes, and preserved allowed formatting. The clean tracked suite for these checks passed 28 tests with 295 assertions.
 
 ---
 
