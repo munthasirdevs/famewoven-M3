@@ -39,7 +39,7 @@ class FormController extends Controller
             'create_linked_sheet' => ['nullable', 'boolean'],
             'linked_sheet_id' => ['nullable', 'uuid'],
             'create_work_task_on_submit' => ['nullable', 'boolean'],
-            'linked_work_project_id' => ['nullable', 'integer'],
+            'linked_work_project_id' => ['nullable', 'uuid'],
         ]);
 
         $form = $this->forms->createForm($request->user(), $validated['title'], [

@@ -643,6 +643,14 @@ class FormBuilderService
 
     private function createLinkedWorkTask(stdClass $form, string $responseId, array $cleanedAnswers): void
     {
+        $exists = DB::table('work_tasks')
+            ->where('project_id', $form->linked_work_project_id)
+            ->where('submission_id', $responseId)
+            ->exists();
+        if ($exists) {
+            return;
+        }
+
         $now = now()->toDateTimeString();
         $firstSnippet = '';
         foreach ($cleanedAnswers as $val) {
@@ -651,13 +659,17 @@ class FormBuilderService
                 break;
             }
         }
+        $title = Str::limit("Form '{$form->title}' intake: ".($firstSnippet !== '' ? $firstSnippet : substr($responseId, 0, 8)), 160, '');
+
         DB::table('work_tasks')->insert([
-            'project_id' => $form->linked_work_project_id,
-            'title' => "Form '{$form->title}' intake: ".($firstSnippet !== '' ? $firstSnippet : substr($responseId, 0, 8)),
+            'id' => (string) Str::uuid(),
+            'project_id' => (string) $form->linked_work_project_id,
+            'created_by' => $form->owner_user_id,
+            'title' => $title,
             'status' => 'todo',
-            'priority' => 'medium',
-            'is_client_visible' => false,
-            'created_by_user_id' => $form->owner_user_id,
+            'deadline_kind' => 'none',
+            'submission_id' => $responseId,
+            'request_hash' => hash('sha256', $responseId.'|'.$title),
             'created_at' => $now,
             'updated_at' => $now,
         ]);

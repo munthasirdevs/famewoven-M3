@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $form->title }} — FameWoven Forms</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="min-h-screen bg-[#080A07] text-[#F2F5EC] antialiased">
 <main class="mx-auto max-w-2xl px-4 py-12">

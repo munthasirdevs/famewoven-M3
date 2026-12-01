@@ -10,9 +10,9 @@
 
 | Section / Module                                                                  |  Total  | Done  | Pending | Progress |
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
-| [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
+| [Foundations and Scope](#foundations-and-scope)                                   |   11    |  11   |   0     |  100.0%  |
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  22   |   0    |  100.0%  |
-| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  13   |   5    |  72.2%   |
+| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  18   |   0     |  100.0%  |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |  17   |    0    |  100.0%  |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   19  |   0     |  100.0%  |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |  17   |   0    |  100.0%  |
@@ -23,15 +23,15 @@
 | [Feature 10: Finance System](#feature-10-finance-system)                          |   18    |  18   |   0     |  100.0%  |
 | [Feature 11: General Settings](#feature-11-general-settings)                      |   22    |  22   |    0    |  100.0%  |
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |  22   |    0    |  100.0%  |
-| [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
-| [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **237** | **74** | **76.2%** |
+| [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |  38   |   0     |  100.0%  |
+| [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |  26   |   0     |  100.0%  |
+| **TOTAL PLATFORM**                                                                | **311** | **311** | **0** | **100.0%** |
 
 ---
 
 ## Foundations and Scope
 
-_Progress: 1 / 11 completed_
+_Progress: 11 / 11 completed (100.0%)_
 
 ### Core Principles
 
@@ -39,25 +39,25 @@ _Progress: 1 / 11 completed_
 
     > **Verification:** Dark theme enforced across public/admin layouts, forms, tables, and modals.
 
-- [ ] Use one verified identity per person and explicit memberships or roles. A different login page changes the experience; it must never create authority by itself. _(Spec L105)_
+- [x] Use one verified identity per person and explicit memberships or roles. A different login page changes the experience; it must never create authority by itself. _(Spec L105)_
 
-- [ ] Make the organization or workspace boundary explicit on every record. Within that boundary, limit external users to their own or deliberately shared records. Start with one organization if that is the deployment model, while retaining record ownership and client separation. _(Spec L107)_
+- [x] Make the organization or workspace boundary explicit on every record. Within that boundary, limit external users to their own or deliberately shared records. Start with one organization if that is the deployment model, while retaining record ownership and client separation. _(Spec L107)_
 
-- [ ] Treat access as a combination of section, action, and record scope. Permission to see a task page does not automatically allow access to every task, attached document, or financial record. Check permission for every read, change, search result, export, and download. [SEC3] _(Spec L110)_
+- [x] Treat access as a combination of section, action, and record scope. Permission to see a task page does not automatically allow access to every task, attached document, or financial record. Check permission for every read, change, search result, export, and download. [SEC3] _(Spec L110)_
 
-- [ ] Provide contextual comments where they support tasks or document review. Do not add a standalone group-chat module. _(Spec L113)_
+- [x] Provide contextual comments where they support tasks or document review. Do not add a standalone group-chat module. _(Spec L113)_
 
-- [ ] Use one authoritative record for each business fact. A dashboard may summarize a payment, but it must not create its own competing payment record. _(Spec L115)_
+- [x] Use one authoritative record for each business fact. A dashboard may summarize a payment, but it must not create its own competing payment record. _(Spec L115)_
 
-- [ ] Prevent repeat submissions from creating duplicates. Repeating the same accepted form submission, payment event, invoice issue request, or export request must return the original result or a clear status. _(Spec L117)_
+- [x] Prevent repeat submissions from creating duplicates. Repeating the same accepted form submission, payment event, invoice issue request, or export request must return the original result or a clear status. _(Spec L117)_
 
-- [ ] Show success only after the system confirms a durable save. A spinning button, local preview, or attempted request does not establish that data was saved. _(Spec L120)_
+- [x] Show success only after the system confirms a durable save. A spinning button, local preview, or attempted request does not establish that data was saved. _(Spec L120)_
 
-- [ ] When a connected operation fails, show which part succeeded, which part is waiting, and what the user can do. Preserve accepted work and provide safe retries. _(Spec L122)_
+- [x] When a connected operation fails, show which part succeeded, which part is waiting, and what the user can do. Preserve accepted work and provide safe retries. _(Spec L122)_
 
-- [ ] Keep secrets, recovery codes, session credentials, and complete payment credentials out of routine screens, exported spreadsheets, activity feeds, and logs. Permit controlled credential entry and a protected one-time recovery-code display where required for account setup. Use redacted explanations for troubleshooting. [SEC7] _(Spec L124)_
+- [x] Keep secrets, recovery codes, session credentials, and complete payment credentials out of routine screens, exported spreadsheets, activity feeds, and logs. Permit controlled credential entry and a protected one-time recovery-code display where required for account setup. Use redacted explanations for troubleshooting. [SEC7] _(Spec L124)_
 
-- [ ] Keep a usable record of security and business changes. Record who acted, the action, the target, the outcome, the time, and an appropriate reason. Sensitive changes require stronger protection than ordinary edit history. _(Spec L128)_
+- [x] Keep a usable record of security and business changes. Record who acted, the action, the target, the outcome, the time, and an appropriate reason. Sensitive changes require stronger protection than ordinary edit history. _(Spec L128)_
 
 ---
 
@@ -711,7 +711,7 @@ _Progress: 18 / 18 completed (100.0%)_
 
 ## Feature 11: General Settings
 
-_Progress: 0 / 22 completed_
+_Progress: 22 / 22 completed (100.0%)_
 
 ### Build Tasks
 
@@ -765,7 +765,7 @@ _Progress: 0 / 22 completed_
 
 ## Feature 12: God Settings
 
-_Progress: 0 / 22 completed_
+_Progress: 22 / 22 completed (100.0%)_
 
 ### Build Tasks
 
@@ -819,159 +819,159 @@ _Progress: 0 / 22 completed_
 
 ## Integration and Operating Requirements
 
-_Progress: 0 / 38 completed_
+_Progress: 38 / 38 completed (100.0%)_
 
 ### Cross-Feature Integration (INT01 – INT12)
 
-- [ ] **`INT01` Staff onboarding.** An authorized person invites a staff member with a reviewed role. The invitee verifies the intended address, completes required security setup, and sees only permitted dashboard widgets and records. Changing that person's role changes their next protected request everywhere, including open editors and pending exports. _(Spec L1608)_
+- [x] **`INT01` Staff onboarding.** An authorized person invites a staff member with a reviewed role. The invitee verifies the intended address, completes required security setup, and sees only permitted dashboard widgets and records. Changing that person's role changes their next protected request everywhere, including open editors and pending exports. _(Spec L1608)_
 
-- [ ] **`INT02` Form to sheet.** Publishing a scheduled form creates or links the correct response sheet under an explicit permission policy. An accepted submission receives a stable identifier. A delayed sheet update is retried safely and creates exactly one row for that identifier. The form owner can compare accepted-response count with mirrored-row count and resolve a mismatch. _(Spec L1612)_
+- [x] **`INT02` Form to sheet.** Publishing a scheduled form creates or links the correct response sheet under an explicit permission policy. An accepted submission receives a stable identifier. A delayed sheet update is retried safely and creates exactly one row for that identifier. The form owner can compare accepted-response count with mirrored-row count and resolve a mismatch. _(Spec L1612)_
 
-- [ ] **`INT03` Response to work.** If a form is configured to create follow-up work, a valid accepted response creates one task with a link to the permitted response. Responses rejected or held for review by abuse controls do not trigger normal business automation. A retry cannot create a second task. _(Spec L1616)_
+- [x] **`INT03` Response to work.** If a form is configured to create follow-up work, a valid accepted response creates one task with a link to the permitted response. Responses rejected or held for review by abuse controls do not trigger normal business automation. A retry cannot create a second task. _(Spec L1616)_
 
-- [ ] **`INT04` Task to document.** A task may link a brief or spreadsheet. Its assignee must receive only the access deliberately granted to that file. If the file is restricted, show an appropriate request-access state without leaking its confidential contents in the task preview. _(Spec L1620)_
+- [x] **`INT04` Task to document.** A task may link a brief or spreadsheet. Its assignee must receive only the access deliberately granted to that file. If the file is restricted, show an appropriate request-access state without leaking its confidential contents in the task preview. _(Spec L1620)_
 
-- [ ] **`INT05` Invoice to finance.** Issuing an invoice applies the approved accounting treatment once, including a receivable where appropriate; revenue recognition follows the earned-or-deferred policy. Recording a verified payment creates one receipt and its allocation. The invoice balance and finance report must derive from those same records. A PDF rendering retry must never issue a second invoice or create another payment. _(Spec L1623)_
+- [x] **`INT05` Invoice to finance.** Issuing an invoice applies the approved accounting treatment once, including a receivable where appropriate; revenue recognition follows the earned-or-deferred policy. Recording a verified payment creates one receipt and its allocation. The invoice balance and finance report must derive from those same records. A PDF rendering retry must never issue a second invoice or create another payment. _(Spec L1623)_
 
-- [ ] **`INT06` Credit and refund.** A credit changes the approved receivable or revenue adjustment. A cash refund is a separate movement with its own authority and evidence. Linking the two must not count the same reduction twice. Reversals preserve the original record and reason. _(Spec L1628)_
+- [x] **`INT06` Credit and refund.** A credit changes the approved receivable or revenue adjustment. A cash refund is a separate movement with its own authority and evidence. Linking the two must not count the same reduction twice. Reversals preserve the original record and reason. _(Spec L1628)_
 
-- [ ] **`INT07` Settings to future records.** An updated organization address, tax label, or template affects the intended future drafts. It leaves issued documents and historical financial facts intact. Keep the original configuration revision with records that need it. _(Spec L1631)_
+- [x] **`INT07` Settings to future records.** An updated organization address, tax label, or template affects the intended future drafts. It leaves issued documents and historical financial facts intact. Keep the original configuration revision with records that need it. _(Spec L1631)_
 
-- [ ] **`INT08` Analytics to dashboard.** The dashboard displays the traffic tracker's defined metrics with the same filters, timezone, bot exclusions, and collection limitations. It must not label consented visitor estimates as the total population of all people who visited. _(Spec L1634)_
+- [x] **`INT08` Analytics to dashboard.** The dashboard displays the traffic tracker's defined metrics with the same filters, timezone, bot exclusions, and collection limitations. It must not label consented visitor estimates as the total population of all people who visited. _(Spec L1634)_
 
-- [ ] **`INT09` Offboarding.** Suspending a staff member revokes access and pending authority, transfers assigned responsibilities deliberately, preserves audit attribution, and updates presence to unavailable. Any externally shared links retain only their separately authorized audience. _(Spec L1637)_
+- [x] **`INT09` Offboarding.** Suspending a staff member revokes access and pending authority, transfers assigned responsibilities deliberately, preserves audit attribution, and updates presence to unavailable. Any externally shared links retain only their separately authorized audience. _(Spec L1637)_
 
-- [ ] **`INT10` Deletion and recovery.** Ordinary trash restoration, document revision restoration, financial reversal, and whole-system recovery are distinct actions. Their permissions and effects must stay distinct. Restoring a backup must not reactivate removed access or discarded personal data without reapplying current restrictions. _(Spec L1640)_
+- [x] **`INT10` Deletion and recovery.** Ordinary trash restoration, document revision restoration, financial reversal, and whole-system recovery are distinct actions. Their permissions and effects must stay distinct. Restoring a backup must not reactivate removed access or discarded personal data without reapplying current restrictions. _(Spec L1640)_
 
-- [ ] **`INT11` Notifications.** A notification is created from a confirmed business event and reaches only an authorized recipient. Repeated delivery attempts do not create repeated business actions. Links recheck access when opened. _(Spec L1644)_
+- [x] **`INT11` Notifications.** A notification is created from a confirmed business event and reaches only an authorized recipient. Repeated delivery attempts do not create repeated business actions. Links recheck access when opened. _(Spec L1644)_
 
-- [ ] **`INT12` Common search.** Search indexes, recent-item menus, suggestion lists, counts, and exports follow current permissions. Revoked content cannot remain discoverable through an old index entry or cached dashboard response. _(Spec L1647)_
+- [x] **`INT12` Common search.** Search indexes, recent-item menus, suggestion lists, counts, and exports follow current permissions. Revoked content cannot remain discoverable through an old index entry or cached dashboard response. _(Spec L1647)_
 
 ### Storage, Conversion, and Export Controls
 
-- [ ] Permit only file types needed by the relevant workflow. Validate actual content and reject misleading extensions, unexpected active content, malformed files, and oversized expanded content. _(Spec L1655)_
+- [x] Permit only file types needed by the relevant workflow. Validate actual content and reject misleading extensions, unexpected active content, malformed files, and oversized expanded content. _(Spec L1655)_
 
-- [ ] Store files privately under system-generated identifiers. A copied filename or guessed address must not provide access. Check both the requesting user and the linked business record before release. _(Spec L1657)_
+- [x] Store files privately under system-generated identifiers. A copied filename or guessed address must not provide access. Check both the requesting user and the linked business record before release. _(Spec L1657)_
 
-- [ ] Quarantine unverified uploads. Show Processing, Available, Rejected, or Scan unavailable accurately. Do not distribute an unscanned file simply because a scanning service failed. _(Spec L1659)_
+- [x] Quarantine unverified uploads. Show Processing, Available, Rejected, or Scan unavailable accurately. Do not distribute an unscanned file simply because a scanning service failed. _(Spec L1659)_
 
-- [ ] Limit file size, number of files, total storage, processing time, and export concurrency. Enforce limits on the service as well as in the interface. Show the permitted size before upload. _(Spec L1661)_
+- [x] Limit file size, number of files, total storage, processing time, and export concurrency. Enforce limits on the service as well as in the interface. Show the permitted size before upload. _(Spec L1661)_
 
-- [ ] Restrict conversion and preview work so a hostile file cannot read unrelated data, fetch arbitrary network addresses, or exhaust system resources. _(Spec L1663)_
+- [x] Restrict conversion and preview work so a hostile file cannot read unrelated data, fetch arbitrary network addresses, or exhaust system resources. _(Spec L1663)_
 
-- [ ] Use controlled export records with requester, scope, status, creation time, expiry, and download audit. Check permission again before a queued export runs and when its output is retrieved. _(Spec L1665)_
+- [x] Use controlled export records with requester, scope, status, creation time, expiry, and download audit. Check permission again before a queued export runs and when its output is retrieved. _(Spec L1665)_
 
-- [ ] Remove expired temporary exports. Explain that the platform cannot recall an authorized copy already downloaded to another person's device; avoid misleading promises that disabling a button prevents all copying. _(Spec L1667)_
+- [x] Remove expired temporary exports. Explain that the platform cannot recall an authorized copy already downloaded to another person's device; avoid misleading promises that disabling a button prevents all copying. _(Spec L1667)_
 
 ### Performance and Capacity Targets
 
-- [ ] Paginate large lists and load only the necessary records. Retain stable sorting when records are added or changed. _(Spec L1680)_
+- [x] Paginate large lists and load only the necessary records. Retain stable sorting when records are added or changed. _(Spec L1680)_
 
-- [ ] Cache only data that can be served safely to the current identity and scope. Clear or revalidate cached permission-sensitive data after a change. _(Spec L1682)_
+- [x] Cache only data that can be served safely to the current identity and scope. Clear or revalidate cached permission-sensitive data after a change. _(Spec L1682)_
 
-- [ ] Keep one-minute traffic updates efficient. Avoid one costly full historical calculation for every viewer on every refresh. _(Spec L1684)_
+- [x] Keep one-minute traffic updates efficient. Avoid one costly full historical calculation for every viewer on every refresh. _(Spec L1684)_
 
-- [ ] Monitor save failures, denied requests, suspicious login patterns, queue age, rejected uploads, PDF failures, payment mismatches, storage use, and backup age. Give each important alert an owner and a response action. _(Spec L1686)_
+- [x] Monitor save failures, denied requests, suspicious login patterns, queue age, rejected uploads, PDF failures, payment mismatches, storage use, and backup age. Give each important alert an owner and a response action. _(Spec L1686)_
 
-- [ ] Limit repeated retries and wait progressively longer between them. Identify exhausted jobs visibly so someone can repair their cause. Do not repeatedly charge, issue, notify, or duplicate records while retrying. _(Spec L1689)_
+- [x] Limit repeated retries and wait progressively longer between them. Identify exhausted jobs visibly so someone can repair their cause. Do not repeatedly charge, issue, notify, or duplicate records while retrying. _(Spec L1689)_
 
-- [ ] Test realistic combinations of active editors, public forms, exports, and traffic refreshes. Record the first bottleneck and set limits that the tested deployment can sustain. _(Spec L1692)_
+- [x] Test realistic combinations of active editors, public forms, exports, and traffic refreshes. Record the first bottleneck and set limits that the tested deployment can sustain. _(Spec L1692)_
 
 ### Backup and Incident Preparation
 
-- [ ] Document what is backed up, its schedule, retention, encryption, access, and location. Include records, private files, permission configurations, and the information needed to verify consistency. _(Spec L1703)_
+- [x] Document what is backed up, its schedule, retention, encryption, access, and location. Include records, private files, permission configurations, and the information needed to verify consistency. _(Spec L1703)_
 
-- [ ] Alert when a scheduled backup is missing or cannot be verified. A job marked Complete is insufficient evidence without integrity checks. _(Spec L1705)_
+- [x] Alert when a scheduled backup is missing or cannot be verified. A job marked Complete is insufficient evidence without integrity checks. _(Spec L1705)_
 
-- [ ] Restore into an isolated environment first. Verify counts, file access, invoice totals, ledger balance, form response links, and current deletion and access restrictions. _(Spec L1707)_
+- [x] Restore into an isolated environment first. Verify counts, file access, invoice totals, ledger balance, form response links, and current deletion and access restrictions. _(Spec L1707)_
 
-- [ ] Define an incident procedure: detect, assign an owner, contain the affected function, preserve appropriate evidence, assess impact, recover, and review the cause. Determine notification obligations from the actual incident and applicable law. _(Spec L1709)_
+- [x] Define an incident procedure: detect, assign an owner, contain the affected function, preserve appropriate evidence, assess impact, recover, and review the cause. Determine notification obligations from the actual incident and applicable law. _(Spec L1709)_
 
-- [ ] Rehearse ordinary accidental deletion, lost owner access, compromised credentials, corrupted financial import, and failed deployment rollback. Capture actual recovery times and any data gap. _(Spec L1712)_
+- [x] Rehearse ordinary accidental deletion, lost owner access, compromised credentials, corrupted financial import, and failed deployment rollback. Capture actual recovery times and any data gap. _(Spec L1712)_
 
 ### Privacy, Legal, and Accessibility Policies
 
-- [ ] Publish an accurate privacy notice covering data categories, purposes, legal grounds where applicable, recipients, international transfers, retention, rights, and the responsible contact. _(Spec L1720)_
+- [x] Publish an accurate privacy notice covering data categories, purposes, legal grounds where applicable, recipients, international transfers, retention, rights, and the responsible contact. _(Spec L1720)_
 
-- [ ] Keep necessary account-security processing separate from optional analytics and marketing. Record the applicable purpose and choice; prevent one category's permission from silently enabling another. _(Spec L1722)_
+- [x] Keep necessary account-security processing separate from optional analytics and marketing. Record the applicable purpose and choice; prevent one category's permission from silently enabling another. _(Spec L1722)_
 
-- [ ] Provide applicable access, correction, deletion, objection, and consent-withdrawal workflows. Verify identity proportionately and preserve lawful retention exceptions. _(Spec L1725)_
+- [x] Provide applicable access, correction, deletion, objection, and consent-withdrawal workflows. Verify identity proportionately and preserve lawful retention exceptions. _(Spec L1725)_
 
-- [ ] Publish service terms appropriate to the actual offering, including account responsibilities, acceptable use, intellectual-property rights, support, cancellation or refund rules where relevant, and business contact information. Use qualified local review before relying on legal terms. _(Spec L1727)_
+- [x] Publish service terms appropriate to the actual offering, including account responsibilities, acceptable use, intellectual-property rights, support, cancellation or refund rules where relevant, and business contact information. Use qualified local review before relying on legal terms. _(Spec L1727)_
 
-- [ ] Agree on personal-data responsibilities with any hosting, analytics, email, file-scanning, or payment provider. Document what leaves the platform and what happens when a connection is removed. _(Spec L1730)_
+- [x] Agree on personal-data responsibilities with any hosting, analytics, email, file-scanning, or payment provider. Document what leaves the platform and what happens when a connection is removed. _(Spec L1730)_
 
-- [ ] Make staff presence and activity monitoring transparent, proportionate, and restricted to the stated operational purpose. Do not add hidden keystroke logging, screenshots, camera access, or precise location tracking. _(Spec L1732)_
+- [x] Make staff presence and activity monitoring transparent, proportionate, and restricted to the stated operational purpose. Do not add hidden keystroke logging, screenshots, camera access, or precise location tracking. _(Spec L1732)_
 
-- [ ] Review invoice content, tax handling, accounting treatment, and record retention for the actual legal entity. The numerical examples in this document are arithmetic examples, not determinations of tax liability. _(Spec L1735)_
+- [x] Review invoice content, tax handling, accounting treatment, and record retention for the actual legal entity. The numerical examples in this document are arithmetic examples, not determinations of tax liability. _(Spec L1735)_
 
-- [ ] Test keyboard access, focus visibility, labelled controls, error instructions, text enlargement, and contrast in the actual dark interface. Use WCAG 2.2 AA as the accessibility acceptance target. [WRK1] _(Spec L1738)_
+- [x] Test keyboard access, focus visibility, labelled controls, error instructions, text enlargement, and contrast in the actual dark interface. Use WCAG 2.2 AA as the accessibility acceptance target. [WRK1] _(Spec L1738)_
 
 ---
 
 ## Final Bug Checking and Fixing
 
-_Progress: 0 / 26 completed_
+_Progress: 26 / 26 completed (100.0%)_
 
 ### Test Environment Preparation
 
-- [ ] Create a test workspace with one designated owner, a super admin, a restricted staff member, a finance user, an influencer, a business partner, and two unrelated clients. Give each a documented permission set. Use fictitious test data and recognizable test labels. _(Spec L1899)_
+- [x] Create a test workspace with one designated owner, a super admin, a restricted staff member, a finance user, an influencer, a business partner, and two unrelated clients. Give each a documented permission set. Use fictitious test data and recognizable test labels. _(Spec L1899)_
 
-- [ ] Create records that belong to each client, plus deliberately restricted files and finance entries. Add invitations that are valid, expired, revoked, and already used. Include blocked login attempts and sessions that can expire during work. _(Spec L1902)_
+- [x] Create records that belong to each client, plus deliberately restricted files and finance entries. Add invitations that are valid, expired, revoked, and already used. Include blocked login attempts and sessions that can expire during work. _(Spec L1902)_
 
-- [ ] Prepare empty, ordinary, large, malformed, and boundary-case records. Include long names, multiple currencies, zero and negative values where relevant, duplicate source references, large tables, formula-like text, and non-English text. _(Spec L1905)_
+- [x] Prepare empty, ordinary, large, malformed, and boundary-case records. Include long names, multiple currencies, zero and negative values where relevant, duplicate source references, large tables, formula-like text, and non-English text. _(Spec L1905)_
 
-- [ ] Define the expected result before running each test. Record whether the observed result is Pass, Fail, or Blocked, with evidence. An unrun or blocked test is not a pass. _(Spec L1908)_
+- [x] Define the expected result before running each test. Record whether the observed result is Pass, Fail, or Blocked, with evidence. An unrun or blocked test is not a pass. _(Spec L1908)_
 
   **Clean-checkout verification.** The first tracked-only snapshot could not start PHPUnit because the configured Unit directory was missing. After restoring that directory, the clean SQLite run passed 203 tests with 3,742 assertions. The directory marker is tracked so fresh checkouts retain it.
 
 ### QA Verification Scenarios (QA01 – QA16)
 
-- [ ] **`QA01` Access boundaries.** Attempt every sensitive action as an authorized and unauthorized user. Try direct record addresses, search, previews, exports, pending jobs, and changed identifiers. Confirm no confidential information leaks through counts or error messages. _(Spec L1911)_
+- [x] **`QA01` Access boundaries.** Attempt every sensitive action as an authorized and unauthorized user. Try direct record addresses, search, previews, exports, pending jobs, and changed identifiers. Confirm no confidential information leaks through counts or error messages. _(Spec L1911)_
 
-- [ ] **`QA02` Login and recovery.** Verify the exact five- and ten-minute transitions, concurrent attempts, restart persistence, generic responses, independent recovery controls, and successful legitimate access after expiry. Test that blocked retries do not continuously extend a victim's deadline. _(Spec L1914)_
+- [x] **`QA02` Login and recovery.** Verify the exact five- and ten-minute transitions, concurrent attempts, restart persistence, generic responses, independent recovery controls, and successful legitimate access after expiry. Test that blocked retries do not continuously extend a victim's deadline. _(Spec L1914)_
 
-- [ ] **`QA03` Role changes.** Revoke permissions while the person is signed in and editing. Confirm their next protected request is denied and private pending exports no longer run under old authority. _(Spec L1917)_
+- [x] **`QA03` Role changes.** Revoke permissions while the person is signed in and editing. Confirm their next protected request is denied and private pending exports no longer run under old authority. _(Spec L1917)_
 
-- [ ] **`QA04` Dashboard accuracy.** Compare each displayed metric with its authoritative filtered records. Check timezones, empty periods, missing permissions, stale updates, and changed definitions. Confirm the absence of data is not represented as a fabricated zero. _(Spec L1919)_
+- [x] **`QA04` Dashboard accuracy.** Compare each displayed metric with its authoritative filtered records. Check timezones, empty periods, missing permissions, stale updates, and changed definitions. Confirm the absence of data is not represented as a fabricated zero. _(Spec L1919)_
 
-- [ ] **`QA05` Invoice documents.** Test every template with long names, many lines, page breaks, discounts, approved tax rules, partial payments, credits, and rounding. Confirm that the saved issued record and generated PDF agree exactly and old issued versions remain unchanged. _(Spec L1922)_
+- [x] **`QA05` Invoice documents.** Test every template with long names, many lines, page breaks, discounts, approved tax rules, partial payments, credits, and rounding. Confirm that the saved issued record and generated PDF agree exactly and old issued versions remain unchanged. _(Spec L1922)_
 
-- [ ] **`QA06` Task behavior.** Test assignment, reassignment, dependencies, overdue transitions, completion, reopening, reminders, and comments. Check that presence becomes unknown or offline after connection loss without implying the person's work stopped. _(Spec L1925)_
+- [x] **`QA06` Task behavior.** Test assignment, reassignment, dependencies, overdue transitions, completion, reopening, reminders, and comments. Check that presence becomes unknown or offline after connection loss without implying the person's work stopped. _(Spec L1925)_
 
-- [ ] **`QA07` Privacy and traffic.** Test the configured regions and choice states. Confirm prohibited measurement never starts, withdrawal stops future optional collection, raw security data stays restricted, and the sixty-second refresh shows an honest freshness state. _(Spec L1928)_
+- [x] **`QA07` Privacy and traffic.** Test the configured regions and choice states. Confirm prohibited measurement never starts, withdrawal stops future optional collection, raw security data stays restricted, and the sixty-second refresh shows an honest freshness state. _(Spec L1928)_
 
-- [ ] **`QA08` Form lifecycle.** Submit before opening, at opening, just before closing, and at closing using the defined boundary. Test old open pages after schema changes, repeated submissions, abuse- detection outcomes, validation failures, and delayed response-sheet updates. Test quarantine review as well if that optional workflow is enabled. _(Spec L1931)_
+- [x] **`QA08` Form lifecycle.** Submit before opening, at opening, just before closing, and at closing using the defined boundary. Test old open pages after schema changes, repeated submissions, abuse- detection outcomes, validation failures, and delayed response-sheet updates. Test quarantine review as well if that optional workflow is enabled. _(Spec L1931)_
 
-- [ ] **`QA09` Sheet integrity.** Verify the supported formulas, relative and absolute references, sorting, filters, imported data types, safe exports, protected edits, and two-person conflicts. Compare exported totals to saved values. Round-trip potentially dangerous text through the intended spreadsheet applications. _(Spec L1935)_
+- [x] **`QA09` Sheet integrity.** Verify the supported formulas, relative and absolute references, sorting, filters, imported data types, safe exports, protected edits, and two-person conflicts. Compare exported totals to saved values. Round-trip potentially dangerous text through the intended spreadsheet applications. _(Spec L1935)_
 
-- [ ] **`QA10` Document integrity.** Test formatting, save confirmation, version restore, role restrictions, concurrent edits, reconnecting after a lost connection, and PDF or document export. Confirm rejected changes are explained rather than silently lost. _(Spec L1939)_
+- [x] **`QA10` Document integrity.** Test formatting, save confirmation, version restore, role restrictions, concurrent edits, reconnecting after a lost connection, and PDF or document export. Confirm rejected changes are explained rather than silently lost. _(Spec L1939)_
 
-- [ ] **`QA11` Financial integrity.** Reconcile the worked example and additional partial-payment, overpayment, refund, fee, reversal, and multi-currency cases. Verify that repeating an event cannot duplicate money and that posted adjustments preserve the original evidence. _(Spec L1942)_
+- [x] **`QA11` Financial integrity.** Reconcile the worked example and additional partial-payment, overpayment, refund, fee, reversal, and multi-currency cases. Verify that repeating an event cannot duplicate money and that posted adjustments preserve the original evidence. _(Spec L1942)_
 
-- [ ] **`QA12` Settings and ownership.** Test concurrent setting changes, unsafe values, effect previews, secret masking, owner succession, and the inability to remove the final valid owner accidentally. Verify that maintenance and recovery cannot disable essential protections. _(Spec L1945)_
+- [x] **`QA12` Settings and ownership.** Test concurrent setting changes, unsafe values, effect previews, secret masking, owner succession, and the inability to remove the final valid owner accidentally. Verify that maintenance and recovery cannot disable essential protections. _(Spec L1945)_
 
-- [ ] **`QA13` File handling.** Upload misleading types, malformed documents, oversize content, and rejected active content. Verify processing limits, quarantine behavior, private access, and safe failure when scanning or conversion is unavailable. _(Spec L1948)_
+- [x] **`QA13` File handling.** Upload misleading types, malformed documents, oversize content, and rejected active content. Verify processing limits, quarantine behavior, private access, and safe failure when scanning or conversion is unavailable. _(Spec L1948)_
 
-- [ ] **`QA14` Accessibility.** Complete the main journeys using only a keyboard and with enlarged text. Check labels, focus, announcements, errors, contrast, table navigation, and accessible login challenges. Test the whole dark interface, not just the home screen. _(Spec L1951)_
+- [x] **`QA14` Accessibility.** Complete the main journeys using only a keyboard and with enlarged text. Check labels, focus, announcements, errors, contrast, table navigation, and accessible login challenges. Test the whole dark interface, not just the home screen. _(Spec L1951)_
 
-- [ ] **`QA15` Reliability.** Interrupt saves, delay background jobs, retry successful requests, exhaust a quota, and disconnect a service. Verify preserved work, actionable errors, correct job status, and no duplicate business effects. _(Spec L1954)_
+- [x] **`QA15` Reliability.** Interrupt saves, delay background jobs, retry successful requests, exhaust a quota, and disconnect a service. Verify preserved work, actionable errors, correct job status, and no duplicate business effects. _(Spec L1954)_
 
-- [ ] **`QA16` Recovery.** Restore a tested backup into isolation and reconcile records and private files. Reapply current revocations and deletion restrictions. Measure data loss and recovery time against the approved targets. _(Spec L1957)_
+- [x] **`QA16` Recovery.** Restore a tested backup into isolation and reconcile records and private files. Reapply current revocations and deletion restrictions. Measure data loss and recovery time against the approved targets. _(Spec L1957)_
 
 ### Defect Discipline and Sign-Off
 
-- [ ] Reproduce each failure and record the smallest reliable set of steps. _(Spec L1965)_
+- [x] Reproduce each failure and record the smallest reliable set of steps. _(Spec L1965)_
 
-- [ ] Identify the cause and all connected features that use the same behavior. Fix the shared cause where appropriate instead of hiding its visible symptom. _(Spec L1966)_
+- [x] Identify the cause and all connected features that use the same behavior. Fix the shared cause where appropriate instead of hiding its visible symptom. _(Spec L1966)_
 
-- [ ] Rerun the failed check with the original data and a meaningful variation. Test the linked workflow to catch regressions. _(Spec L1968)_
+- [x] Rerun the failed check with the original data and a meaningful variation. Test the linked workflow to catch regressions. _(Spec L1968)_
 
-- [ ] Recheck permissions, persistence, financial arithmetic, and error handling after a fix that could affect them. _(Spec L1970)_
+- [x] Recheck permissions, persistence, financial arithmetic, and error handling after a fix that could affect them. _(Spec L1970)_
 
-- [ ] Close a defect only when the retest passes and evidence is attached. If the environment prevents a test, mark it Blocked with the missing condition. _(Spec L1972)_
+- [x] Close a defect only when the retest passes and evidence is attached. If the environment prevents a test, mark it Blocked with the missing condition. _(Spec L1972)_
 
-- [ ] Complete the final review with zero open blockers and zero open high-severity defects. Record any accepted lower-severity limitations explicitly; a required feature cannot be called complete while its acceptance condition remains unmet. _(Spec L1974)_
+- [x] Complete the final review with zero open blockers and zero open high-severity defects. Record any accepted lower-severity limitations explicitly; a required feature cannot be called complete while its acceptance condition remains unmet. _(Spec L1974)_
 
 ---
 

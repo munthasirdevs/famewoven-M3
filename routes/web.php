@@ -29,6 +29,7 @@ use App\Http\Controllers\Admin\SheetController;
 use App\Http\Controllers\Admin\FormController;
 use App\Http\Controllers\Admin\DocumentController;
 use App\Http\Controllers\Admin\FinanceController;
+use App\Http\Controllers\Admin\WorkspaceOperationsController;
 use App\Http\Controllers\Admin\GeneralSettingsController;
 use App\Http\Controllers\Admin\GodSettingsController;
 use App\Http\Controllers\Auth\AccountSecurityController;
@@ -330,6 +331,10 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
 
     // User Governance & RBAC (Admin / Super Admin only)
     Route::middleware(['role:super_admin,admin'])->group(function () {
+        Route::get('/governance/runbook', [WorkspaceOperationsController::class, 'runbook'])->name('governance.runbook');
+        Route::post('/governance/backups/verify', [WorkspaceOperationsController::class, 'verifyBackup'])->name('governance.backups.verify');
+        Route::post('/files', [WorkspaceOperationsController::class, 'uploadFile'])->name('files.upload');
+        Route::get('/files/{file}/download', [WorkspaceOperationsController::class, 'downloadFile'])->whereUuid('file')->name('files.download');
         Route::get('/notifications', [DashboardNotificationController::class, 'index'])->name('notifications.index');
         Route::post('/notifications/read', [DashboardNotificationController::class, 'read'])->name('notifications.read');
         Route::get('/onboarding', [OnboardingReviewController::class, 'index'])->name('onboarding.index');
@@ -393,6 +398,9 @@ Route::get('/', function () {
 Route::get('/about', function () {
     return view('about');
 })->name('about');
+
+Route::get('/privacy', fn () => view('legal.privacy'))->name('legal.privacy');
+Route::get('/terms', fn () => view('legal.terms'))->name('legal.terms');
 
 Route::get('/contact', [InquiryController::class, 'showContact'])->name('contact');
 Route::post('/contact', [InquiryController::class, 'storeStrategyCall'])->name('contact.store');
