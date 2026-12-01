@@ -12,7 +12,7 @@
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  21   |   1    |  95.5%   |
-| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   4   |   14    |  22.2%   |
+| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   5   |   13    |  27.8%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   2   |   15    |  11.8%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **28** | **283** | **9.0%** |
+| **TOTAL PLATFORM**                                                                | **311** | **29** | **282** | **9.3%** |
 
 ---
 
@@ -159,7 +159,7 @@ _Progress: 21 / 22 completed_
 
 ## Feature 2: Enterprise Dashboard
 
-_Progress: 4 / 18 completed_
+_Progress: 5 / 18 completed_
 
 ### Build Tasks
 
@@ -209,7 +209,9 @@ _Progress: 4 / 18 completed_
 
 - [ ] Disconnect the analytics source and confirm the dashboard shows the last update time and a stale state, not a fabricated live count. _(Spec L487)_
 
-- [ ] Check the date filter around midnight and on an empty reporting period. _(Spec L489)_
+- [x] Check the date filter around midnight and on an empty reporting period. _(Spec L489)_
+
+  **Verified.** The date-range test exercised all four selections around midnight in Asia/Dhaka, checking records on both sides of midnight and at the inclusive final-day boundary. An empty period returned zero for date-scoped cards and showed “No comparable period.” The focused check passed 73 assertions.
 
 - [ ] Complete the main navigation and card actions with a keyboard and at increased text size. _(Spec L490)_
 
