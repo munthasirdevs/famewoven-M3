@@ -69,7 +69,6 @@ class AuthAudit
             'password_origin' => 'A source reached the password sign-in request limit',
             'password_recovery_account' => 'An account reached the password recovery request limit',
             'password_recovery_origin' => 'A source reached the password recovery request limit',
-            'mfa_setup' => 'Repeated MFA setup failures invalidated the verification challenge',
         };
         $properties = ['scope' => $scope, 'duration_seconds' => $seconds];
         if ($portal !== null) {

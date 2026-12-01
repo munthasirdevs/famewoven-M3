@@ -42,7 +42,8 @@ class EnsureUserRole
             return redirect()->route($login)->with('error', 'Your account is unavailable. Please contact your administrator.');
         }
 
-        if ($user->requiresMultiFactor() && ! app(MultiFactorSession::class)->isVerified($request, $user)) {
+        $mfa = app(MultiFactorSession::class);
+        if ($user->requiresMultiFactor() && $mfa->hasEnrollment($user) && ! $mfa->isVerified($request, $user)) {
             $this->sessions->end($request);
 
             if ($request->expectsJson()) {

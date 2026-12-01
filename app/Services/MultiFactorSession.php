@@ -25,7 +25,6 @@ class MultiFactorSession
             'email_fingerprint' => hash('sha256', $user->email),
             'auth_epoch' => (string) $user->auth_epoch,
             'password_origin' => $passwordOrigin,
-            'setup_nonce' => bin2hex(random_bytes(32)),
         ]);
     }
 

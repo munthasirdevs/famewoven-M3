@@ -47,11 +47,6 @@ Route::prefix('auth/mfa')->name('mfa.')->group(function () {
     Route::get('/', [MultiFactorController::class, 'show'])->name('show');
 
     Route::middleware('throttle:24,1')->group(function () {
-        Route::post('/email', [MultiFactorController::class, 'email'])->block(10, 10)->name('email');
-        Route::post('/setup', [MultiFactorController::class, 'verifySetup'])->block(10, 10)->name('setup.verify');
-        Route::post('/passkey/registration-options', [MultiFactorController::class, 'registrationOptions'])
-            ->block(10, 10)->name('passkey.registration');
-        Route::post('/passkey/register', [MultiFactorController::class, 'register'])->block(10, 10)->name('passkey.register');
         Route::post('/passkey/assertion-options', [MultiFactorController::class, 'assertionOptions'])
             ->block(10, 10)->name('passkey.assertion');
         Route::post('/passkey/verify', [MultiFactorController::class, 'verify'])->block(10, 10)->name('passkey.verify');

@@ -93,7 +93,7 @@ class AuthController extends Controller
                     $guard->getProvider()->rehashPasswordIfRequired($user, $credentials);
                 }
 
-                if ($user->requiresMultiFactor()) {
+                if ($user->requiresMultiFactor() && $state->hasEnrollment($user)) {
                     $sessions->retireRecord($request);
                     $state->begin($request, $user, $portal, $throttle->origin($request));
 

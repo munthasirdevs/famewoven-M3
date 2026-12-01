@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\ActivityLog;
 use App\Models\SecurityMethod;
 use App\Models\User;
-use App\Services\MultiFactorSetupCodes;
 use App\Services\PasskeyVerifier;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -165,57 +164,29 @@ class AuthAuditTest extends TestCase
         $this->assertRestriction($logs[1], 'password_recovery_origin', 3600, secrets: [$missing, '192.0.2.48']);
     }
 
-    public function test_mfa_setup_limit_audits_the_invalidated_challenge_once_without_recording_codes(): void
+    public function test_passkey_sign_in_and_recovery_are_audited_without_credentials(): void
     {
         $admin = $this->account(User::ROLE_ADMIN);
-        $this->post('/admin/login', ['email' => $admin->email, 'password' => self::PASSWORD])->assertRedirect(route('mfa.show'));
-        $code = app(MultiFactorSetupCodes::class)->issueOperatorCode($admin);
-        $wrong = $code === '47963825' ? '84719256' : '47963825';
+        $method = $admin->securityMethods()->create([
+            'credential_id' => 'audit-passkey-id',
+            'public_key' => 'audit-public-key',
+        ]);
+        $method->forceFill([
+            'verified_at' => now(),
+            'credential_record' => ['fixture' => 'audit-credential-record'],
+        ])->save();
+        $recoveryCode = app(\App\Services\MultiFactorRecoveryCodes::class)->issue($admin)[0];
 
-        for ($attempt = 1; $attempt <= 7; $attempt++) {
-            if ($attempt === 5) {
-                $this->assertCount(0, $this->restrictions());
-            }
-            $this->postJson(route('mfa.setup.verify'), ['setup_code' => $wrong])
-                ->assertUnprocessable()->assertJsonValidationErrors('setup_code');
-        }
-
-        $this->assertCount(1, $logs = $this->restrictions());
-        $this->assertSame($admin->getKey(), $logs->first()->user_id);
-        $this->assertRestriction($logs->first(), 'mfa_setup', 0, 'admin', [$admin->email, $code, $wrong]);
-        $this->assertGuest();
-    }
-
-    public function test_verified_passkey_enrollment_and_recovery_are_audited_without_credentials(): void
-    {
-        $admin = $this->account(User::ROLE_ADMIN);
-        $method = new SecurityMethod(['user_id' => $admin->id, 'credential_id' => 'audit-passkey-id', 'public_key' => 'audit-public-key']);
         // The production verifier is tested separately. This fixture drives the audited HTTP transitions.
         $verifier = Mockery::mock(PasskeyVerifier::class);
-        $verifier->shouldReceive('registrationOptions')->once()->andReturn('{"challenge":"audit-registration-options"}');
-        $verifier->shouldReceive('register')->once()->andReturnUsing(function () use ($method): SecurityMethod {
-            $method->forceFill(['credential_record' => ['fixture' => 'audit-credential-record']])->save();
-
-            return $method;
-        });
         $verifier->shouldReceive('assertionOptions')->once()->andReturn('{"challenge":"audit-assertion-options"}');
-        $verifier->shouldReceive('verify')->once()->andReturnUsing(function () use ($method): SecurityMethod {
-            $method->forceFill(['verified_at' => now()])->save();
-
-            return $method;
-        });
+        $verifier->shouldReceive('verify')->once()->andReturn($method);
         $this->app->instance(PasskeyVerifier::class, $verifier);
 
         $credentials = ['email' => $admin->email, 'password' => self::PASSWORD];
         $this->post('/admin/login', $credentials)->assertRedirect(route('mfa.show'));
-        $setupCode = app(MultiFactorSetupCodes::class)->issueOperatorCode($admin);
-        $this->post(route('mfa.setup.verify'), ['setup_code' => $setupCode])->assertRedirect(route('mfa.show'));
-        $this->postJson(route('mfa.passkey.registration'))->assertOk();
-        $this->postJson(route('mfa.passkey.register'), ['credential' => '{"fixture":"audit-registration-credential"}'])->assertOk();
         $this->postJson(route('mfa.passkey.assertion'))->assertOk();
-        $proof = $this->postJson(route('mfa.passkey.verify'), ['credential' => '{"fixture":"audit-assertion-credential"}'])->assertOk();
-        $recoveryCode = $proof->json('recovery_codes.0');
-        $this->assertNotEmpty($recoveryCode);
+        $this->postJson(route('mfa.passkey.verify'), ['credential' => '{"fixture":"audit-assertion-credential"}'])->assertOk();
 
         $this->post('/admin/logout')->assertRedirect('/admin/login');
         $this->post('/admin/login', $credentials)->assertRedirect(route('mfa.show'));
@@ -228,15 +199,13 @@ class AuthAuditTest extends TestCase
         $this->assertRedacted($failure, [$invalidRecovery, $recoveryCode]);
         $this->post(route('mfa.recovery'), ['recovery_code' => $recoveryCode])->assertRedirect('/admin/dashboard');
 
-        $events = ['auth.mfa.enrolled', 'auth.mfa.recovered'];
-        $logs = ActivityLog::query()->whereIn('event', $events)->orderBy('id')->get();
-        $this->assertSame($events, $logs->pluck('event')->all());
-        $this->assertSame([$admin->getKey(), $admin->getKey()], $logs->pluck('user_id')->all());
-        $this->assertSame($method->getKey(), $logs->first()->properties['method_id']);
+        $logs = ActivityLog::query()->where('event', 'auth.mfa.recovered')->get();
+        $this->assertCount(1, $logs);
+        $this->assertSame($admin->getKey(), $logs->first()->user_id);
         foreach ($logs as $log) {
             $this->assertRedacted($log, [
-                $admin->email, $setupCode, $recoveryCode, 'audit-passkey-id', 'audit-public-key',
-                'audit-registration-options', 'audit-assertion-options', 'audit-registration-credential', 'audit-assertion-credential',
+                $admin->email, $recoveryCode, 'audit-passkey-id', 'audit-public-key',
+                'audit-assertion-options', 'audit-assertion-credential',
             ]);
         }
     }

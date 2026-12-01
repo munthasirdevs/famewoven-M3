@@ -3,15 +3,9 @@ const passkey = document.querySelector('[data-mfa-passkey]');
 if (passkey) {
   const button = passkey.querySelector('[data-mfa-start]');
   const status = passkey.querySelector('[data-mfa-status]');
-  const recoveryResult = passkey.querySelector('[data-mfa-recovery-result]');
-  const codeList = passkey.querySelector('[data-mfa-recovery-codes]');
-  const continueLink = passkey.querySelector('[data-mfa-continue]');
-  const registration = passkey.dataset.mfaPasskey === 'register';
-  const optionsParser = registration ? 'parseCreationOptionsFromJSON' : 'parseRequestOptionsFromJSON';
-  const operation = registration ? 'create' : 'get';
   const Credential = window.PublicKeyCredential;
-  const supported = window.isSecureContext && typeof Credential?.[optionsParser] === 'function'
-    && typeof Credential.prototype.toJSON === 'function' && typeof navigator.credentials?.[operation] === 'function';
+  const supported = window.isSecureContext && typeof Credential?.parseRequestOptionsFromJSON === 'function'
+    && typeof Credential.prototype.toJSON === 'function' && typeof navigator.credentials?.get === 'function';
 
   if (supported) {
     button.hidden = false;
@@ -49,8 +43,8 @@ if (passkey) {
     try {
       const { options } = await requestJson(passkey.dataset.optionsUrl);
       // Use the WebAuthn Level 3 JSON conversion at both sides of the browser ceremony.
-      const publicKey = Credential[optionsParser](options);
-      const credential = await navigator.credentials[operation]({ publicKey });
+      const publicKey = Credential.parseRequestOptionsFromJSON(options);
+      const credential = await navigator.credentials.get({ publicKey });
       if (!credential) throw new Error('No passkey response');
 
       status.textContent = 'Checking your passkey…';
@@ -61,11 +55,6 @@ if (passkey) {
         ? new URL(result.redirect, window.location.origin)
         : null;
       if (!destination || destination.origin !== window.location.origin) throw new Error('Invalid return address');
-
-      if (Array.isArray(result.recovery_codes) && result.recovery_codes.length > 0) {
-        showRecoveryCodes(result.recovery_codes, destination);
-        return;
-      }
 
       window.location.assign(destination.href);
     } catch (error) {
@@ -82,24 +71,4 @@ if (passkey) {
       button.focus({ preventScroll: true });
     }
   }
-
-  function showRecoveryCodes(codes, destination) {
-    for (const code of codes) {
-      const item = document.createElement('li');
-      item.textContent = code;
-      codeList.append(item);
-    }
-
-    continueLink.href = destination.href;
-    passkey.querySelector('[data-mfa-controls]').remove();
-    recoveryResult.hidden = false;
-    passkey.querySelector('[data-mfa-recovery-heading]').focus();
-  }
-
-  window.addEventListener('pagehide', () => codeList.replaceChildren());
-  window.addEventListener('pageshow', (event) => {
-    if (event.persisted && continueLink.hasAttribute('href')) {
-      window.location.replace(continueLink.href);
-    }
-  });
 }

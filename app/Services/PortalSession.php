@@ -42,7 +42,7 @@ class PortalSession
     public function hasCurrentAccess(Request $request, User $user): bool
     {
         return $user->isActive() && $user->hasRole($this->portal($request)->roles())
-            && (! $user->requiresMultiFactor() || $this->mfa->isVerified($request, $user));
+            && (! $user->requiresMultiFactor() || ! $this->mfa->hasEnrollment($user) || $this->mfa->isVerified($request, $user));
     }
 
     public function authenticatedUser(Request $request): ?User

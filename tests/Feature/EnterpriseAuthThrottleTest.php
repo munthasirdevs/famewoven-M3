@@ -3,11 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use App\Notifications\MultiFactorSetupCode;
-use App\Services\MultiFactorSetupCodes;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -177,53 +174,6 @@ class EnterpriseAuthThrottleTest extends TestCase
 
         $this->assertGuest();
         $this->assertNull($client->refresh()->last_login_at);
-    }
-
-    public function test_five_wrong_mfa_setup_codes_invalidate_the_original_challenge(): void
-    {
-        $this->travelTo(now()->startOfSecond());
-        $administrator = User::factory()->create([
-            'role' => User::ROLE_ADMIN,
-            'status' => 'active',
-            'password' => self::PASSWORD,
-        ]);
-        $this->submitPassword($administrator->email, self::PASSWORD, 'admin')->assertRedirect(route('mfa.show'));
-        $code = app(MultiFactorSetupCodes::class)->issueOperatorCode($administrator);
-        $incorrectCode = $code === '00000000' ? '11111111' : '00000000';
-        $verification = route('mfa.setup.verify');
-
-        for ($attempt = 0; $attempt < 5; $attempt++) {
-            $this->postJson($verification, ['setup_code' => $incorrectCode])
-                ->assertStatus(422)->assertJsonValidationErrors('setup_code');
-        }
-
-        $this->postJson($verification, ['setup_code' => $code])
-            ->assertStatus(422)->assertJsonValidationErrors('setup_code')
-            ->assertSessionMissing('mfa.pending.setup_verified');
-        $this->assertGuest();
-    }
-
-    public function test_an_emailed_setup_code_cannot_move_to_a_new_password_flow(): void
-    {
-        Notification::fake();
-        $administrator = User::factory()->create([
-            'role' => User::ROLE_ADMIN,
-            'status' => 'active',
-            'password' => self::PASSWORD,
-        ]);
-        $this->submitPassword($administrator->email, self::PASSWORD, 'admin')->assertRedirect(route('mfa.show'));
-        $this->post(route('mfa.email'))->assertRedirect(route('mfa.show'));
-        $code = null;
-        Notification::assertSentOnDemand(MultiFactorSetupCode::class, function (MultiFactorSetupCode $notice) use (&$code): bool {
-            $code = $notice->code;
-
-            return true;
-        });
-
-        $this->submitPassword($administrator->email, self::PASSWORD, 'admin')->assertRedirect(route('mfa.show'));
-        $this->postJson(route('mfa.setup.verify'), ['setup_code' => $code])
-            ->assertStatus(422)->assertJsonValidationErrors('setup_code');
-        $this->assertGuest();
     }
 
     private function triggerPairViolation(string $email): CarbonImmutable

@@ -23,7 +23,7 @@ class PortalSignIn
         bool $verified = false,
     ): RedirectResponse {
         abort_unless($user->isActive() && $user->hasRole($portal->roles()), 403);
-        abort_if($user->requiresMultiFactor() && ! $verified, 403);
+        abort_if($user->requiresMultiFactor() && app(MultiFactorSession::class)->hasEnrollment($user) && ! $verified, 403);
 
         try {
             $this->throttle->completedSignIn($request, $user->email);
