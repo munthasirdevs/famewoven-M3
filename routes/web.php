@@ -136,6 +136,14 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
             Route::get('/tasks/{task}', 'showTask')->whereUuid('task')->name('tasks.show');
         });
 
+    Route::middleware('can:view-work')->prefix('work')->name('work.presence.')
+        ->controller(\App\Http\Controllers\Admin\WorkPresenceController::class)->group(function () {
+            Route::post('/presence/heartbeat', 'heartbeat')->name('heartbeat');
+            Route::get('/presence/settings', 'settings')->name('settings');
+            Route::patch('/presence/settings', 'saveSettings')->name('save');
+            Route::get('/projects/{project}/presence', 'project')->whereUuid('project')->name('project');
+        });
+
     Route::middleware('can:view-staff-invoices')->prefix('invoices')->name('invoices.')->group(function () {
         Route::get('/', [InvoiceWorkspaceController::class, 'staffIndex'])->name('index');
         Route::get('/{invoice}', [InvoiceWorkspaceController::class, 'staffShow'])->whereNumber('invoice')->name('show');

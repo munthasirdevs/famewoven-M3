@@ -1,4 +1,7 @@
 @once
+  @if ($portal === \App\Enums\Portal::Admin)
+    @include('admin.work.presence-script')
+  @endif
   @push('styles')
     <style>
       .work-page, .work-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }

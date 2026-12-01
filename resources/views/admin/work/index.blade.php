@@ -13,6 +13,7 @@
         <h2 id="work-projects-heading">Projects</h2>
         <a class="workspace-action" href="{{ route('admin.work.tasks.index') }}">Browse tasks</a>
         <a class="workspace-action" href="{{ route('admin.work.notifications.index') }}" data-work-notifications-link>Work notifications</a>
+        <a class="workspace-action" href="{{ route('admin.work.presence.settings') }}" data-work-presence-settings-link>Availability settings</a>
         @if ($canCreateProject)
           <a class="workspace-action workspace-action--primary" href="{{ route('admin.work.projects.create') }}">New project</a>
         @endif

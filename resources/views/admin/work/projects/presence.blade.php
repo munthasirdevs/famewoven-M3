@@ -1,0 +1,7 @@
+<section class="workspace-panel work-stack" aria-labelledby="work-project-presence-heading" data-work-project-presence
+  data-presence-url="{{ route('admin.work.presence.project', ['project' => $project->id]) }}">
+  <h2 id="work-project-presence-heading">Project availability</h2>
+  <p class="work-muted">These estimates use the latest connection check and interaction on a Work page.</p>
+  <p role="status" data-work-presence-message>Unknown</p>
+  <ul class="work-list" role="list" aria-label="Project contact availability" data-work-presence-contacts hidden></ul>
+</section>

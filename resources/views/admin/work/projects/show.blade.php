@@ -23,6 +23,10 @@
       @endif
     </section>
 
+    @if ($canCreateTask)
+      @include('admin.work.projects.presence')
+    @endif
+
     <section class="workspace-panel work-stack" aria-labelledby="work-project-tasks">
       <div class="work-actions">
         <h2 id="work-project-tasks">Tasks</h2>

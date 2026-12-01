@@ -14,7 +14,7 @@
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  22   |   0    |  100.0%  |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  13   |   5    |  72.2%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   3   |   14    |  17.6%   |
-| [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   13  |   6     |  68.4%   |
+| [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   16  |   3     |  84.2%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |  17   |   0    |  100.0%  |
 | [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |   0   |   20    |   0.0%   |
 | [Feature 7: Sheets](#feature-7-sheets)                                            |   20    |   0   |   20    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **69** | **242** | **22.2%** |
+| **TOTAL PLATFORM**                                                                | **311** | **72** | **239** | **23.2%** |
 
 ---
 
@@ -299,7 +299,7 @@ _Progress: 3 / 17 completed_
 
 ## Feature 4: Enterprise Task Management
 
-_Progress: 13 / 19 completed_
+_Progress: 16 / 19 completed_
 
 ### Build Tasks
 
@@ -335,9 +335,13 @@ _Progress: 13 / 19 completed_
 
   **Verified.** The task detail displays append-only status, assignment, schedule, dependency, and client-sharing changes with the actor, UTC time, and before and after values. Viewers receive restricted references as neutral labels. The history tests passed 132 assertions, including former actors, independent pagination, and client and prerequisite boundaries. Isolated Chromium verified keyboard pagination and reflow at 320 CSS pixels with 200% text.
 
-- [ ] **`4.09` Implement presence as an approximate availability indicator.** Suggested defaults are a connection check every 30 seconds, Active recently after interaction within two minutes, Away after inactivity, and Offline after missed checks for two minutes. Show Unknown after service failure. These configurable defaults are not evidence of productivity or hours worked. _(Spec L656)_
+- [x] **`4.09` Implement presence as an approximate availability indicator.** Suggested defaults are a connection check every 30 seconds, Active recently after interaction within two minutes, Away after inactivity, and Offline after missed checks for two minutes. Show Unknown after service failure. These configurable defaults are not evidence of productivity or hours worked. _(Spec L656)_
 
-- [ ] **`4.10`** Limit presence visibility to people with an operational need, explain what is collected, and support manual availability where useful. Do not collect keystrokes, screenshots, microphone activity, or hidden surveillance data. A browser left open or a dropped mobile connection must not become an employment performance conclusion. _(Spec L660)_
+  **Verified.** Visible Work tabs check in every 30 seconds by default and pause polling in the background. The server distinguishes Active recently, Away, Offline, and Unknown using configurable thresholds. Passive checks do not extend portal sessions. The presence and Work regression tests passed 15 tests with 523 assertions.
+
+- [x] **`4.10`** Limit presence visibility to people with an operational need, explain what is collected, and support manual availability where useful. Do not collect keystrokes, screenshots, microphone activity, or hidden surveillance data. A browser left open or a dropped mobile connection must not become an employment performance conclusion. _(Spec L660)_
+
+  **Verified.** Administrators and the owning editor can view connection states for active project contacts. The app keeps only the latest check and interaction times. Staff can set or clear their own self-reported availability, which is displayed separately. Four presence tests passed with 115 assertions. Isolated Chromium verified keyboard settings and privacy boundaries at 320 CSS pixels with 200% text.
 
 - [x] **`4.11` Add workload and progress summaries with defined denominators.** Count active required deliverables consistently, exclude cancelled work, and disclose whether estimates or task counts determine progress. Display overdue and blocked work separately from completion percentage. _(Spec L664)_
 
@@ -367,7 +371,9 @@ _Progress: 13 / 19 completed_
 
   **Verified.** Two schedule tests passed 92 assertions. Separate authenticated editors opened the same task revision. The second submission received a conflict and preserved the first save. The editor then reviewed both versions and explicitly submitted against the latest revision. Isolated Chromium verified the same native form at 320 CSS pixels with 200% text.
 
-- [ ] Lose the presence connection and verify that the interface moves to Unknown or Offline without marking tasks late or staff absent. _(Spec L682)_
+- [x] Lose the presence connection and verify that the interface moves to Unknown or Offline without marking tasks late or staff absent. _(Spec L682)_
+
+  **Verified.** The scoped HTTP tests covered expired check-ins, role revocation, and a failing presence store. Isolated Chromium showed Offline for a missed check and Unknown after a service error. Reconnecting restored the roster. Task status, assignment, revision, and dates were preserved.
 
 - [ ] Run a recurring-task job twice and confirm exactly one occurrence is created. _(Spec L684)_
 
