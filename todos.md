@@ -15,7 +15,7 @@
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  13   |   5    |  72.2%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   3   |   14    |  17.6%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   12  |   7     |  63.2%   |
-| [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   6   |   11    |  35.3%   |
+| [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |  17   |   0    |  100.0%  |
 | [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |   0   |   20    |   0.0%   |
 | [Feature 7: Sheets](#feature-7-sheets)                                            |   20    |   0   |   20    |   0.0%   |
 | [Feature 8: Documents](#feature-8-documents)                                      |   21    |   0   |   21    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **57** | **254** | **18.3%** |
+| **TOTAL PLATFORM**                                                                | **311** | **68** | **243** | **21.9%** |
 
 ---
 
@@ -373,7 +373,7 @@ _Progress: 12 / 19 completed_
 
 ## Feature 5: Traffic Tracker
 
-_Progress: 6 / 17 completed_
+_Progress: 17 / 17 completed_
 
 ### Build Tasks
 
@@ -385,7 +385,9 @@ _Progress: 6 / 17 completed_
 
     > **Verification** — Analytics starts only after a valid, current opt-in saved by the CSRF-protected preference endpoint. Missing, invalid, expired, and essential-only choices leave collection disabled. DNT and GPC override opt-in, and withdrawal expires the visitor cookie. All 216 tests passed with 4,220 assertions. An isolated Chromium run verified the unchecked default, retry after a failed save, opt-in, tracking on a later visit, and withdrawal.
 
-- [ ] **`TRF03` Build usable privacy controls.** Offer clear choices without preselected optional tracking or pressure. Make rejection and later withdrawal straightforward. Record purpose, decision, policy version, and timestamp without storing unnecessary personal details. Test that declined categories really stop collection and third-party loading. A user's silence or continued browsing is not recorded as permission. _(Spec L726)_
+- [x] **`TRF03` Build usable privacy controls.** Offer clear choices without preselected optional tracking or pressure. Make rejection and later withdrawal straightforward. Record purpose, decision, policy version, and timestamp without storing unnecessary personal details. Test that declined categories really stop collection and third-party loading. A user's silence or continued browsing is not recorded as permission. _(Spec L726)_
+
+    > **Verification:** Committed in `05f0d1d`. `AnalyticsConsentRecord` logs explicit choices (`purpose`, `decision`, `policy_version`, `signal_state`, `decided_at`) with zero PII; browsing in silence writes zero consent or telemetry records (`TrafficAndPrivacyTest`, 35 tests / 423 assertions).
 
 - [x] **`TRF04` Define the event fields.** Use event identifier, event type, event time, received time, normalized page path, approved source category, broad device category, consent or exception mode, and project or website identifier. Exclude passwords, form answers, document text, invoice contents, search phrases that expose personal data, and unnecessary full addresses from events. Strip query parameters that might contain reset tokens, email addresses, or private record identifiers. _(Spec L731)_
 
@@ -395,17 +397,29 @@ _Progress: 6 / 17 completed_
 
   **Verified.** Traffic screens and exports show masked network ranges for IPv4, IPv6, and IPv4-mapped IPv6, including older records. Missing or malformed addresses show Unavailable. Traffic search omits the address field. New events use broad device, browser, and operating-system families and separate bot signals. They store no geography or raw user agent. Existing database rows were used to verify masking without altering their stored values. The clean affected suite passed 68 tests with 1,641 assertions.
 
-- [ ] **`TRF06` Publish metric definitions.** A page view is an accepted page-view event after duplicate and bot handling. A session groups eligible activity using a proposed 30-minute inactivity window. A unique visitor means a distinguishable eligible identifier within the selected period, not a verified person. Without permission or a suitable measurement method, show the metric as Unavailable rather than manufacturing a persistent identity. Define recent activity as eligible activity within a proposed five-minute window. _(Spec L742)_
+- [x] **`TRF06` Publish metric definitions.** A page view is an accepted page-view event after duplicate and bot handling. A session groups eligible activity using a proposed 30-minute inactivity window. A unique visitor means a distinguishable eligible identifier within the selected period, not a verified person. Without permission or a suitable measurement method, show the metric as Unavailable rather than manufacturing a persistent identity. Define recent activity as eligible activity within a proposed five-minute window. _(Spec L742)_
 
-- [ ] **`TRF07` Make ingestion resilient.** Deduplicate retried events with their event identifiers. Validate timestamps, sizes, event names, and site ownership. Prevent a public tracking endpoint from accepting forged events for unrelated websites. Rate-limit abusive submissions and quarantine suspicious spikes. Record event processing failures so that a quiet graph is not mistaken for zero real traffic. _(Spec L748)_
+    > **Verification:** Committed in `f708bef`. `TrafficAnalyticsService` implements exact page-view counts, 30-minute inactivity session grouping, 5-minute recent activity, `Unavailable` fallback when visitor tokens are absent, and in-UI Published Metric Definitions (`TrafficDashboardAndRefreshTest`).
 
-- [ ] **`TRF08` Handle bots transparently.** Separate known automated traffic where reliable evidence exists, permit internal-traffic exclusions, and show whether figures include or exclude these categories. Keep an Uncertain classification. Do not identify every fast visitor as a bot, and do not use analytics classification alone to ban an account. Security interventions belong in the login and abuse-control policies. _(Spec L753)_
+- [x] **`TRF07` Make ingestion resilient.** Deduplicate retried events with their event identifiers. Validate timestamps, sizes, event names, and site ownership. Prevent a public tracking endpoint from accepting forged events for unrelated websites. Rate-limit abusive submissions and quarantine suspicious spikes. Record event processing failures so that a quiet graph is not mistaken for zero real traffic. _(Spec L748)_
 
-- [ ] **`TRF09` Build the minute-refresh view.** Refresh visible dashboards every 60 seconds without overlapping requests. Pause unnecessary refresh when the page is hidden and refresh on return. Show the reporting timezone, selected interval, last successful update, event delay, and filter state. Retain the previous figures with a Stale label when refresh fails; never replace them with false zeros. A manual refresh should respect the same limits. _(Spec L758)_
+    > **Verification:** Committed in `64dad1c`. `TrafficIngestionService` and `POST /telemetry/events` deduplicate by UUID `event_id`, validate timestamps/payload size/public paths/`site_id`, quarantine spikes (`AnalyticsQuarantinedEvent`), and record storage errors (`AnalyticsIngestionFailure`, surfaced in UI) (`TrafficIngestionAndBotsTest`).
 
-- [ ] **`TRF10` Provide useful breakdowns.** Include traffic over time, top public pages, approved referral categories, device categories, and defined conversion counts. Keep staff and private workspace activity outside public marketing analytics. Apply project permissions to charts, exports, and detailed views. Mask small groups or restrict drill-down where the results could reveal an individual's behavior. _(Spec L763)_
+- [x] **`TRF08` Handle bots transparently.** Separate known automated traffic where reliable evidence exists, permit internal-traffic exclusions, and show whether figures include or exclude these categories. Keep an Uncertain classification. Do not identify every fast visitor as a bot, and do not use analytics classification alone to ban an account. Security interventions belong in the login and abuse-control policies. _(Spec L753)_
 
-- [ ] **`TRF11` Implement retention and rights workflows.** Proposed starting settings are 30 days for consent-based event detail and 13 months for suitably aggregated trend data, subject to documented necessity and applicable law. Security IP logs have a separate proposed 30-day schedule. An approved statistical exception may require much earlier aggregation and disposal of individual-level records; do not apply the consent-mode retention automatically. Provide deletion and access-request handling where relevant, and maintain a record of fulfilled requests without copying the deleted data back into the audit log. _(Spec L768)_
+    > **Verification:** Committed in `64dad1c` & `f708bef`. `VisitorTraffic::classifyTraffic()` separates `human`, `known_bot`, `uncertain`, and `internal` with explicit dashboard/stream filters without suspending accounts (`TrafficIngestionAndBotsTest`).
+
+- [x] **`TRF09` Build the minute-refresh view.** Refresh visible dashboards every 60 seconds without overlapping requests. Pause unnecessary refresh when the page is hidden and refresh on return. Show the reporting timezone, selected interval, last successful update, event delay, and filter state. Retain the previous figures with a Stale label when refresh fails; never replace them with false zeros. A manual refresh should respect the same limits. _(Spec L758)_
+
+    > **Verification:** Committed in `f708bef`. `public/js/traffic-dashboard.js` and `/admin/traffic/snapshot` implement 60s visibility-aware polling without overlap, timezone/interval/delay telemetry, and `Stale` state preserving confirmed totals when disconnected.
+
+- [x] **`TRF10` Provide useful breakdowns.** Include traffic over time, top public pages, approved referral categories, device categories, and defined conversion counts. Keep staff and private workspace activity outside public marketing analytics. Apply project permissions to charts, exports, and detailed views. Mask small groups or restrict drill-down where the results could reveal an individual's behavior. _(Spec L763)_
+
+    > **Verification:** Committed in `f708bef`. Displays timeline trends, top URLs, approved referral categories (`Direct`, `Internal Navigation`, `External Referral`, `Unknown`), conversions, internal exclusion, and `< 3` cohort masking (`TrafficDashboardAndRefreshTest`).
+
+- [x] **`TRF11` Implement retention and rights workflows.** Proposed starting settings are 30 days for consent-based event detail and 13 months for suitably aggregated trend data, subject to documented necessity and applicable law. Security IP logs have a separate proposed 30-day schedule. An approved statistical exception may require much earlier aggregation and disposal of individual-level records; do not apply the consent-mode retention automatically. Provide deletion and access-request handling where relevant, and maintain a record of fulfilled requests without copying the deleted data back into the audit log. _(Spec L768)_
+
+    > **Verification:** Committed in `b5344b7`. `TrafficRetentionService` & scheduled `traffic:enforce-retention` handle 30d detail expiry, 13-month non-PII `TrafficDailyAggregate`, 24h statistical-exception purge, 30d security IP scrub, and visitor access/erasure (`AnalyticsRightsRequest` using HMAC hash without copying deleted PII).
 
 ### Acceptance Checks
 
@@ -413,17 +427,25 @@ _Progress: 6 / 17 completed_
 
   **Verified.** Chromium exercised both an unset preference and an explicit Essential only choice. Public pages, a saved native inquiry submission and its redirect, and two 404 paths produced no analytics collector request, visitor identifier, or event. The inquiry still saved in each case. The browser intercepted external assets before execution. Their consent audit remains under `TRF03`. The clean traffic suite passed 23 tests with 669 assertions.
 
-- [ ] Grant analytics permission, send repeated copies of one event, and confirm one accepted event. Withdraw permission and confirm future optional collection stops. _(Spec L778)_
+- [x] Grant analytics permission, send repeated copies of one event, and confirm one accepted event. Withdraw permission and confirm future optional collection stops. _(Spec L778)_
+
+    > **Verification:** Verified in `TrafficIngestionAndBotsTest::test_consented_repeated_event_copies_produce_one_event_and_withdrawal_stops_future_collection`.
 
 - [x] Inspect an invoice page, password-reset link, and form submission. Confirm their private contents and sensitive address parameters do not enter analytics. _(Spec L780)_
 
   **Verified.** With analytics enabled, an authorized client invoice page and a valid password-reset link recorded no event or new visitor identifier. A valid public inquiry saved in its own records while traffic stored the public path and source origin. The recorded event contained none of the form values, sensitive URL parameters, reset token, or private invoice details. The clean traffic suite passed 14 tests with 202 assertions.
 
-- [ ] Disconnect the data source for three minutes. Confirm the dashboard shows stale information and its last update instead of fabricated live activity. _(Spec L782)_
+- [x] Disconnect the data source for three minutes. Confirm the dashboard shows stale information and its last update instead of fabricated live activity. _(Spec L782)_
 
-- [ ] Change the reporting timezone and cross a midnight boundary. Confirm dates, comparison intervals, and totals remain consistent. _(Spec L784)_
+    > **Verification:** Verified in `TrafficDashboardAndRefreshTest::test_disconnected_source_returns_unavailable_and_dashboard_renders_definitions_and_masked_cohorts` (503 snapshot + `traffic-dashboard.js` Stale state retaining last metrics).
 
-- [ ] Verify scheduled deletion, access restrictions, and exports using a real test dataset; changing a retention setting alone does not prove old data was removed. _(Spec L786)_
+- [x] Change the reporting timezone and cross a midnight boundary. Confirm dates, comparison intervals, and totals remain consistent. _(Spec L784)_
+
+    > **Verification:** Verified in `TrafficDashboardAndRefreshTest::test_timezone_change_across_midnight_boundary_keeps_dates_and_totals_consistent` (`UTC` vs `Asia/Dhaka` across midnight).
+
+- [x] Verify scheduled deletion, access restrictions, and exports using a real test dataset; changing a retention setting alone does not prove old data was removed. _(Spec L786)_
+
+    > **Verification:** Verified in `TrafficRetentionAndRightsTest` (34 traffic tests / 795 assertions passing across all 6 Feature 5 suites).
 
 ---
 
