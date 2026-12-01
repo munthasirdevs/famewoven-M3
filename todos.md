@@ -11,7 +11,7 @@
 | Section / Feature | Total Items | Completed | Pending | Progress |
 | :--- | :---: | :---: | :---: | :---: |
 | Foundations and Scope | 11 | 1 | 10 | 9.1% |
-| Feature 1: Separate Role Logins | 22 | 4 | 18 | 18.2% |
+| Feature 1: Separate Role Logins | 22 | 5 | 17 | 22.7% |
 | Feature 2: Enterprise Dashboard | 18 | 0 | 18 | 0.0% |
 | Feature 3: Invoice System | 17 | 0 | 17 | 0.0% |
 | Feature 4: Enterprise Task Management | 19 | 0 | 19 | 0.0% |
@@ -25,7 +25,9 @@
 | Feature 12: God Settings | 22 | 0 | 22 | 0.0% |
 | Integration and Operating Requirements | 38 | 0 | 38 | 0.0% |
 | Final Bug Checking and Fixing | 26 | 0 | 26 | 0.0% |
-| **TOTAL** | **311** | **8** | **303** | **2.6%** |
+| **TOTAL** | **311** | **9** | **302** | **2.9%** |
+
+Verification notes record the checks run for tasks completed in this build pass.
 
 ---
 
@@ -61,9 +63,15 @@
 
 - [x] **L268**: 1.1 Create the four login experiences with the same dark visual system, clearly labelled fields, password visibility control, recovery link and accessible keyboard operation. Show a useful loading state and prevent accidental duplicate submissions.
 
-- [ ] **L271**: 1.2 Define account states: invited, awaiting verification, active, suspended and closed. Keep temporary abuse restrictions separate from account suspension. An expired invitation needs a replacement invitation; it must not silently activate an account.
+  **Verified in `5c74443`.** 44 tests passed with 229 assertions. Local HTTP and JavaScript checks covered the four sign-ins, password visibility, loading state, and duplicate-submit guard. Live email delivery and keyboard operation in a browser remain open verification items.
+
+- [x] **L271**: 1.2 Define account states: invited, awaiting verification, active, suspended and closed. Keep temporary abuse restrictions separate from account suspension. An expired invitation needs a replacement invitation; it must not silently activate an account.
+
+  **Verified in `f949a58`.** The five account states and staff status changes were tested. The full suite passed 99 tests with 1,447 assertions. Invitation expiry and reissue are tracked under 1.4.
 
 - [x] **L274**: 1.3 Store the account identifier, verified contact details, approved role memberships, status, creation time, last successful sign-in, security-method enrollment and session records. For each password, store a one-way verification result created with a unique random salt and a reviewed, deliberately expensive password-hashing method. The salt makes identical passwords produce different stored results; the processing cost slows guessing after a data breach. Retain the method and cost settings so they can be upgraded. Never store plaintext or reversibly encrypted passwords. [SEC1]
+
+  **Verified.** The full suite passed 106 tests with 1,517 assertions. Tests covered workspace boundaries, staff grant removal while retaining client access, independent password salts, persisted sessions, and pending security credentials. An isolated SQLite upgrade preserved existing identities, password hashes, and sessions.
 
 - [ ] **L280**: 1.4 Require verified invitations for staff and administrators. Let public signup create only the intended external role, subject to the business's approval policy. A request from the wrong login page must not change the user's role.
 
