@@ -11,7 +11,7 @@
 | Section / Module                                                                  |  Total  | Done  | Pending | Progress |
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
-| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  18   |   4    |  81.8%   |
+| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  19   |   3    |  86.4%   |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   0   |   18    |   0.0%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **22** | **289** | **7.1%** |
+| **TOTAL PLATFORM**                                                                | **311** | **23** | **288** | **7.4%** |
 
 ---
 
@@ -63,7 +63,7 @@ _Progress: 1 / 11 completed_
 
 ## Feature 1: Separate Role Logins
 
-_Progress: 18 / 22 completed_
+_Progress: 19 / 22 completed_
 
 ### Build Tasks
 
@@ -141,7 +141,9 @@ _Progress: 18 / 22 completed_
 
   **Verified.** The HTTP recovery tests covered the 15-minute deadline and single use. A successful reset left the user signed out and preserved their role and enrolled security method. Signing in with the new password still required the MFA challenge.
 
-- [ ] Logging out and suspending an account revoke the affected access; a copied old session cannot continue private work. _(Spec L411)_
+- [x] Logging out and suspending an account revoke the affected access; a copied old session cannot continue private work. _(Spec L411)_
+
+  **Verified.** Database-backed session tests replayed the old cookie after logout and after suspension and reactivation. The old cookie could not open the private workspace, and a new sign-in produced a different session identifier.
 
 - [ ] Rate-limit or authentication-service failure produces a controlled retry path and an alert rather than unrestricted login. _(Spec L413)_
 
