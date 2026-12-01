@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\OnboardingStatus;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class OnboardingRequest extends Model
+{
+    protected $fillable = [
+        'workspace_id',
+        'email',
+        'name',
+        'purpose',
+        'role',
+        'status',
+        'user_id',
+        'issued_by_user_id',
+        'reviewed_by_user_id',
+        'expires_at',
+        'verified_at',
+        'reviewed_at',
+    ];
+
+    protected $hidden = ['token_digest'];
+
+    protected function casts(): array
+    {
+        return [
+            'status' => OnboardingStatus::class,
+            'expires_at' => 'datetime',
+            'verified_at' => 'datetime',
+            'reviewed_at' => 'datetime',
+        ];
+    }
+
+    public function workspace(): BelongsTo
+    {
+        return $this->belongsTo(Workspace::class);
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function issuedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'issued_by_user_id');
+    }
+
+    public function reviewedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by_user_id');
+    }
+}

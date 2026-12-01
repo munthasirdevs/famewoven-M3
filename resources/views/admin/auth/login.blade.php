@@ -52,5 +52,10 @@
       <button class="portal-button" type="submit" data-submit-button>Sign in</button>
     </form>
     <p class="portal-sr-only" role="status" data-login-status></p>
+    @if ($portal['slug'] !== 'admin')
+      <div class="portal-meta">
+        <a class="portal-link" href="{{ route(\App\Enums\Portal::from($portal['slug'])->routeName('signup')) }}">Request access</a>
+      </div>
+    @endif
   </div>
 @endsection

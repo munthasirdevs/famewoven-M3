@@ -5,58 +5,49 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\AccountStatus;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\ActivityLogger;
+use App\Services\OnboardingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
-    public function index()
+    public function index(OnboardingService $onboarding)
     {
         $users = User::staff()->latest()->paginate(20);
         $roles = User::roles();
+        $invitationRoles = array_filter(
+            $roles,
+            fn (string $role): bool => $onboarding->mayInviteStaff(Auth::user(), $role),
+            ARRAY_FILTER_USE_KEY,
+        );
 
-        return view('admin.users.index', compact('users', 'roles'));
+        return view('admin.users.index', compact('users', 'roles', 'invitationRoles'));
     }
 
-    public function store(Request $request)
+    public function store(Request $request, OnboardingService $onboarding)
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
+            'email' => 'required|string|email|max:255',
             'role' => ['required', Rule::in(array_keys(User::roles()))],
-            'password' => ['required', Password::min(8)],
         ]);
 
-        $user = DB::transaction(function () use ($validated): User {
-            $user = User::create([
-                'name' => $validated['name'],
-                'email' => strtolower($validated['email']),
-                'role' => $validated['role'],
-                'status' => AccountStatus::Active->value,
-                'password' => Hash::make($validated['password']),
-            ]);
+        $sent = $onboarding->inviteStaff($request->user(), $validated['email'], $validated['name'], $validated['role']);
 
-            ActivityLogger::log(
-                'admin.user_created',
-                "Created staff user {$user->name} ({$user->email}) with role {$validated['role']}",
-                ['id' => $user->id, 'role' => $validated['role']]
-            );
-
-            return $user;
-        });
-
-        return back()->with('success', "Staff account for {$user->name} created successfully.");
+        return $sent
+            ? back()->with('success', 'Invitation sent. Staff access starts after email verification.')
+            : back()->with('error', 'Invitation saved. Email delivery failed. Check the mail configuration and send it again.');
     }
 
     public function update(Request $request, User $user)
     {
         return DB::transaction(function () use ($request, $user) {
+            $this->lockWorkspace();
             $staff = User::staff()->lockForUpdate()->findOrFail($user->getKey());
             $validated = $request->validate([
                 'name' => 'sometimes|string|max:255',
@@ -64,6 +55,7 @@ class UserController extends Controller
                 'status' => ['required', Rule::enum(AccountStatus::class)],
             ]);
             $requestedStatus = AccountStatus::from($validated['status']);
+            $this->authorizeStaffChange($staff, $validated['role']);
 
             if ($staff->id === Auth::id() && $requestedStatus === AccountStatus::Suspended) {
                 return back()->with('error', 'You cannot suspend your own active administrative session.');
@@ -80,6 +72,9 @@ class UserController extends Controller
             $oldRole = $staff->staffRole();
             $oldStatus = $staff->status;
             $role = $validated['role'];
+            if ($role !== User::ROLE_SUPER_ADMIN || $requestedStatus !== AccountStatus::Active) {
+                $this->preserveAdministratorAccess($staff);
+            }
             $staff->replaceStaffRole($role);
             $staff->update($validated);
 
@@ -96,11 +91,14 @@ class UserController extends Controller
     public function destroy(User $user)
     {
         return DB::transaction(function () use ($user) {
+            $this->lockWorkspace();
             $staff = User::staff()->lockForUpdate()->findOrFail($user->getKey());
+            $this->authorizeStaffChange($staff);
             if ($staff->id === Auth::id()) {
                 return back()->with('error', 'You cannot delete your own administrative account.');
             }
 
+            $this->preserveAdministratorAccess($staff);
             $staff->memberships()->inDefaultWorkspace()->whereIn('role', array_keys(User::roles()))->delete();
             if ($staff->memberships()->exists()) {
                 ActivityLogger::log('admin.staff_access_revoked', "Removed staff access for {$staff->name}", ['id' => $staff->id]);
@@ -113,5 +111,38 @@ class UserController extends Controller
 
             return back()->with('success', "User {$staff->name} has been removed.");
         });
+    }
+
+    private function authorizeStaffChange(User $staff, ?string $newRole = null): void
+    {
+        $actor = Auth::user()->fresh();
+        abort_unless($actor?->isActive() && $actor->isAdmin(), 403);
+
+        $privileged = [User::ROLE_SUPER_ADMIN, User::ROLE_ADMIN];
+        abort_unless(
+            $actor->isSuperAdmin()
+                || (! $staff->hasRole($privileged) && ! in_array($newRole, $privileged, true)),
+            403,
+        );
+    }
+
+    private function lockWorkspace(): void
+    {
+        Workspace::query()->where('slug', Workspace::DEFAULT_SLUG)->lockForUpdate()->firstOrFail();
+    }
+
+    private function preserveAdministratorAccess(User $staff): void
+    {
+        if (! $staff->isActive() || ! $staff->isSuperAdmin()) {
+            return;
+        }
+
+        $otherAdministratorExists = User::query()->whereKeyNot($staff->getKey())
+            ->where('status', AccountStatus::Active->value)
+            ->whereHas('memberships', fn ($membership) => $membership->inDefaultWorkspace()->where('role', User::ROLE_SUPER_ADMIN))
+            ->exists();
+        if (! $otherAdministratorExists) {
+            throw ValidationException::withMessages(['role' => 'The workspace must retain an active super administrator.']);
+        }
     }
 }

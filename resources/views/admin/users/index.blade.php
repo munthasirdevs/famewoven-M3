@@ -6,72 +6,75 @@
 @section('content')
 <div class="space-y-8">
 
-  <!-- Header & Add User Toggle -->
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div>
       <div class="label-caps text-[#D4F54F] mb-1">Access Control Architecture</div>
       <h2 class="font-head text-2xl font-bold text-[#F2F5EC]">Administrative Staff & Roles</h2>
       <p class="text-xs text-[#9AA391] mt-1">Govern RBAC permissions across Super Admin, Admin, Editor, and Viewer tiers.</p>
     </div>
-    <div>
-      <button onclick="document.getElementById('create-user-modal').classList.toggle('hidden')"
+    <div class="flex flex-wrap items-center gap-3">
+      <a href="{{ route('admin.onboarding.index') }}" class="px-5 py-2.5 rounded-full border border-white/20 text-[#F2F5EC] font-semibold text-sm hover:border-[#D4F54F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D4F54F]">
+        Review access requests
+      </a>
+      <button type="button" onclick="document.getElementById('invite-staff-dialog').showModal()"
         class="px-5 py-2.5 rounded-full bg-[#D4F54F] text-[#101210] font-mono text-xs font-bold uppercase tracking-wider hover:bg-[#F0FFB0] transition-colors flex items-center gap-2 shadow-lg shadow-[#D4F54F]/20">
-        <span>+ Add Staff Member</span>
+        Invite staff member
       </button>
     </div>
   </div>
 
-  <!-- Create User Modal -->
-  <div id="create-user-modal" class="hidden fixed inset-0 z-50 bg-black/80 grid place-items-center p-4">
-    <div class="glass p-8 rounded-3xl max-w-lg w-full border border-white/10 relative">
+  @if (old('email') !== null && $errors->any())
+    <ul class="list-disc space-y-1 rounded-xl border border-red-500/30 bg-red-500/10 py-3 pl-8 pr-4 text-sm text-red-200" role="alert">
+      @foreach ($errors->all() as $error)
+        <li>{{ $error }}</li>
+      @endforeach
+    </ul>
+  @endif
+
+  <dialog id="invite-staff-dialog" aria-labelledby="invite-staff-title"
+    class="glass p-6 sm:p-8 rounded-3xl max-w-lg w-[calc(100%-2rem)] border border-white/10 bg-[#0E120C] text-[#F2F5EC] backdrop:bg-black/80">
       <div class="flex items-center justify-between mb-6 pb-3 border-b border-white/10">
         <div>
-          <div class="label-caps text-[#D4F54F] mb-1">Provision Account</div>
-          <h3 class="font-head text-xl font-bold text-[#F2F5EC]">Create Staff Member</h3>
+          <h3 id="invite-staff-title" class="font-head text-xl font-bold text-[#F2F5EC]">Invite staff member</h3>
+          <p class="mt-1 text-sm text-[#9AA391]">The recipient must verify their email to accept the invitation.</p>
         </div>
-        <button onclick="document.getElementById('create-user-modal').classList.add('hidden')" class="text-[#9AA391] hover:text-white">✕</button>
       </div>
 
       <form action="{{ route('admin.users.store') }}" method="POST" class="space-y-4">
         @csrf
         <div>
-          <label class="block text-xs font-mono uppercase tracking-wider text-[#9AA391] mb-2">Full Name</label>
-          <input type="text" name="name" required class="w-full px-4 py-2.5 bg-white/[0.04] border border-white/10 rounded-xl text-xs text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
+          <label for="invite-name" class="block text-xs font-mono uppercase tracking-wider text-[#9AA391] mb-2">Full name</label>
+          <input id="invite-name" type="text" name="name" value="{{ old('email') !== null && is_string(old('name')) ? old('name') : '' }}" autocomplete="name" maxlength="255" required autofocus
+            class="w-full px-4 py-2.5 bg-white/[0.04] border border-white/20 rounded-xl text-sm text-[#F2F5EC] focus:border-[#D4F54F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D4F54F]">
         </div>
 
         <div>
-          <label class="block text-xs font-mono uppercase tracking-wider text-[#9AA391] mb-2">Work Email</label>
-          <input type="email" name="email" required class="w-full px-4 py-2.5 bg-white/[0.04] border border-white/10 rounded-xl text-xs text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
+          <label for="invite-email" class="block text-xs font-mono uppercase tracking-wider text-[#9AA391] mb-2">Work email</label>
+          <input id="invite-email" type="email" name="email" value="{{ is_string(old('email')) ? old('email') : '' }}" autocomplete="email" maxlength="255" required
+            class="w-full px-4 py-2.5 bg-white/[0.04] border border-white/20 rounded-xl text-sm text-[#F2F5EC] focus:border-[#D4F54F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D4F54F]">
         </div>
 
         <div>
-          <label class="block text-xs font-mono uppercase tracking-wider text-[#9AA391] mb-2">Role Tier</label>
-          <select name="role" required class="w-full px-4 py-2.5 bg-white/[0.04] border border-white/10 rounded-xl text-xs font-mono text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
-            <option value="viewer" class="bg-[#101210]">Viewer (Read-only submissions & metrics)</option>
-            <option value="editor" class="bg-[#101210]">Editor (View and update lead stages)</option>
-            <option value="admin" class="bg-[#101210]">Admin (Full manage access, logs, exports)</option>
-            <option value="super_admin" class="bg-[#101210]">Super Admin (Complete system governance)</option>
+          <label for="invite-role" class="block text-xs font-mono uppercase tracking-wider text-[#9AA391] mb-2">Staff role</label>
+          <select id="invite-role" name="role" required class="w-full px-4 py-2.5 bg-white/[0.04] border border-white/20 rounded-xl text-sm text-[#F2F5EC] focus:border-[#D4F54F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D4F54F]">
+            @foreach (array_reverse($invitationRoles, true) as $key => $label)
+              <option value="{{ $key }}" @selected(old('email') !== null && old('role') === $key) class="bg-[#101210]">{{ $label }}</option>
+            @endforeach
           </select>
         </div>
 
-        <div>
-          <label class="block text-xs font-mono uppercase tracking-wider text-[#9AA391] mb-2">Temporary Password (min 8 chars)</label>
-          <input type="password" name="password" required class="w-full px-4 py-2.5 bg-white/[0.04] border border-white/10 rounded-xl text-xs text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
-        </div>
-
         <div class="pt-4 flex items-center justify-end gap-3">
-          <button type="button" onclick="document.getElementById('create-user-modal').classList.add('hidden')"
+          <button type="button" onclick="document.getElementById('invite-staff-dialog').close()"
             class="px-4 py-2 rounded-xl text-xs font-mono text-[#9AA391] hover:text-white">
             Cancel
           </button>
           <button type="submit"
             class="px-6 py-2.5 rounded-full bg-[#D4F54F] text-[#101210] font-mono text-xs font-bold uppercase tracking-wider hover:bg-[#F0FFB0] transition-colors">
-            Create User
+            Send invitation
           </button>
         </div>
       </form>
-    </div>
-  </div>
+  </dialog>
 
   <!-- Users Table -->
   <div class="glass rounded-3xl border border-white/10 overflow-hidden">
