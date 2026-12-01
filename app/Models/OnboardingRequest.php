@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\OnboardingStatus;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -33,6 +34,13 @@ class OnboardingRequest extends Model
             'verified_at' => 'datetime',
             'reviewed_at' => 'datetime',
         ];
+    }
+
+    public function scopeAwaitingReview(Builder $query, int $workspaceId): void
+    {
+        $query->where('workspace_id', $workspaceId)
+            ->where('status', OnboardingStatus::PendingApproval->value)
+            ->whereNotNull('verified_at');
     }
 
     public function workspace(): BelongsTo

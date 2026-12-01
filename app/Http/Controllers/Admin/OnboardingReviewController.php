@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\OnboardingStatus;
 use App\Http\Controllers\Controller;
 use App\Models\OnboardingRequest;
 use App\Models\Workspace;
@@ -15,9 +14,7 @@ class OnboardingReviewController extends Controller
     public function index()
     {
         $requests = OnboardingRequest::query()
-            ->where('workspace_id', Workspace::defaultId())
-            ->where('status', OnboardingStatus::PendingApproval->value)
-            ->whereNotNull('verified_at')
+            ->awaitingReview(Workspace::defaultId())
             ->latest('verified_at')
             ->paginate(20);
 

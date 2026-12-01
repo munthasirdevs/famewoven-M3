@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\Portal;
 use App\Exceptions\LoginRestricted;
 use App\Http\Controllers\Controller;
+use App\Models\OnboardingRequest;
 use App\Models\User;
+use App\Models\Workspace;
 use App\Services\AuthAudit;
 use App\Services\LoginThrottle;
 use App\Services\MultiFactorSession;
@@ -31,7 +33,22 @@ class AuthController extends Controller
 
     public function showPortal(Request $request)
     {
-        return view('portals.home', ['portal' => Portal::forRequest($request)->viewData()]);
+        $portal = Portal::forRequest($request);
+        $accessRequests = OnboardingRequest::query()
+            ->where('workspace_id', Workspace::defaultId())
+            ->where('user_id', $request->user()->getKey())
+            ->where('purpose', $portal->value)
+            ->whereIn('role', $portal->roles())
+            ->whereNotNull('verified_at')
+            ->latest('verified_at')
+            ->latest('id')
+            ->limit(5)
+            ->get(['status', 'verified_at', 'reviewed_at']);
+
+        return view('portals.home', [
+            'portal' => $portal->viewData(),
+            'accessRequests' => $accessRequests,
+        ]);
     }
 
     public function login(Request $request, MultiFactorSession $state, PortalSignIn $signIn, LoginThrottle $throttle, PortalSession $sessions)

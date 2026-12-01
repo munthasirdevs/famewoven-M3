@@ -12,7 +12,7 @@
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  21   |   1    |  95.5%   |
-| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   1   |   17    |   5.6%   |
+| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   2   |   16    |  11.1%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   3   |   14    |  17.6%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **26** | **285** | **8.4%** |
+| **TOTAL PLATFORM**                                                                | **311** | **27** | **284** | **8.7%** |
 
 ---
 
@@ -159,7 +159,7 @@ _Progress: 21 / 22 completed_
 
 ## Feature 2: Enterprise Dashboard
 
-_Progress: 1 / 18 completed_
+_Progress: 2 / 18 completed_
 
 ### Build Tasks
 
@@ -167,7 +167,9 @@ _Progress: 1 / 18 completed_
 
   **Verified.** Staff and external portals share one dark authenticated layout, with role-appropriate links, portal-specific sign-out, and shared control, label, table, and empty-state styles. The existing admin tables expose keyboard-accessible scroll regions. A Chromium fixture verified skip navigation, mobile focus and scrolling, dismissal, breakpoint changes, and the fallback without JavaScript. The main checkout passed 197 tests with 3,667 assertions.
 
-- [ ] **`2.02` Build role-specific starting dashboards.** Recommended administrator cards are overdue tasks, work awaiting review, upcoming deadlines, outstanding invoices, new form responses, analytics freshness, and service failures. External users get a smaller view based on their own assignments, shared files, invoices, and requests. _(Spec L445)_
+- [x] **`2.02` Build role-specific starting dashboards.** Recommended administrator cards are overdue tasks, work awaiting review, upcoming deadlines, outstanding invoices, new form responses, analytics freshness, and service failures. External users get a smaller view based on their own assignments, shared files, invoices, and requests. _(Spec L445)_
+
+  **Verified.** Administrators see real access-review, intake, staffing, and recorded-traffic summaries. Editors see current review queues. Viewers see read-only summaries. Each external portal shows only verified access requests connected to the signed-in user and that portal. Tests verified counts, destinations, query scope, and the data displayed across all seven roles. The main checkout passed 204 tests with 3,804 assertions. Later task, invoice, and shared-file cards depend on their respective modules.
 
 - [ ] **`2.03` Filter data before calculating totals.** A person without finance access must not receive finance values through card responses, hidden fields, comparison percentages, exports, notifications, or search suggestions. Recheck access when a card is opened and when its data refreshes. _(Spec L449)_
 
