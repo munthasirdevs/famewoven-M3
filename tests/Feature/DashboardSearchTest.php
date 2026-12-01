@@ -127,7 +127,7 @@ class DashboardSearchTest extends TestCase
         $this->post($endpoint, ['dashboard_query' => 'ORCHID'])->assertStatus(419);
         $this->post($endpoint, ['dashboard_query' => 'ORCHID', '_token' => session()->token()])
             ->assertOk()->assertViewIs('admin.dashboard-search')->assertViewMissing('dashboard_query')
-            ->assertHeader('Referrer-Policy', 'no-referrer')
+            ->assertHeader('Referrer-Policy', 'strict-origin')
             ->assertSee($record->company_name)->assertDontSee('ORCHID');
     }
 

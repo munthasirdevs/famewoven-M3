@@ -1,4 +1,8 @@
-@php($searchDates = $dashboardDateRange?->destinationParameters() ?? [])
+@php
+  $searchDates = $dashboardSearchReturnParameters
+    ?? $dashboardDateRange?->destinationParameters()
+    ?? (!empty($savedDashboardFilter) ? $dashboardPreferenceParameters : []);
+@endphp
 
 <form method="POST" action="{{ route('admin.dashboard.search', $searchDates) }}" role="search"
   aria-labelledby="dashboard-search-heading" class="workspace-panel grid gap-4" data-dashboard-search

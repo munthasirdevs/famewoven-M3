@@ -19,8 +19,9 @@
   $recordFilters = ($pendingOnly ? ['list_status' => 'pending'] : []) + $resolvedDates;
   $cardsByKey = collect($cards)->keyBy('key');
   $hasUnavailableCards = $cardsByKey->contains(fn ($card) => $card['value'] === null);
-  $dashboardReset = route('admin.dashboard');
-  $dashboardReload = route('admin.dashboard', $resolvedDates);
+  $dashboardUnfiltered = $savedDashboardFilter === [] ? [] : ['dashboard_date_range' => ''];
+  $dashboardReset = route('admin.dashboard', $dashboardUnfiltered);
+  $dashboardReload = route('admin.dashboard', $resolvedDates ?: $dashboardUnfiltered);
   $trafficEmpty = $dashboardDateRange ? 'No traffic recorded in this period.' : 'No traffic recorded today.';
   $trafficTimePrefix = $dashboardDateRange ? 'Last recorded ' : 'Today · Last recorded ';
   $recordLists = [
@@ -82,12 +83,19 @@
     :is([data-dashboard-refresh-metrics], [data-dashboard-refresh], [data-dashboard-sign-in])[hidden] { display: none; }
     [data-dashboard-refresh-metrics][aria-busy="true"] { cursor: progress; }
     .dashboard-preview-action { display: inline-block; margin-top: .5rem; color: var(--workspace-accent); text-decoration: underline; text-underline-offset: .2em; }
-    .dashboard-definitions { padding-block: .625rem; }
-    .dashboard-definitions summary { padding-block: .5rem; font-weight: 600; cursor: pointer; }
+    :is(.dashboard-definitions, .dashboard-preferences) { padding-block: .625rem; }
+    :is(.dashboard-definitions, .dashboard-preferences) summary { padding-block: .5rem; font-weight: 600; cursor: pointer; }
     .dashboard-definitions dl { margin: .25rem 0 0; }
     .dashboard-definitions dl > div { padding-block: .75rem; border-top: 1px solid var(--workspace-line); }
     .dashboard-definitions dt { font-weight: 600; }
     .dashboard-definitions dd { margin: .125rem 0 0; color: var(--workspace-muted); font-size: .875rem; }
+    .dashboard-preference-body { display: grid; gap: 1.5rem; padding-block: .75rem; }
+    .dashboard-preference-body h3 { margin-bottom: .5rem; font-weight: 700; }
+    .dashboard-widget-order { list-style: decimal; margin: 0; padding-inline-start: 1.5rem; }
+    .dashboard-widget-order li { padding-block: .75rem; border-top: 1px solid var(--workspace-line); }
+    .dashboard-widget-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; }
+    .dashboard-widget-row > span { overflow-wrap: anywhere; }
+    .dashboard-filter-preferences { display: grid; gap: .5rem; }
     .dashboard-records h2 { color: var(--workspace-text); font-size: 1.125rem; font-weight: 700; }
     .dashboard-record-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; }
     .dashboard-record-list, .dashboard-records .workspace-empty { margin-top: .875rem; }
@@ -214,6 +222,8 @@
         </a>
       @endforeach
     </section>
+
+    @include('admin.partials.dashboard-preferences')
 
     <details class="workspace-panel dashboard-definitions" data-dashboard-definitions data-dashboard-protected>
       <summary>How these metrics are counted</summary>

@@ -8,7 +8,7 @@
     @if ($dashboardDateRange)
       @include('admin.partials.dashboard-record-range', ['dateRange' => $dashboardDateRange])
     @else
-      <div><a class="workspace-action" href="{{ route('admin.dashboard') }}">Back to dashboard</a></div>
+      <div><a class="workspace-action" href="{{ route('admin.dashboard', $dashboardSearchReturnParameters) }}">Back to dashboard</a></div>
     @endif
 
     @include('admin.partials.dashboard-search-form', ['heading' => 'Search again'])

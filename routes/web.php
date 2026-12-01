@@ -87,6 +87,7 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/metrics', [DashboardController::class, 'metrics'])->name('dashboard.metrics');
+    Route::post('/dashboard/preferences', [DashboardController::class, 'preferences'])->name('dashboard.preferences');
     Route::post('/dashboard/search', [DashboardController::class, 'search'])
         ->middleware('throttle:30,1,dashboard-search:')->name('dashboard.search');
 

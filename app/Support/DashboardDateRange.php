@@ -27,7 +27,12 @@ class DashboardDateRange
 
     public static function fromRequest(Request $request): ?self
     {
-        $validator = Validator::make($request->query(), [
+        return self::fromParameters($request->query());
+    }
+
+    public static function fromParameters(array $parameters): ?self
+    {
+        $validator = Validator::make($parameters, [
             'dashboard_date_range' => ['nullable', 'string', Rule::in(array_keys(self::PRESETS))],
             'dashboard_from' => ['exclude_unless:dashboard_date_range,custom', 'required', 'date_format:Y-m-d'],
             'dashboard_to' => ['exclude_unless:dashboard_date_range,custom', 'required', 'date_format:Y-m-d', 'after_or_equal:dashboard_from'],

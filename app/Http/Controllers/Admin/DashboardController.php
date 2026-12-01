@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\AccountStatus;
 use App\Http\Controllers\Controller;
 use App\Models\CreatorApplication;
+use App\Models\DashboardPreference;
 use App\Models\NewsletterSubscription;
 use App\Models\OnboardingRequest;
 use App\Models\StrategyCall;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Models\VisitorTraffic;
 use App\Models\Workspace;
 use App\Support\DashboardDateRange;
+use App\Support\DashboardWidgets;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,18 +26,40 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class DashboardController extends Controller
 {
     public function index(Request $request): View
     {
-        return view('admin.dashboard', $this->dashboardData($request, includeRecent: true));
+        $mode = $this->dashboardMode($request);
+        [$preference, $dashboardPreferenceState] = $this->preferencesFor($request->user());
+        $savedRange = null;
+        if ($preference !== null) {
+            try {
+                $savedRange = DashboardDateRange::fromParameters($preference->dateParameters());
+            } catch (ValidationException) {
+                // A malformed saved range does not affect the dashboard's current data.
+            }
+        }
+
+        $range = $request->query->has('dashboard_date_range') ? DashboardDateRange::fromRequest($request) : $savedRange;
+        $data = $this->dashboardData($mode, $range, includeRecent: true);
+        $cards = array_column($data['cards'], null, 'key');
+        $order = DashboardWidgets::ordered($preference?->card_order, array_keys($cards));
+        $data['cards'] = array_map(fn (string $key): array => $cards[$key], $order);
+
+        return view('admin.dashboard', $data + [
+            'dashboardPreferenceState' => $dashboardPreferenceState,
+            'savedDashboardFilter' => $savedRange?->selectionParameters() ?? [],
+            'dashboardPreferenceParameters' => $range?->selectionParameters() ?? ['dashboard_date_range' => ''],
+        ]);
     }
 
     public function metrics(Request $request): JsonResponse
     {
-        $data = $this->dashboardData($request, includeRecent: false);
+        $data = $this->dashboardData($this->dashboardMode($request), DashboardDateRange::fromRequest($request), includeRecent: false);
         $cards = [];
         foreach ($data['cards'] as $card) {
             $cards[$card['key']] = [
@@ -53,12 +77,95 @@ class DashboardController extends Controller
         ])->header('Cache-Control', 'no-store, private');
     }
 
+    public function preferences(Request $request): RedirectResponse
+    {
+        $range = DashboardDateRange::fromRequest($request);
+        $parameters = $range?->selectionParameters() ?? ['dashboard_date_range' => ''];
+        $dashboardUrl = route('admin.dashboard', $parameters);
+        try {
+            $validated = Validator::make($request->isJson() ? $request->json()->all() : $request->post(), [
+                'operation' => ['required', 'string', Rule::in(['move', 'save-filter', 'clear-filter'])],
+                'key' => ['exclude_unless:operation,move', 'required', 'string'],
+                'direction' => ['exclude_unless:operation,move', 'required', 'string', Rule::in(['up', 'down'])],
+            ])->validate();
+        } catch (ValidationException $error) {
+            throw $error->redirectTo($dashboardUrl);
+        }
+        $operation = $validated['operation'];
+        if ($operation === 'save-filter' && $range === null) {
+            throw ValidationException::withMessages([
+                'dashboard_date_range' => 'Apply a date range before saving it.',
+            ])->redirectTo($dashboardUrl);
+        }
+
+        $user = $request->user();
+        try {
+            $saved = $user->getConnection()->transaction(function () use ($user, $validated, $operation, $range, $dashboardUrl): bool {
+                $actor = $user->newModelQuery()->lockForUpdate()->find($user->getKey(), ['id', 'status', 'auth_epoch']);
+                abort_unless($actor?->isActive() && $actor->auth_epoch === $user->auth_epoch, 403);
+
+                $mode = DashboardWidgets::mode($actor->staffRole()) ?? abort(403);
+                $permitted = DashboardWidgets::permitted($mode);
+                if ($operation === 'move' && ! in_array($validated['key'], $permitted, true)) {
+                    throw ValidationException::withMessages([
+                        'key' => 'Select a widget on your dashboard.',
+                    ])->redirectTo($dashboardUrl);
+                }
+                if (! DashboardPreference::installedFor($actor)) {
+                    return false;
+                }
+
+                $preference = DashboardPreference::forUser($actor)->firstOrNew(['user_id' => $actor->getKey()]);
+                if ($operation === 'move') {
+                    $preference->move($validated['key'], $validated['direction'], $permitted);
+                } elseif ($operation === 'save-filter' || $preference->exists) {
+                    $preference->saveFilter($operation === 'save-filter' ? $range : null);
+                }
+
+                return true;
+            }, attempts: 3);
+        } catch (QueryException $error) {
+            DashboardPreference::reportUnavailable($error);
+
+            return redirect()->to($dashboardUrl)->with('error', 'Dashboard preferences are temporarily unavailable. Try again shortly.');
+        }
+
+        if (! $saved) {
+            return redirect()->to($dashboardUrl)->with('error', 'Dashboard preferences need a workspace update.');
+        }
+
+        return redirect()->route('admin.dashboard', $operation === 'clear-filter' ? [] : $parameters)
+            ->with('dashboardPreferenceFocus', $validated)
+            ->with('success', match ($operation) {
+                'move' => 'Dashboard widget order saved.',
+                'save-filter' => 'Dashboard date filter saved.',
+                'clear-filter' => 'Saved dashboard date filter cleared.',
+            });
+    }
+
+    private function preferencesFor(User $user): array
+    {
+        try {
+            if (! DashboardPreference::installedFor($user)) {
+                return [null, 'setup'];
+            }
+
+            return [DashboardPreference::forUser($user)->first(), 'ready'];
+        } catch (QueryException $error) {
+            DashboardPreference::reportUnavailable($error);
+
+            return [null, 'unavailable'];
+        }
+    }
+
     public function search(Request $request): Response|JsonResponse|RedirectResponse
     {
         $dashboardMode = $this->dashboardMode($request);
-        $dashboardDateRange = null;
+        $dashboardSearchReturnParameters = [];
         try {
             $dashboardDateRange = DashboardDateRange::fromRequest($request);
+            $dashboardSearchReturnParameters = $dashboardDateRange?->destinationParameters()
+                ?? ($request->query->has('dashboard_date_range') ? ['dashboard_date_range' => ''] : []);
             $validated = Validator::make([
                 'dashboard_query' => $request->isJson() ? $request->json('dashboard_query') : $request->post('dashboard_query'),
             ], [
@@ -69,7 +176,7 @@ class DashboardController extends Controller
                 return response()->json(['message' => $error->getMessage(), 'errors' => $error->errors()], 422);
             }
 
-            return redirect()->route('admin.dashboard', $dashboardDateRange?->destinationParameters() ?? [])
+            return redirect()->route('admin.dashboard', $dashboardSearchReturnParameters)
                 ->withErrors($error->errors());
         }
 
@@ -92,8 +199,9 @@ class DashboardController extends Controller
             return response()->json(['groups' => $dashboardSearchResults]);
         }
 
-        return response()->view('admin.dashboard-search', compact('dashboardMode', 'dashboardDateRange', 'dashboardSearchResults'))
-            ->header('Referrer-Policy', 'no-referrer');
+        return response()->view('admin.dashboard-search', compact(
+            'dashboardMode', 'dashboardDateRange', 'dashboardSearchReturnParameters', 'dashboardSearchResults',
+        ))->header('Referrer-Policy', 'strict-origin');
     }
 
     private function searchGroup(string $label, Builder $query, string $route, array $columns, string $pattern, array $parameters): array
@@ -121,12 +229,7 @@ class DashboardController extends Controller
 
     private function dashboardMode(Request $request): string
     {
-        return match ($request->user()?->staffRole()) {
-            User::ROLE_SUPER_ADMIN, User::ROLE_ADMIN => 'administrator',
-            User::ROLE_EDITOR => 'editor',
-            User::ROLE_VIEWER => 'viewer',
-            default => abort(403),
-        };
+        return DashboardWidgets::mode($request->user()?->staffRole()) ?? abort(403);
     }
 
     private function submissionQueries(?DashboardDateRange $range): array
@@ -139,10 +242,8 @@ class DashboardController extends Controller
         return [$strategyCalls, $creators];
     }
 
-    private function dashboardData(Request $request, bool $includeRecent): array
+    private function dashboardData(string $dashboardMode, ?DashboardDateRange $dashboardDateRange, bool $includeRecent): array
     {
-        $dashboardMode = $this->dashboardMode($request);
-        $dashboardDateRange = DashboardDateRange::fromRequest($request);
         $dates = $dashboardDateRange?->destinationParameters() ?? [];
         [$strategyCalls, $creators] = $this->submissionQueries($dashboardDateRange);
         $pendingCalls = (clone $strategyCalls)->where('status', 'pending');

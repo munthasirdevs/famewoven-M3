@@ -12,7 +12,7 @@
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  21   |   1    |  95.5%   |
-| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  11   |   7    |  61.1%   |
+| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  12   |   6    |  66.7%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   2   |   15    |  11.8%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **35** | **276** | **11.3%** |
+| **TOTAL PLATFORM**                                                                | **311** | **36** | **275** | **11.6%** |
 
 ---
 
@@ -159,7 +159,7 @@ _Progress: 21 / 22 completed_
 
 ## Feature 2: Enterprise Dashboard
 
-_Progress: 11 / 18 completed_
+_Progress: 12 / 18 completed_
 
 ### Build Tasks
 
@@ -203,7 +203,9 @@ _Progress: 11 / 18 completed_
 
   **Progress.** Administrators have one notification group for current, verified access requests they can review. The group links to the review queue and omits applicant details. Read state is private to each administrator. A renewed application becomes unread again even when it reuses the same request within the same second. All 236 tests passed with 4,676 assertions. Chromium verified grouping, marking read, and setup feedback without sending mail. Task-assignment and failed-export notifications remain open until those workflows are available.
 
-- [ ] **`2.11` Allow users to arrange approved widgets and save personal filters.** Store these preferences per person. Revoking a permission immediately removes the affected widget and clears restricted cached values. Personal layout changes must not alter another person's dashboard. _(Spec L475)_
+- [x] **`2.11` Allow users to arrange approved widgets and save personal filters.** Store these preferences per person. Revoking a permission immediately removes the affected widget and clears restricted cached values. Personal layout changes must not alter another person's dashboard. _(Spec L475)_
+
+  **Verified.** Staff can reorder approved cards with native buttons and save or remove a personal date filter. Relative presets follow the reporting calendar, and an explicit overview can bypass a saved filter. Preferences store card keys and date choices. Tests verified different users keep independent layouts, demotion removes restricted keys while preserving shared order, and the old metrics session is denied. Chromium verified keyboard ordering, focus restoration, and saving and clearing a filter. All 242 tests passed with 4,812 assertions.
 
 - [ ] **`2.12` Check accessibility in the dark theme.** Target WCAG 2.2 AA, including at least 4.5 to 1 contrast for ordinary text and 3 to 1 for large text, subject to the standard's exceptions. Use text labels alongside status colours. Provide keyboard alternatives to dragging, logical focus order, and clear focus visibility. [WRK1] _(Spec L478)_
 

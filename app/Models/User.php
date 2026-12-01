@@ -152,7 +152,7 @@ class User extends Authenticatable
 
     public function grantWorkspaceRole(string $role): void
     {
-        $this->changeWorkspaceRoles(fn (): bool => $this->addWorkspaceRole($role));
+        $this->changeWorkspaceRoles(fn (): bool => $this->addWorkspaceRole($role), pruneDashboard: array_key_exists($role, self::roles()));
     }
 
     public function replaceStaffRole(string $role): void
@@ -165,13 +165,13 @@ class User extends Authenticatable
                 ->delete();
 
             return $granted || $removed > 0;
-        });
+        }, pruneDashboard: true);
     }
 
     public function removeStaffRoles(): void
     {
         $this->changeWorkspaceRoles(fn (): bool => $this->memberships()->inDefaultWorkspace()
-            ->whereIn('role', array_keys(self::roles()))->delete() > 0);
+            ->whereIn('role', array_keys(self::roles()))->delete() > 0, pruneDashboard: true);
     }
 
     private function addWorkspaceRole(string $role): bool
@@ -179,12 +179,16 @@ class User extends Authenticatable
         return $this->memberships()->firstOrCreate(['workspace_id' => Workspace::defaultId(), 'role' => $role])->wasRecentlyCreated;
     }
 
-    private function changeWorkspaceRoles(Closure $change): void
+    private function changeWorkspaceRoles(Closure $change, bool $pruneDashboard = false): void
     {
-        $this->getConnection()->transaction(function () use ($change): void {
+        $this->getConnection()->transaction(function () use ($change, $pruneDashboard): void {
             $user = $this->newModelQuery()->lockForUpdate()->findOrFail($this->getKey(), [$this->getKeyName(), 'auth_epoch']);
             if (! $change()) {
                 return;
+            }
+
+            if ($pruneDashboard) {
+                DashboardPreference::pruneFor($user);
             }
 
             $user->auth_epoch = Str::random(48);
