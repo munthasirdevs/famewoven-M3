@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AnalyticsRightsRequest;
+use App\Models\TrafficDailyAggregate;
 use App\Models\VisitorTraffic;
 use App\Services\ActivityLogger;
 use App\Services\TrafficAnalyticsService;
+use App\Services\TrafficRetentionService;
 use App\Support\DashboardDateRange;
 use App\Support\SpreadsheetCsv;
 use Illuminate\Database\Eloquent\Builder;
@@ -150,7 +153,10 @@ class TrafficController extends Controller
             'today_hits' => VisitorTraffic::whereDate('created_at', today())->count(),
         ];
 
-        return view('admin.traffic.visitors', compact('visitors', 'counts', 'dashboardDateRange'));
+        $rightsRequests = AnalyticsRightsRequest::query()->latest('fulfilled_at')->limit(5)->get();
+        $aggregateDaysCount = TrafficDailyAggregate::query()->distinct('aggregate_date')->count('aggregate_date');
+
+        return view('admin.traffic.visitors', compact('visitors', 'counts', 'dashboardDateRange', 'rightsRequests', 'aggregateDaysCount'));
     }
 
     private function familyBreakdown(Builder $base, string $column, array $families): Collection
@@ -255,18 +261,41 @@ class TrafficController extends Controller
     }
 
     /**
-     * Purge old visitor traffic records (Admin / Super Admin).
+     * Enforce traffic retention, aggregate expiring daily trends, and scrub security IPs.
      */
-    public function purge(Request $request)
+    public function purge(Request $request, TrafficRetentionService $retention)
     {
-        $days = (int) $request->input('days', 90);
-        $cutoff = Carbon::now()->subDays($days);
+        $days = max(1, (int) $request->input('days', TrafficRetentionService::CONSENT_DETAIL_DAYS));
+        $summary = $retention->enforceRetention(detailDays: $days);
 
-        $deletedCount = VisitorTraffic::where('created_at', '<', $cutoff)->delete();
+        ActivityLogger::log(
+            'admin.traffic_purge',
+            "Enforced traffic retention ({$days}d detail): deleted {$summary['deleted_detail_events']} detail events, {$summary['deleted_exception_events']} exception records, scrubbed {$summary['scrubbed_security_ips']} security IPs"
+        );
 
-        ActivityLogger::log('admin.traffic_purge', "Purged {$deletedCount} visitor traffic logs older than {$days} days");
+        return back()->with(
+            'success',
+            "Retention enforced: {$summary['deleted_detail_events']} detail records removed, {$summary['aggregated_groups']} trend groups stored, {$summary['scrubbed_security_ips']} old security IPs scrubbed."
+        );
+    }
 
-        return back()->with('success', "Purged {$deletedCount} visitor records older than {$days} days.");
+    public function rightsAccess(Request $request, TrafficRetentionService $retention): JsonResponse
+    {
+        $visitorToken = trim((string) $request->validate(['visitor_id' => ['required', 'string', 'max:100']])['visitor_id']);
+        $export = $retention->fulfillAccessRequest($visitorToken, $request->user()?->getKey());
+
+        return response()->json($export, 200, [
+            'Cache-Control' => 'no-store, private',
+            'Content-Disposition' => 'attachment; filename="visitor-rights-access-export.json"',
+        ]);
+    }
+
+    public function rightsErase(Request $request, TrafficRetentionService $retention)
+    {
+        $visitorToken = trim((string) $request->validate(['visitor_id' => ['required', 'string', 'max:100']])['visitor_id']);
+        $record = $retention->fulfillDeletionRequest($visitorToken, $request->user()?->getKey());
+
+        return back()->with('success', "Deletion request {$record->request_id} fulfilled ({$record->records_affected} records erased).");
     }
 }
 

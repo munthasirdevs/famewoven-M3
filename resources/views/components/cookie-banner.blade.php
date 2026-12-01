@@ -106,6 +106,14 @@
         class="min-h-[44px] px-3 py-2 rounded-lg bg-white/[0.04] text-[#F2F5EC] border border-white/20 text-sm hover:bg-white/[0.08]">
         Save preferences
       </button>
+      <a href="{{ request()->getBaseUrl().route('privacy.analytics-data', absolute: false) }}"
+        class="inline-flex items-center min-h-[44px] px-3 py-2 rounded-lg bg-white/[0.04] text-[#AAB6A2] border border-white/10 text-xs font-mono hover:text-white">
+        Export my data
+      </a>
+      <button type="button" id="cookie-modal-erase"
+        class="min-h-[44px] px-3 py-2 rounded-lg bg-white/[0.04] text-[#FFB4AB] border border-white/10 text-xs font-mono hover:bg-white/[0.08]">
+        Erase my analytics data
+      </button>
     </div>
     <p id="cookie-modal-feedback" class="cookie-feedback text-sm text-[#FFB4AB]" role="alert"></p>
   </dialog>
@@ -114,6 +122,7 @@
 <script>
   (() => {
     const endpoint = @js($analyticsPreferenceUrl);
+    const eraseEndpoint = @js(request()->getBaseUrl().route('privacy.analytics-delete', absolute: false));
     const csrfToken = @js(csrf_token());
     const analyticsBlocked = @js($analyticsBlocked);
     let confirmedChoice = @js($analyticsChoice);
@@ -129,6 +138,7 @@
     const modalClose = document.getElementById('cookie-modal-close');
     const bannerDetails = document.getElementById('cookie-open-details');
     const footerDetails = document.getElementById('open-cookie-modal-btn');
+    const modalErase = document.getElementById('cookie-modal-erase');
     const decisionButtons = consent.querySelectorAll('[data-analytics-choice]');
 
     function updateControls() {
@@ -206,6 +216,32 @@
 
     bannerDetails.addEventListener('click', () => openPreferences(bannerDetails));
     footerDetails?.addEventListener('click', () => openPreferences(footerDetails));
+    modalErase?.addEventListener('click', async () => {
+      if (saving) return;
+      saving = true;
+      updateControls();
+      modalFeedback.textContent = '';
+      try {
+        const res = await fetch(eraseEndpoint, {
+          method: 'POST',
+          mode: 'same-origin',
+          credentials: 'same-origin',
+          headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+        });
+        if (!res.ok) throw new Error('Erase request failed');
+        const payload = await res.json();
+        confirmedChoice = 'essential';
+        analyticsToggle.checked = false;
+        const statusEl = document.getElementById('cookie-current-status');
+        if (statusEl) statusEl.textContent = 'Essential only (erased)';
+        modalFeedback.textContent = payload.message || 'Analytics data erased.';
+      } catch {
+        modalFeedback.textContent = 'Your erasure request could not be completed. Try again.';
+      } finally {
+        saving = false;
+        updateControls();
+      }
+    });
     modalClose.addEventListener('click', () => modal.close());
     modal.addEventListener('cancel', (event) => {
       if (saving) event.preventDefault();

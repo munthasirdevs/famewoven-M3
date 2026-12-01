@@ -4,6 +4,7 @@ use App\Models\Workspace;
 use App\Services\AuthThrottleStore;
 use App\Services\OnboardingService;
 use App\Services\PortalSessionRegistry;
+use App\Services\TrafficRetentionService;
 use App\Support\WorkTaskNotices;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -37,6 +38,22 @@ Schedule::call(fn (): int => app(AuthThrottleStore::class)->purgeExpired())
 Schedule::call(fn (): int => app(PortalSessionRegistry::class)->purgeExpired(now()->timestamp))
     ->name('purge-expired-portal-sessions')
     ->hourly();
+
+Artisan::command('traffic:enforce-retention', function (TrafficRetentionService $retention): int {
+    $summary = $retention->enforceRetention();
+    $this->info(sprintf(
+        'Aggregated %d groups, removed %d detail events, %d exception events, %d expired aggregates, scrubbed %d IPs.',
+        $summary['aggregated_groups'],
+        $summary['deleted_detail_events'],
+        $summary['deleted_exception_events'],
+        $summary['deleted_aggregates'],
+        $summary['scrubbed_security_ips'],
+    ));
+
+    return 0;
+})->purpose('Aggregate expiring analytics into 13-month trends and purge expired detail & IP logs');
+
+Schedule::command('traffic:enforce-retention')->daily();
 
 Artisan::command('work:deliver-notices', function (): int {
     $counts = WorkTaskNotices::run(Workspace::defaultId());

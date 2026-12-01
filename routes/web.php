@@ -3,6 +3,7 @@
 use App\Enums\Portal;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AnalyticsPreferenceController;
+use App\Http\Controllers\AnalyticsRightsController;
 use App\Http\Controllers\TrafficCollectorController;
 use App\Http\Controllers\ClientWorkController;
 use App\Http\Controllers\InquiryController;
@@ -195,6 +196,8 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
     Route::get('/traffic/visitors', [TrafficController::class, 'visitors'])->name('traffic.visitors');
     Route::get('/traffic/export', [TrafficController::class, 'export'])->name('traffic.export')->middleware('role:super_admin,admin');
     Route::post('/traffic/purge', [TrafficController::class, 'purge'])->name('traffic.purge')->middleware('role:super_admin,admin');
+    Route::post('/traffic/rights/access', [TrafficController::class, 'rightsAccess'])->name('traffic.rights.access')->middleware('role:super_admin,admin');
+    Route::post('/traffic/rights/delete', [TrafficController::class, 'rightsErase'])->name('traffic.rights.delete')->middleware('role:super_admin,admin');
 
     // Activity Logs & Audit Trail
     Route::get('/logs/activity', [LogController::class, 'activityLogs'])->name('logs.activity');
@@ -245,6 +248,12 @@ Route::post('/subscribe', [NewsletterController::class, 'store'])->name('newslet
 Route::post('/privacy/analytics-preference', AnalyticsPreferenceController::class)
     ->withoutMiddleware(TrackVisitorTraffic::class)
     ->name('privacy.analytics-preference');
+Route::get('/privacy/analytics-data', [AnalyticsRightsController::class, 'export'])
+    ->withoutMiddleware(TrackVisitorTraffic::class)
+    ->name('privacy.analytics-data');
+Route::post('/privacy/analytics-delete', [AnalyticsRightsController::class, 'erase'])
+    ->withoutMiddleware(TrackVisitorTraffic::class)
+    ->name('privacy.analytics-delete');
 Route::post('/telemetry/events', TrafficCollectorController::class)
     ->withoutMiddleware(TrackVisitorTraffic::class)
     ->name('traffic.collect');

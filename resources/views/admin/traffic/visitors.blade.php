@@ -267,20 +267,42 @@
     @endif
   </div>
 
-  <!-- Retention & Purge Policy Card (Super Admin / Admin) -->
+  <!-- Retention & Data Rights Policy Card (Super Admin / Admin) -->
   @if(auth()->user()->isAdmin())
-    <div class="glass p-6 rounded-3xl border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div>
-        <h4 class="font-head text-base font-bold text-white">Traffic retention</h4>
+    <div class="glass p-6 rounded-3xl border border-white/10 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h4 class="font-head text-base font-bold text-white">Traffic retention &amp; data rights</h4>
+          <p class="text-xs font-mono text-[#9AA391] mt-1">
+            Default schedule: 30-day event detail &amp; security IP retention, 13-month aggregate trends ({{ number_format($aggregateDaysCount ?? 0) }} day buckets stored), 24h statistical exceptions.
+          </p>
+        </div>
+        <form action="{{ route('admin.traffic.purge') }}" method="POST" onsubmit="return confirm('Enforce retention schedule (aggregate trends and remove expired records older than 30 days)?');">
+          @csrf
+          <input type="hidden" name="days" value="30">
+          <button type="submit"
+                  class="px-4 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs font-mono font-medium transition-colors">
+            Enforce 30-Day Retention Purge
+          </button>
+        </form>
       </div>
-      <form action="{{ route('admin.traffic.purge') }}" method="POST" onsubmit="return confirm('Purge visitor traffic logs older than 90 days?');">
-        @csrf
-        <input type="hidden" name="days" value="90">
-        <button type="submit"
-                class="px-4 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 text-xs font-mono font-medium transition-colors">
-          Purge Logs Older Than 90 Days
-        </button>
-      </form>
+
+      <div class="pt-4 border-t border-white/[0.08] grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <form action="{{ route('admin.traffic.rights.delete') }}" method="POST" class="flex flex-wrap items-center gap-2">
+          @csrf
+          <label for="rights-visitor-id" class="sr-only">Visitor token for rights erasure</label>
+          <input id="rights-visitor-id" type="text" name="visitor_id" required placeholder="Visitor ID token (fw_...)"
+                 class="flex-1 min-w-[200px] px-3 py-2 bg-white/[0.04] border border-white/10 rounded-xl text-xs font-mono text-[#F2F5EC]">
+          <button type="submit"
+                  class="px-3.5 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/20 text-xs font-mono">
+            Erase Visitor Data
+          </button>
+        </form>
+        <div class="text-xs font-mono text-[#9AA391] flex items-center justify-between">
+          <span>Fulfilled rights requests (hashed audit):</span>
+          <span class="text-[#F2F5EC] font-bold">{{ isset($rightsRequests) ? $rightsRequests->count() : 0 }} recent</span>
+        </div>
+      </div>
     </div>
   @endif
 
