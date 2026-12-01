@@ -11,7 +11,7 @@
 | Section / Module                                                                  |  Total  | Done  | Pending | Progress |
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
-| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  20   |   2    |  90.9%   |
+| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  21   |   1    |  95.5%   |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   0   |   18    |   0.0%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **24** | **287** | **7.7%** |
+| **TOTAL PLATFORM**                                                                | **311** | **25** | **286** | **8.0%** |
 
 ---
 
@@ -63,7 +63,7 @@ _Progress: 1 / 11 completed_
 
 ## Feature 1: Separate Role Logins
 
-_Progress: 20 / 22 completed_
+_Progress: 21 / 22 completed_
 
 ### Build Tasks
 
@@ -149,7 +149,9 @@ _Progress: 20 / 22 completed_
 
   **Verified.** With the throttle table unavailable in a disposable SQLite fixture, valid-password requests returned HTTP 503 with a 60-second retry and created no authenticated session. The critical logger emitted one event in each 60-second window. Its context contained only the exception class.
 
-- [ ] Existing and nonexistent account identifiers produce equivalent public failure and recovery behavior, including when a temporary limit applies. _(Spec L415)_
+- [x] Existing and nonexistent account identifiers produce equivalent public failure and recovery behavior, including when a temporary limit applies. _(Spec L415)_
+
+  **Verified.** Tests compared known and unknown identifiers' failure messages, redirects, retry headers and blocked response bodies. Recovery returned the same public redirect and notice for eligible, unknown and quota-blocked requests.
 
 - [ ] Cross-site attempts to change settings, permissions or financial records are rejected; hostile rich text remains inert wherever it is displayed. _(Spec L417)_
 
