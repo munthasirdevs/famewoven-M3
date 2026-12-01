@@ -193,7 +193,7 @@ class InvoiceTemplateController extends Controller
                 ],
                 'revision' => InvoiceTemplates::metadata($record),
                 'settings' => $settings,
-                'sample' => InvoiceTemplates::SAMPLE,
+                'sample' => InvoiceTemplates::sample(),
             ]);
         });
     }
@@ -242,7 +242,7 @@ class InvoiceTemplateController extends Controller
             'settings' => $draft['settings'],
             'preview' => $draft['id'],
             'baseRevision' => $draft['base_revision'],
-            'sample' => InvoiceTemplates::SAMPLE,
+            'sample' => InvoiceTemplates::sample(),
             'publicationConflict' => $template['revision'] !== $draft['base_revision'],
         ], $status);
     }

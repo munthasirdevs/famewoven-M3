@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Brick\Math\RoundingMode;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use JsonException;
@@ -21,7 +22,7 @@ class InvoiceTemplates
         'compact' => ['name' => 'Compact', 'spacing' => 'compact', 'optional_fields' => []],
     ];
 
-    public const SAMPLE = [
+    private const SAMPLE = [
         'number' => 'SAMPLE-001',
         'seller' => 'Example Studio',
         'seller_address' => '100 Example Avenue, Sample City',
@@ -31,17 +32,43 @@ class InvoiceTemplates
         'due_date' => '2026-03-16',
         'currency' => 'BDT',
         'line_items' => [
-            ['description' => 'Creative planning', 'quantity' => '2', 'unit_price' => '10,000.00', 'amount' => '20,000.00'],
-            ['description' => 'Production review', 'quantity' => '1', 'unit_price' => '5,000.00', 'amount' => '5,000.00'],
+            ['description' => 'Creative planning', 'quantity' => '2', 'unit_price' => '10000.00'],
+            ['description' => 'Production review', 'quantity' => '1', 'unit_price' => '5000.00'],
         ],
-        'subtotal' => '25,000.00',
-        'discount' => '2,500.00',
-        'tax' => '1,125.00',
-        'total' => '23,625.00',
         'project_reference' => 'Example project',
         'service_period' => '2026-02-01 to 2026-02-28',
         'notes' => 'Sample services for reviewing the layout.',
     ];
+
+    public static function sample(): array
+    {
+        $sample = self::SAMPLE;
+        $lines = array_map(static fn (array $line): array => [
+            'quantity' => $line['quantity'],
+            'unit_price' => $line['unit_price'],
+        ], $sample['line_items']);
+
+        // These rates and rounding options belong only to the specification's fictional example.
+        $amounts = InvoiceCalculator::calculate(
+            $lines, $sample['currency'], 2, RoundingMode::HalfUp, RoundingMode::HalfUp, 'exclusive', '5',
+            ['kind' => 'percent', 'value' => '10'],
+        );
+
+        foreach ($sample['line_items'] as $index => $line) {
+            $sample['line_items'][$index]['unit_price'] = self::formatSampleAmount($line['unit_price']);
+            $sample['line_items'][$index]['amount'] = self::formatSampleAmount($amounts['line_amounts'][$index]);
+        }
+        foreach (['subtotal', 'discount', 'tax', 'total'] as $key) {
+            $sample[$key] = self::formatSampleAmount($amounts[$key]);
+        }
+
+        return $sample;
+    }
+
+    private static function formatSampleAmount(string $amount): string
+    {
+        return preg_replace('/(?<=\d)(?=(?:\d{3})+\.)/', ',', $amount);
+    }
 
     public static function revisions(int $workspaceId, string $layout): Builder
     {
