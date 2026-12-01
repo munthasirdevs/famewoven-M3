@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\StrategyCall;
 use App\Models\CreatorApplication;
 use App\Services\ActivityLogger;
+use App\Support\PublicTrafficEvents;
 use Illuminate\Http\Request;
 
 class InquiryController extends Controller
@@ -43,6 +44,7 @@ class InquiryController extends Controller
 
         $ticket = 'FW-STRATEGY-' . now()->year . '-' . str_pad((string)$call->id, 4, '0', STR_PAD_LEFT);
 
+        $request->attributes->set(PublicTrafficEvents::INQUIRY_ACCEPTED, $call->exists);
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
@@ -85,6 +87,7 @@ class InquiryController extends Controller
             ]
         );
 
+        $request->attributes->set(PublicTrafficEvents::INQUIRY_ACCEPTED, $application->exists);
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,

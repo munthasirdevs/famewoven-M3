@@ -25,7 +25,7 @@
     <div class="glass p-5 rounded-2xl border border-white/10 shadow-2xl bg-[#0E120C]">
       <h2 id="cookie-banner-title" class="font-head text-base font-bold text-white">Optional analytics</h2>
       <p class="text-sm text-[#AAB6A2] leading-relaxed mt-2 mb-4">
-        Essential cookies support site security. With your permission, we also measure visits to public pages.
+        Essential cookies support site security. With your permission, we measure public page visits and saved strategy inquiries and creator applications.
       </p>
       <div class="flex flex-wrap items-center gap-2">
         <button type="button" id="cookie-essential-only" data-analytics-choice="essential"
@@ -61,7 +61,13 @@
       <div>
         <dt class="font-semibold">Optional analytics</dt>
         <dd id="cookie-analytics-purpose" class="mt-1 text-[#AAB6A2]">
-          If you allow analytics, we record visits to public pages, referring websites, and broad browser and device categories to understand site usage.
+          Famewoven uses first-party analytics only with your permission. We count successful visits to public pages and strategy inquiries or creator applications after they are saved.
+        </dd>
+        <dd class="mt-2 text-[#AAB6A2]">
+          Records include event identifiers and types, event and receipt times, the public page path, traffic source and referring site, broad device and browser details, masked IP addresses, site-specific analytics identifiers, and the opt-in policy version.
+        </dd>
+        <dd class="mt-2 text-[#AAB6A2]">
+          New analytics records exclude form contents, account IDs, private paths, query strings, full IP addresses, and raw user-agent strings.
         </dd>
       </div>
     </dl>

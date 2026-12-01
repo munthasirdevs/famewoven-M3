@@ -16,6 +16,14 @@ class VisitorTraffic extends Model
     protected $table = 'visitor_traffic';
 
     protected $fillable = [
+        'event_id',
+        'event_type',
+        'occurred_at',
+        'received_at',
+        'source_category',
+        'consent_mode',
+        'consent_version',
+        'site_id',
         'visitor_id',
         'session_id',
         'user_id',

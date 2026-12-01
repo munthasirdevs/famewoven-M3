@@ -15,7 +15,7 @@
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  13   |   5    |  72.2%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   3   |   14    |  17.6%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   2   |   17    |  10.5%   |
-| [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   3   |   14    |  17.6%   |
+| [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   4   |   13    |  23.5%   |
 | [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |   0   |   20    |   0.0%   |
 | [Feature 7: Sheets](#feature-7-sheets)                                            |   20    |   0   |   20    |   0.0%   |
 | [Feature 8: Documents](#feature-8-documents)                                      |   21    |   0   |   21    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **44** | **267** | **14.1%** |
+| **TOTAL PLATFORM**                                                                | **311** | **45** | **266** | **14.5%** |
 
 ---
 
@@ -347,7 +347,7 @@ _Progress: 2 / 19 completed_
 
 ## Feature 5: Traffic Tracker
 
-_Progress: 3 / 17 completed_
+_Progress: 4 / 17 completed_
 
 ### Build Tasks
 
@@ -361,9 +361,9 @@ _Progress: 3 / 17 completed_
 
 - [ ] **`TRF03` Build usable privacy controls.** Offer clear choices without preselected optional tracking or pressure. Make rejection and later withdrawal straightforward. Record purpose, decision, policy version, and timestamp without storing unnecessary personal details. Test that declined categories really stop collection and third-party loading. A user's silence or continued browsing is not recorded as permission. _(Spec L726)_
 
-- [ ] **`TRF04` Define the event fields.** Use event identifier, event type, event time, received time, normalized page path, approved source category, broad device category, consent or exception mode, and project or website identifier. Exclude passwords, form answers, document text, invoice contents, search phrases that expose personal data, and unnecessary full addresses from events. Strip query parameters that might contain reset tokens, email addresses, or private record identifiers. _(Spec L731)_
+- [x] **`TRF04` Define the event fields.** Use event identifier, event type, event time, received time, normalized page path, approved source category, broad device category, consent or exception mode, and project or website identifier. Exclude passwords, form answers, document text, invoice contents, search phrases that expose personal data, and unnecessary full addresses from events. Strip query parameters that might contain reset tokens, email addresses, or private record identifiers. _(Spec L731)_
 
-    > **Progress** — New events use query-free page URLs, origin-only referrers, and site-scoped analytics session tokens. Tests cover redaction in the UI and CSV for older rows and restrict referrer search to the recorded domain. Event type, event and receipt timestamps, source classification, and consent and site fields remain open. Historical database values still need cleanup.
+  **Verified.** Opted-in successful public page views and saved strategy inquiries and creator applications carry a UUID, event and receipt times in UTC, a canonical path, source and device categories, consent policy version, and a website ID. Collection excludes private routes, query strings, form contents, account IDs, full IP addresses, and raw user-agent strings. A new visitor identifier requires a successful event write. Historical rows keep unavailable metadata empty. The clean traffic rerun passed 19 tests with 402 assertions, and the broader affected suite passed 62 tests with 1,174 assertions.
 
 - [ ] **`TRF05` Control IP and device collection.** Restrict full IP access to authorized security staff when necessary for security purposes, and log access. Show masked values in ordinary screens. Prefer coarse device classes such as Mobile, Desktop, or Tablet. Disable device fingerprinting, cross-site identity matching, session replay, and precise location collection by default. Country or region estimates, if enabled, must be labeled approximate and used only under the approved policy. _(Spec L737)_
 

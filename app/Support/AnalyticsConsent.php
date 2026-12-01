@@ -22,6 +22,11 @@ class AnalyticsConsent
 
     private const LIFETIME_MINUTES = 60 * 24 * 365;
 
+    public static function policyVersion(): string
+    {
+        return self::VERSION;
+    }
+
     public static function choice(Request $request): ?string
     {
         $value = $request->cookie(self::COOKIE_NAME);
