@@ -30,10 +30,10 @@ class RoleDashboardTest extends TestCase
             'strategy-review' => [1, 'admin.strategy-calls.index', ['status' => 'pending']],
             'creator-review' => [1, 'admin.creators.index', ['status' => 'pending']],
         ];
-        $trafficCard = ['traffic-today' => [2, 'admin.traffic.index', ['period' => 'today']]];
+        $trafficCard = ['traffic-today' => [2, 'admin.traffic.visitors', ['bot_filter' => 'humans', 'period' => 'today']]];
         $administratorCards = [
             'access-requests' => [1, 'admin.onboarding.index', []],
-            'active-staff' => [2, 'admin.users.index', []],
+            'active-staff' => [2, 'admin.users.index', ['status' => 'active']],
             ...$reviewCards,
             ...$trafficCard,
         ];
@@ -122,6 +122,59 @@ class RoleDashboardTest extends TestCase
             'partner' => [Portal::Partner, 'business_partner'],
             'client' => [Portal::Client, 'client'],
         ];
+    }
+
+    public function test_active_staff_drilldown_keeps_the_snapshot_and_the_selected_dashboard_dates(): void
+    {
+        $beforeMidnight = now()->setTime(23, 59, 59);
+        $this->travelTo($beforeMidnight);
+        $reportDate = $beforeMidnight->toDateString();
+        $dates = ['dashboard_date_range' => 'custom', 'dashboard_from' => $reportDate, 'dashboard_to' => $reportDate];
+        $directoryFilter = ['status' => 'active', ...$dates];
+
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
+        $longstandingStaff = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $longstandingStaff->created_at = $beforeMidnight->copy()->subYear();
+        $longstandingStaff->save();
+        $longstandingStaff->grantWorkspaceRole(User::ROLE_VIEWER);
+        $staff = User::factory()->count(19)->create(['role' => User::ROLE_VIEWER, 'status' => 'active']);
+        $suspended = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'suspended']);
+        User::factory()->create(['role' => 'client', 'status' => 'active']);
+        $otherWorkspace = Workspace::query()->create(['name' => 'Separate staff workspace', 'slug' => 'separate-staff-workspace']);
+        $elsewhere = User::factory()->create(['role' => 'client', 'status' => 'active']);
+        $elsewhere->memberships()->create(['workspace_id' => $otherWorkspace->id, 'role' => User::ROLE_ADMIN]);
+        $activeIds = [$admin->id, $longstandingStaff->id, ...$staff->modelKeys()];
+
+        $this->actingAsWithMfa($admin);
+        $dashboard = $this->get(route('admin.dashboard', ['dashboard_date_range' => 'today']))->assertOk();
+        $card = collect($dashboard->viewData('cards'))->firstWhere('key', 'active-staff');
+        $this->assertSame(count($activeIds), $card['value']);
+        $link = $this->document($dashboard)->query('//a[@data-dashboard-card="active-staff"]/@href');
+        $this->assertCount(1, $link);
+        $directoryUrl = $link->item(0)->nodeValue;
+        $this->assertSame(route('admin.users.index', $directoryFilter), $directoryUrl);
+
+        $directory = $this->get($directoryUrl)->assertOk()->assertSee('Showing active staff.');
+        $firstPage = $directory->viewData('users');
+        $this->assertSame(count($activeIds), $firstPage->total());
+        $nextPage = $firstPage->nextPageUrl();
+        parse_str(parse_url($nextPage, PHP_URL_QUERY), $nextFilters);
+        $this->assertEquals($directoryFilter + ['page' => '2'], $nextFilters);
+        $secondPage = $this->get($nextPage)->assertOk()->viewData('users');
+        $this->assertEqualsCanonicalizing($activeIds, [...$firstPage->pluck('id')->all(), ...$secondPage->pluck('id')->all()]);
+
+        $returnLink = $this->document($directory)->query('//a[@data-dashboard-return]/@href');
+        $this->assertCount(1, $returnLink);
+        $returnUrl = $returnLink->item(0)->nodeValue;
+        $this->assertSame(route('admin.dashboard', $dates), $returnUrl);
+        $this->travelTo($beforeMidnight->copy()->addSeconds(2));
+        $returned = $this->get($returnUrl)->assertOk()->viewData('dashboardDateRange');
+        $this->assertSame($reportDate, $returned->start->toDateString());
+        $this->assertSame($reportDate, $returned->lastDay()->toDateString());
+
+        $unfiltered = $this->get(route('admin.users.index'))->assertOk()->viewData('users');
+        $this->assertSame(count($activeIds) + 1, $unfiltered->total());
+        $this->assertContains($suspended->id, $unfiltered->pluck('id')->all());
     }
 
     #[DataProvider('externalDashboards')]

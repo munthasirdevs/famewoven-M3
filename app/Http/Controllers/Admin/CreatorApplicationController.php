@@ -8,9 +8,14 @@ use App\Services\ActivityLogger;
 use App\Support\DashboardDateRange;
 use App\Support\SpreadsheetCsv;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class CreatorApplicationController extends Controller
 {
+    private const STATUSES = ['pending', 'accepted', 'rejected', 'active'];
+
     public function index(Request $request)
     {
         $dashboardDateRange = DashboardDateRange::fromRequest($request);
@@ -45,20 +50,44 @@ class CreatorApplicationController extends Controller
             'active' => (clone $base)->where('status', 'active')->count(),
         ];
 
-        return view('admin.creators.index', compact('creators', 'counts', 'dashboardDateRange'));
+        $recordParameters = ($dashboardDateRange?->destinationParameters() ?? []) + array_filter([
+            'list_status' => $request->query('status'),
+            'list_search' => $request->query('search'),
+            'list_niche' => $request->query('niche'),
+        ], fn ($value) => is_string($value) && $value !== '');
+
+        return view('admin.creators.index', compact('creators', 'counts', 'dashboardDateRange', 'recordParameters'));
     }
 
-    public function show(CreatorApplication $creator)
+    public function show(Request $request, CreatorApplication $creator)
     {
-        return view('admin.creators.show', compact('creator'));
+        $dashboardDateRange = DashboardDateRange::fromRequest($request);
+        $filters = $this->recordFilters($request);
+        $dates = $dashboardDateRange?->destinationParameters() ?? [];
+        $recordParameters = $dates + $filters;
+        $listParameters = $dates + array_filter([
+            'status' => $filters['list_status'] ?? null,
+            'search' => $filters['list_search'] ?? null,
+            'niche' => $filters['list_niche'] ?? null,
+        ], fn ($value) => $value !== null);
+
+        return view('admin.creators.show', compact('creator', 'dashboardDateRange', 'recordParameters', 'listParameters'));
     }
 
     public function update(Request $request, CreatorApplication $creator)
     {
-        $validated = $request->validate([
-            'status' => 'required|string|in:pending,accepted,rejected,active',
-            'notes' => 'nullable|string',
-        ]);
+        $dashboardDateRange = DashboardDateRange::fromRequest($request);
+        $recordParameters = ($dashboardDateRange?->destinationParameters() ?? []) + $this->recordFilters($request);
+        $returnUrl = $recordParameters === [] ? null : route('admin.creators.show', ['creator' => $creator] + $recordParameters);
+
+        try {
+            $validated = $request->validate([
+                'status' => ['required', 'string', Rule::in(self::STATUSES)],
+                'notes' => 'nullable|string',
+            ]);
+        } catch (ValidationException $error) {
+            throw $returnUrl === null ? $error : $error->redirectTo($returnUrl);
+        }
 
         $oldStatus = $creator->status;
         $creator->update($validated);
@@ -74,7 +103,19 @@ class CreatorApplicationController extends Controller
             ]
         );
 
-        return back()->with('success', "Creator application for @{$creator->handle} updated successfully.");
+        return ($returnUrl === null ? back() : redirect()->to($returnUrl))
+            ->with('success', "Creator application for @{$creator->handle} updated successfully.");
+    }
+
+    private function recordFilters(Request $request): array
+    {
+        $filters = Validator::make($request->query(), [
+            'list_status' => ['nullable', 'string', Rule::in(['all', ...self::STATUSES])],
+            'list_search' => ['nullable', 'string'],
+            'list_niche' => ['nullable', 'string'],
+        ])->validate();
+
+        return array_filter($filters, fn ($value) => $value !== null && $value !== '');
     }
 
     public function export()

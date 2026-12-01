@@ -185,6 +185,8 @@ _Progress: 4 / 18 completed_
 
 - [ ] **`2.06` Connect cards to the actual records.** Opening Five overdue tasks should show those same five permitted tasks with matching filters. Preserve the filter when returning to the dashboard. Recalculate when records change; explain short refresh delays instead of displaying contradictory totals. _(Spec L458)_
 
+  **Progress.** The traffic and active-staff cards open their matching records. Dated record lists and review forms retain the resolved dates when returning to the dashboard, including across midnight. An HTTP test reviews a pending strategy inquiry and verifies that the filtered list and refreshed card both decrease by one. All 218 tests passed with 4,279 assertions. The overdue-task and invoice workflows still need integration.
+
 - [ ] **`2.07` Display freshness separately for each data source.** The traffic card follows the required one- minute analytics refresh. Other cards may refresh after a relevant change and during periodic checks. A failed update retains the last confirmed value with an Out of date label and its timestamp; it does not become a false zero. _(Spec L462)_
 
 - [ ] **`2.08` Add useful empty and error states.** Distinguish no records, no matching records, no permission, loading, unavailable service, and incomplete setup. Explain the next valid action. Keep working cards usable when one source fails. _(Spec L466)_

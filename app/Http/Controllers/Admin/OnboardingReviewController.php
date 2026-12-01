@@ -9,6 +9,7 @@ use App\Services\OnboardingService;
 use App\Support\DashboardDateRange;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class OnboardingReviewController extends Controller
 {
@@ -24,15 +25,25 @@ class OnboardingReviewController extends Controller
 
     public function approve(Request $request, OnboardingRequest $onboarding, OnboardingService $service): RedirectResponse
     {
-        $service->review($request->user(), $onboarding, true);
-
-        return redirect()->route('admin.onboarding.index')->with('success', 'Access request approved.');
+        return $this->review($request, $onboarding, $service, true);
     }
 
     public function deny(Request $request, OnboardingRequest $onboarding, OnboardingService $service): RedirectResponse
     {
-        $service->review($request->user(), $onboarding, false);
+        return $this->review($request, $onboarding, $service, false);
+    }
 
-        return redirect()->route('admin.onboarding.index')->with('success', 'Access request denied.');
+    private function review(Request $request, OnboardingRequest $onboarding, OnboardingService $service, bool $approve): RedirectResponse
+    {
+        $parameters = DashboardDateRange::fromRequest($request)?->destinationParameters() ?? [];
+
+        try {
+            $service->review($request->user(), $onboarding, $approve);
+        } catch (ValidationException $error) {
+            throw $parameters === [] ? $error : $error->redirectTo(route('admin.onboarding.index', $parameters));
+        }
+
+        return redirect()->route('admin.onboarding.index', $parameters)
+            ->with('success', $approve ? 'Access request approved.' : 'Access request denied.');
     }
 }

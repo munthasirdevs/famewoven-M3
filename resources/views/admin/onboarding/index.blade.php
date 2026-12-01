@@ -4,6 +4,7 @@
 @section('header_title', 'Access requests')
 
 @section('content')
+  @php($reviewParameters = $dashboardDateRange?->destinationParameters() ?? [])
   @include('admin.partials.dashboard-record-range', ['dateRange' => $dashboardDateRange ?? null])
   <div class="space-y-6">
     <header class="flex flex-wrap items-center justify-between gap-4">
@@ -12,8 +13,14 @@
         href="{{ route('admin.users.index') }}">Staff directory</a>
     </header>
 
+    @error('email')
+      <p class="workspace-notice workspace-notice--error" role="alert">{{ $message }}</p>
+    @enderror
+
     @if ($requests->isEmpty())
-      <p class="glass rounded-2xl border border-white/10 p-6 text-sm text-[#F2F5EC]">No verified requests are waiting for review.</p>
+      <p class="glass rounded-2xl border border-white/10 p-6 text-sm text-[#F2F5EC]">
+        {{ $dashboardDateRange ? 'No verified requests are waiting for review in this date range.' : 'No verified requests are waiting for review.' }}
+      </p>
     @else
       <div class="glass overflow-hidden rounded-2xl border border-white/10">
         <div class="overflow-x-auto" role="region" aria-label="Access review requests" tabindex="0">
@@ -40,12 +47,12 @@
                   </td>
                   <td class="px-5 py-4">
                     <div class="flex flex-wrap items-center gap-2">
-                      <form method="POST" action="{{ route('admin.onboarding.approve', $accessRequest->getKey()) }}">
+                      <form method="POST" action="{{ route('admin.onboarding.approve', ['onboarding' => $accessRequest] + $reviewParameters) }}">
                         @csrf
                         <button type="submit" aria-label="Approve access for {{ $accessRequest->name }}"
                           class="rounded-full bg-[#D4F54F] px-4 py-2 font-semibold text-[#101210] hover:bg-[#F0FFB0] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4F54F]">Approve</button>
                       </form>
-                      <form method="POST" action="{{ route('admin.onboarding.deny', $accessRequest->getKey()) }}">
+                      <form method="POST" action="{{ route('admin.onboarding.deny', ['onboarding' => $accessRequest] + $reviewParameters) }}">
                         @csrf
                         <button type="submit" aria-label="Deny access for {{ $accessRequest->name }}"
                           class="rounded-full border border-white/20 px-4 py-2 font-semibold text-[#F2F5EC] hover:border-white/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D4F54F]">Deny</button>

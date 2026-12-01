@@ -4,13 +4,17 @@
 @section('header_title', 'Inquiry Dossier #' . $strategyCall->id)
 
 @section('content')
+  @include('admin.partials.dashboard-record-range', ['dateRange' => $dashboardDateRange, 'dateRangeAppliesToRecords' => false])
 <div class="space-y-6">
 
   <!-- Back button -->
   <div>
-    <a href="{{ route('admin.strategy-calls.index') }}" class="text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors inline-flex items-center gap-1.5">
+    <a href="{{ route('admin.strategy-calls.index', $listParameters) }}" data-record-list-return class="text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors inline-flex items-center gap-1.5">
       <span>← Back to Strategy Inquiries</span>
     </a>
+    @if (isset($listParameters['status']) && ! in_array($listParameters['status'], ['all', $strategyCall->status], true))
+      <p class="mt-2 text-sm text-[#9AA391]">This record is now outside the selected status filter.</p>
+    @endif
   </div>
 
   <!-- Header Card -->
@@ -89,7 +93,7 @@
       <div class="glass p-6 sm:p-8 rounded-3xl border border-white/10">
         <h3 class="label-caps text-[#F2F5EC] mb-4">Pipeline Status & Notes</h3>
         
-        <form action="{{ route('admin.strategy-calls.update', $strategyCall->id) }}" method="POST" class="space-y-5">
+        <form action="{{ route('admin.strategy-calls.update', ['strategyCall' => $strategyCall] + $recordParameters) }}" method="POST" data-review-record-update class="space-y-5">
           @csrf
           @method('PATCH')
 

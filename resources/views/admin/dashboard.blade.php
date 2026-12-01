@@ -14,7 +14,9 @@
   $dashboardTimezone = $dashboardDateRange?->start->timezoneName ?? config('app.timezone');
   $lastDay = $dashboardDateRange?->lastDay();
   $pendingOnly = $dashboardMode === 'editor';
-  $listFilters = ($pendingOnly ? ['status' => 'pending'] : []) + ($dashboardDateRange?->destinationParameters() ?? []);
+  $resolvedDates = $dashboardDateRange?->destinationParameters() ?? [];
+  $listFilters = ($pendingOnly ? ['status' => 'pending'] : []) + $resolvedDates;
+  $recordFilters = ($pendingOnly ? ['list_status' => 'pending'] : []) + $resolvedDates;
   $recordLists = [
     [
       'id' => 'dashboard-strategy-heading',
@@ -82,8 +84,9 @@
 
 @section('content')
   <div class="dashboard-overview" data-dashboard-mode="{{ $dashboardMode }}">
-    <div class="flex justify-end">
-      <a class="workspace-action" href="{{ route('admin.dashboard', $selectedDates) }}" data-dashboard-refresh>Refresh dashboard</a>
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <p class="dashboard-date-copy">Cards update when this page loads. Refresh after changing a record.</p>
+      <a class="workspace-action" href="{{ route('admin.dashboard', $resolvedDates) }}" data-dashboard-refresh>Refresh dashboard</a>
     </div>
 
     <form class="workspace-panel dashboard-date-filter" method="GET" action="{{ route('admin.dashboard') }}"
@@ -200,7 +203,7 @@
             <ul class="dashboard-record-list" role="list">
               @foreach ($list['records'] as $record)
                 <li class="dashboard-record">
-                  <a class="dashboard-record-link" href="{{ route($list['recordRoute'], $record) }}">
+                  <a class="dashboard-record-link" href="{{ route($list['recordRoute'], [$record] + $recordFilters) }}">
                     <span>
                       <span class="dashboard-record-name">{{ $record->getAttribute($list['titleField']) }}</span>
                       <span class="dashboard-record-note">{{ $record->getAttribute($list['detailField']) }}</span>

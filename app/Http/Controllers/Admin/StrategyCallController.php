@@ -8,9 +8,14 @@ use App\Services\ActivityLogger;
 use App\Support\DashboardDateRange;
 use App\Support\SpreadsheetCsv;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class StrategyCallController extends Controller
 {
+    private const STATUSES = ['pending', 'reviewed', 'contacted', 'closed'];
+
     public function index(Request $request)
     {
         $dashboardDateRange = DashboardDateRange::fromRequest($request);
@@ -41,20 +46,42 @@ class StrategyCallController extends Controller
             'closed' => (clone $base)->where('status', 'closed')->count(),
         ];
 
-        return view('admin.strategy-calls.index', compact('calls', 'counts', 'dashboardDateRange'));
+        $recordParameters = ($dashboardDateRange?->destinationParameters() ?? []) + array_filter([
+            'list_status' => $request->query('status'),
+            'list_search' => $request->query('search'),
+        ], fn ($value) => is_string($value) && $value !== '');
+
+        return view('admin.strategy-calls.index', compact('calls', 'counts', 'dashboardDateRange', 'recordParameters'));
     }
 
-    public function show(StrategyCall $strategyCall)
+    public function show(Request $request, StrategyCall $strategyCall)
     {
-        return view('admin.strategy-calls.show', compact('strategyCall'));
+        $dashboardDateRange = DashboardDateRange::fromRequest($request);
+        $filters = $this->recordFilters($request);
+        $dates = $dashboardDateRange?->destinationParameters() ?? [];
+        $recordParameters = $dates + $filters;
+        $listParameters = $dates + array_filter([
+            'status' => $filters['list_status'] ?? null,
+            'search' => $filters['list_search'] ?? null,
+        ], fn ($value) => $value !== null);
+
+        return view('admin.strategy-calls.show', compact('strategyCall', 'dashboardDateRange', 'recordParameters', 'listParameters'));
     }
 
     public function update(Request $request, StrategyCall $strategyCall)
     {
-        $validated = $request->validate([
-            'status' => 'required|string|in:pending,reviewed,contacted,closed',
-            'notes' => 'nullable|string',
-        ]);
+        $dashboardDateRange = DashboardDateRange::fromRequest($request);
+        $recordParameters = ($dashboardDateRange?->destinationParameters() ?? []) + $this->recordFilters($request);
+        $returnUrl = $recordParameters === [] ? null : route('admin.strategy-calls.show', ['strategyCall' => $strategyCall] + $recordParameters);
+
+        try {
+            $validated = $request->validate([
+                'status' => ['required', 'string', Rule::in(self::STATUSES)],
+                'notes' => 'nullable|string',
+            ]);
+        } catch (ValidationException $error) {
+            throw $returnUrl === null ? $error : $error->redirectTo($returnUrl);
+        }
 
         $oldStatus = $strategyCall->status;
         $strategyCall->update($validated);
@@ -69,7 +96,18 @@ class StrategyCallController extends Controller
             ]
         );
 
-        return back()->with('success', "Strategy Call #{$strategyCall->id} updated successfully.");
+        return ($returnUrl === null ? back() : redirect()->to($returnUrl))
+            ->with('success', "Strategy Call #{$strategyCall->id} updated successfully.");
+    }
+
+    private function recordFilters(Request $request): array
+    {
+        $filters = Validator::make($request->query(), [
+            'list_status' => ['nullable', 'string', Rule::in(['all', ...self::STATUSES])],
+            'list_search' => ['nullable', 'string'],
+        ])->validate();
+
+        return array_filter($filters, fn ($value) => $value !== null && $value !== '');
     }
 
     public function export()

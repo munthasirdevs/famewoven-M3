@@ -4,6 +4,7 @@
 @section('header_title', 'Staff Governance & Roles')
 
 @section('content')
+@include('admin.partials.dashboard-record-range', ['dateRange' => $dashboardDateRange, 'dateRangeAppliesToRecords' => false])
 <div class="space-y-8">
 
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -22,6 +23,13 @@
       </button>
     </div>
   </div>
+
+  @if ($activeOnly)
+    <div class="workspace-panel flex flex-wrap items-center justify-between gap-3">
+      <p>Showing active staff.</p>
+      <a class="workspace-action" href="{{ route('admin.users.index', $dashboardDateRange?->destinationParameters() ?? []) }}">Show all staff</a>
+    </div>
+  @endif
 
   @if (old('email') !== null && $errors->any())
     <ul class="list-disc space-y-1 rounded-xl border border-red-500/30 bg-red-500/10 py-3 pl-8 pr-4 text-sm text-red-200" role="alert">

@@ -113,7 +113,7 @@
               <span class="text-[10px]">{{ $call->created_at->format('h:i A') }}</span>
             </td>
             <td class="py-4 px-6 text-right">
-              <a href="{{ route('admin.strategy-calls.show', $call->id) }}"
+              <a href="{{ route('admin.strategy-calls.show', ['strategyCall' => $call] + $recordParameters) }}" data-review-record-link
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-[#D4F54F] hover:text-[#101210] text-[#F2F5EC] font-mono text-xs font-semibold transition-all">
                 <span>Review</span>
                 <span>→</span>
@@ -123,7 +123,7 @@
           @empty
           <tr>
             <td colspan="7" class="workspace-empty">
-              {{ request()->filled('search') || request()->filled('status') ? 'No strategy calls match these filters.' : 'No strategy calls yet.' }}
+              {{ $dashboardDateRange || request()->filled('search') || request()->filled('status') ? 'No strategy calls match these filters.' : 'No strategy calls yet.' }}
             </td>
           </tr>
           @endforelse

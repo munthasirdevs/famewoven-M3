@@ -52,6 +52,9 @@
     <!-- Search input -->
     <form action="{{ route('admin.creators.index') }}" method="GET" class="flex items-center gap-2">
       @include('admin.partials.dashboard-range-inputs', ['dateRange' => $dashboardDateRange ?? null])
+      @isset($recordParameters['list_niche'])
+        <input type="hidden" name="niche" value="{{ $recordParameters['list_niche'] }}">
+      @endisset
       @if(request('status'))
       <input type="hidden" name="status" value="{{ request('status') }}">
       @endif
@@ -110,7 +113,7 @@
               {{ $creator->created_at->format('M d, Y') }}
             </td>
             <td class="py-4 px-6 text-right">
-              <a href="{{ route('admin.creators.show', $creator->id) }}"
+              <a href="{{ route('admin.creators.show', ['creator' => $creator] + $recordParameters) }}" data-review-record-link
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-cyan-400 hover:text-[#101210] text-[#F2F5EC] font-mono text-xs font-semibold transition-all">
                 <span>Dossier</span>
                 <span>→</span>

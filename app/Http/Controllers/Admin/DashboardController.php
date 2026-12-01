@@ -105,6 +105,7 @@ class DashboardController extends Controller
                 'People with an active account and at least one staff role in the default workspace. Each person counts once. This is a current snapshot regardless of the selected dates.',
                 $staff,
                 'admin.users.index',
+                ['status' => AccountStatus::Active->value, ...$dates],
             );
         }
 
@@ -121,8 +122,8 @@ class DashboardController extends Controller
                 'Recorded non-bot requests',
                 "Requests recorded {$when} in the application time zone ({$timezone}). Each request counts separately. Requests classified as bots are excluded.",
                 (int) $traffic->request_count,
-                $dashboardDateRange ? 'admin.traffic.visitors' : 'admin.traffic.index',
-                $dashboardDateRange ? ['bot_filter' => 'humans', ...$dates] : ['period' => 'today'],
+                'admin.traffic.visitors',
+                ['bot_filter' => 'humans', ...($dashboardDateRange ? $dates : ['period' => 'today'])],
             );
             $trafficRecordedAt = $traffic->recorded_at === null ? null : Date::parse($traffic->recorded_at, $timezone);
         }

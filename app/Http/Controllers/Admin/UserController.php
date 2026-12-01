@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\ActivityLogger;
 use App\Services\OnboardingService;
+use App\Support\DashboardDateRange;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -16,9 +17,17 @@ use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
-    public function index(OnboardingService $onboarding)
+    public function index(Request $request, OnboardingService $onboarding)
     {
-        $users = User::staff()->latest()->paginate(20);
+        $dashboardDateRange = DashboardDateRange::fromRequest($request);
+        $activeOnly = $request->query('status') === AccountStatus::Active->value;
+        $users = User::staff()
+            ->when($activeOnly, fn ($query) => $query->where('status', AccountStatus::Active->value))
+            ->latest()->orderByDesc('id')->paginate(20)
+            ->appends([
+                ...($activeOnly ? ['status' => AccountStatus::Active->value] : []),
+                ...($dashboardDateRange?->destinationParameters() ?? []),
+            ]);
         $roles = User::roles();
         $invitationRoles = array_filter(
             $roles,
@@ -26,7 +35,7 @@ class UserController extends Controller
             ARRAY_FILTER_USE_KEY,
         );
 
-        return view('admin.users.index', compact('users', 'roles', 'invitationRoles'));
+        return view('admin.users.index', compact('users', 'roles', 'invitationRoles', 'activeOnly', 'dashboardDateRange'));
     }
 
     public function store(Request $request, OnboardingService $onboarding)

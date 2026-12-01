@@ -35,7 +35,9 @@ class DashboardDateRangeTest extends TestCase
             $default = $this->get(route('admin.dashboard'))->assertOk();
             $this->assertCardCounts($default, 6, 1);
             $this->assertSame(route('admin.strategy-calls.index', ['status' => 'pending']), $this->cardUrl($default, 'strategy-review'));
-            $this->assertSame(route('admin.traffic.index', ['period' => 'today']), $this->cardUrl($default, 'traffic-today'));
+            $defaultTraffic = $this->cardUrl($default, 'traffic-today');
+            $this->assertLink($defaultTraffic, 'admin.traffic.visitors', ['period' => 'today', 'bot_filter' => 'humans']);
+            $this->assertSame(['/start-of-today'], $this->get($defaultTraffic)->assertOk()->viewData('visitors')->pluck('path')->all());
 
             $presets = [
                 'today' => [1, '2026-03-02', '2026-03-02'],
@@ -65,7 +67,7 @@ class DashboardDateRangeTest extends TestCase
             $xpath = $this->document($custom);
             $this->assertCount(1, $xpath->query('//*[@data-dashboard-date-range]//time[@datetime="2026-02-24"]'));
             $this->assertCount(1, $xpath->query('//*[@data-dashboard-date-range]//time[@datetime="2026-02-28"]'));
-            $this->assertSame(route('admin.users.index'), $this->cardUrl($custom, 'active-staff'));
+            $this->assertLink($this->cardUrl($custom, 'active-staff'), 'admin.users.index', $range + ['status' => 'active']);
 
             $strategyUrl = $this->cardUrl($custom, 'strategy-review');
             $this->assertLink($strategyUrl, 'admin.strategy-calls.index', $range + ['status' => 'pending']);
@@ -101,6 +103,59 @@ class DashboardDateRangeTest extends TestCase
             $this->travelBack();
             date_default_timezone_set($previousTimezone);
         }
+    }
+
+    public function test_dashboard_round_trip_keeps_the_same_dates_and_recalculates_after_a_review(): void
+    {
+        $this->travelTo(Carbon::parse('2026-03-02 23:59:59', config('app.timezone')));
+        $this->recordStrategyCall('First included call', '2026-02-24 12:00:00', 'pending');
+        $this->recordStrategyCall('Second included call', '2026-03-02 12:00:00', 'pending');
+        $this->recordStrategyCall('Earlier call', '2026-02-23 12:00:00', 'pending');
+        $editor = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $this->actingAsInPortal($editor);
+
+        $range = [
+            'dashboard_date_range' => 'custom',
+            'dashboard_from' => '2026-02-24',
+            'dashboard_to' => '2026-03-02',
+        ];
+        $dashboard = $this->get(route('admin.dashboard', ['dashboard_date_range' => 'last_7_days']))->assertOk();
+        $this->assertSame(2, array_column($dashboard->viewData('cards'), 'value', 'key')['strategy-review']);
+        $dashboardRefresh = $this->attribute($dashboard, '//a[@data-dashboard-refresh]/@href');
+        $this->assertLink($dashboardRefresh, 'admin.dashboard', $range);
+        $cardUrl = $this->cardUrl($dashboard, 'strategy-review');
+        $list = $this->get($cardUrl)->assertOk();
+        $this->assertEqualsCanonicalizing(['First included call', 'Second included call'], $list->viewData('calls')->pluck('name')->all());
+        $this->assertLink($this->attribute($list, '//a[@data-dashboard-return]/@href'), 'admin.dashboard', $range);
+
+        $call = StrategyCall::query()->where('name', 'First included call')->sole();
+        $showRoute = 'admin.strategy-calls.show';
+        $showPath = parse_url(route($showRoute, $call), PHP_URL_PATH);
+        $showLink = '//a[contains(@href, "'.$showPath.'?")]/@href';
+        $showQuery = $range + ['list_status' => 'pending'];
+        $this->assertLink($this->attribute($dashboard, $showLink), $showRoute, $showQuery, [$call]);
+        $showUrl = $this->attribute($list, $showLink);
+        $this->assertLink($showUrl, $showRoute, $showQuery, [$call]);
+        $detail = $this->get($showUrl)->assertOk();
+        $action = $this->attribute($detail, '//form[@data-review-record-update]/@action');
+
+        $this->travel(2)->seconds();
+        $this->patchJson($action, [])->assertUnprocessable()->assertJsonValidationErrors('status');
+        $this->assertSame('pending', $call->refresh()->status);
+        $redirect = $this->patch($action, ['status' => 'reviewed'])->assertRedirect();
+        $this->assertLink($redirect->headers->get('Location'), $showRoute, $showQuery, [$call]);
+
+        $updated = $this->get($showUrl)->assertOk();
+        $backToList = $this->attribute($updated, '//a[@data-record-list-return]/@href');
+        $this->assertLink($backToList, 'admin.strategy-calls.index', $range + ['status' => 'pending']);
+        $updatedList = $this->get($backToList)->assertOk();
+        $this->assertSame(['Second included call'], $updatedList->viewData('calls')->pluck('name')->all());
+
+        $backToDashboard = $this->attribute($updatedList, '//a[@data-dashboard-return]/@href');
+        $this->assertLink($backToDashboard, 'admin.dashboard', $range);
+        $updatedDashboard = $this->get($backToDashboard)->assertOk();
+        $this->assertSame(1, array_column($updatedDashboard->viewData('cards'), 'value', 'key')['strategy-review']);
+        $this->travelBack();
     }
 
     public static function invalidRanges(): array
@@ -184,15 +239,20 @@ class DashboardDateRangeTest extends TestCase
 
     private function cardUrl(TestResponse $response, string $card): string
     {
-        $link = $this->document($response)->query('//a[@data-dashboard-card="'.$card.'"]/@href');
-        $this->assertCount(1, $link);
-
-        return $link->item(0)->nodeValue;
+        return $this->attribute($response, '//a[@data-dashboard-card="'.$card.'"]/@href');
     }
 
-    private function assertLink(string $url, string $routeName, array $parameters): void
+    private function attribute(TestResponse $response, string $expression): string
     {
-        $this->assertSame(parse_url(route($routeName), PHP_URL_PATH), parse_url($url, PHP_URL_PATH));
+        $matches = $this->document($response)->query($expression);
+        $this->assertCount(1, $matches);
+
+        return $matches->item(0)->nodeValue;
+    }
+
+    private function assertLink(string $url, string $routeName, array $parameters, array $routeParameters = []): void
+    {
+        $this->assertSame(parse_url(route($routeName, $routeParameters), PHP_URL_PATH), parse_url($url, PHP_URL_PATH));
         parse_str(parse_url($url, PHP_URL_QUERY) ?? '', $query);
         $this->assertEquals($parameters, $query);
     }
