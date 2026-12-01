@@ -247,8 +247,8 @@ class TrafficAndPrivacyTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('Platform Traffic Intelligence');
-        $response->assertSee('Total Pageviews');
-        $response->assertSee('Unique Visitors');
+        $response->assertSee('Recorded traffic events');
+        $response->assertSee('Distinct visitor tokens');
         $response->assertSee('/services/launch-campaigns');
     }
 

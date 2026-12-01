@@ -172,6 +172,7 @@ class SafeOutputTest extends TestCase
             'path' => '/contact',
             'url' => 'https://workspace.example.test/contact?details=one,two',
             'referer' => '＠Literal referrer',
+            'ip_address' => '192.0.2.24',
             'status_code' => 204,
             'is_bot' => false,
         ]);
@@ -181,6 +182,7 @@ class SafeOutputTest extends TestCase
         $this->assertSame('Direct / None', $row['Referrer Origin']);
         $this->assertSame('https://workspace.example.test/contact', $row['Page URL']);
         $this->assertSame('/contact', $row['Path']);
+        $this->assertSame('192.0.2.xxx', $row['Masked IP address']);
         $this->assertSame('204', $row['HTTP Status Code']);
     }
 

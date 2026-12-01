@@ -11,7 +11,7 @@
     <div>
       <div class="label-caps text-[#D4F54F] mb-1">Audience & Reach Telemetry</div>
       <h2 class="font-head text-2xl font-bold text-[#F2F5EC]">Platform Traffic Intelligence</h2>
-      <p class="text-xs text-[#9AA391] mt-1">Real-time GDPR-compliant telemetry tracking visitor volume, page engagement, and audience composition.</p>
+      <p class="text-xs text-[#9AA391] mt-1">Recorded public traffic by page, source, and device category.</p>
     </div>
 
     <!-- Actions & Filter Controls -->
@@ -40,7 +40,7 @@
       <a href="{{ route('admin.traffic.index', ['period' => $period, 'filter_bot' => $filterBot ? '0' : '1']) }}"
          class="px-3.5 py-2 rounded-xl border text-xs font-mono flex items-center gap-2 transition-colors {{ $filterBot ? 'bg-amber-500/10 border-amber-500/30 text-amber-300' : 'bg-white/[0.03] border-white/10 text-[#9AA391] hover:text-white' }}">
         <span class="w-1.5 h-1.5 rounded-full {{ $filterBot ? 'bg-amber-400' : 'bg-emerald-400' }}"></span>
-        <span>{{ $filterBot ? 'Including Bots' : 'Humans Only' }}</span>
+        <span>{{ $filterBot ? 'Including bot signals' : 'Excluding bot signals' }}</span>
       </a>
 
       <!-- Full Visitor Logs Link -->
@@ -61,10 +61,10 @@
 
   <!-- Primary KPI Cards Grid -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-    <!-- Total Pageviews -->
+    <!-- Recorded traffic events -->
     <div class="glass p-5 rounded-2xl border border-white/10 relative overflow-hidden group hover:border-[#D4F54F]/30 transition-colors">
       <div class="text-[10px] font-mono uppercase tracking-wider text-[#9AA391] mb-2 flex items-center justify-between">
-        <span>Total Pageviews</span>
+        <span>Recorded traffic events</span>
         <span class="w-2 h-2 rounded-full bg-[#D4F54F]"></span>
       </div>
       <div class="font-head text-3xl font-bold text-[#F2F5EC] tracking-tight">
@@ -76,10 +76,10 @@
       </div>
     </div>
 
-    <!-- Unique Visitors -->
+    <!-- Distinct visitor tokens -->
     <div class="glass p-5 rounded-2xl border border-white/10 relative overflow-hidden group hover:border-cyan-500/30 transition-colors">
       <div class="text-[10px] font-mono uppercase tracking-wider text-[#9AA391] mb-2 flex items-center justify-between">
-        <span>Unique Visitors</span>
+        <span>Distinct visitor tokens</span>
         <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
       </div>
       <div class="font-head text-3xl font-bold text-[#F2F5EC] tracking-tight">
@@ -87,7 +87,7 @@
       </div>
       <div class="mt-2 text-xs font-mono text-cyan-400 flex items-center gap-1.5">
         <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
-        <span>{{ number_format($todayUniques) }} unique devices today</span>
+        <span>{{ number_format($todayUniques) }} visitor tokens today</span>
       </div>
     </div>
 
@@ -101,22 +101,25 @@
         {{ number_format($totalSessions) }}
       </div>
       <div class="mt-2 text-xs font-mono text-purple-300">
-        {{ $avgViewsPerSession }} avg pages / session
+        @if ($totalSessions > 0)
+          {{ $avgViewsPerSession }} events per recorded session
+        @else
+          Average unavailable
+        @endif
       </div>
     </div>
 
-    <!-- Compliance / Telemetry Status -->
+    <!-- Network address display -->
     <div class="glass p-5 rounded-2xl border border-white/10 relative overflow-hidden group hover:border-emerald-500/30 transition-colors">
       <div class="text-[10px] font-mono uppercase tracking-wider text-[#9AA391] mb-2 flex items-center justify-between">
-        <span>Privacy & Legal Protection</span>
+        <span>Network addresses</span>
         <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
       </div>
       <div class="font-head text-xl font-bold text-emerald-400 tracking-tight flex items-center gap-2">
-        <span>GDPR Compliant</span>
-        <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+        <span>Masked IP address</span>
       </div>
       <div class="mt-2 text-xs font-mono text-[#9AA391]">
-        IP Masked · Zero Invasive PII
+        Missing addresses appear as Unavailable.
       </div>
     </div>
   </div>
@@ -127,16 +130,15 @@
       <div>
         <div class="label-caps text-[#D4F54F] mb-1">Volume Velocity</div>
         <h3 class="font-head text-lg font-bold text-[#F2F5EC]">Traffic Timeline &amp; Velocity Curves</h3>
-        <p class="text-xs text-[#9AA391] mt-0.5 font-mono">Continuous bezier telemetry of daily pageviews vs unique devices</p>
       </div>
       <div class="flex items-center gap-5 text-xs font-mono">
         <div class="flex items-center gap-2">
           <span class="w-3.5 h-1.5 rounded-full bg-[#D4F54F] shadow-sm shadow-[#D4F54F]/50"></span>
-          <span class="text-[#F2F5EC] font-medium">Pageviews</span>
+          <span class="text-[#F2F5EC] font-medium">Recorded events</span>
         </div>
         <div class="flex items-center gap-2">
           <span class="w-3.5 h-1.5 rounded-full bg-cyan-400 shadow-sm shadow-cyan-400/50"></span>
-          <span class="text-[#F2F5EC] font-medium">Unique Visitors</span>
+          <span class="text-[#F2F5EC] font-medium">Distinct visitor tokens</span>
         </div>
       </div>
     </div>
@@ -206,7 +208,7 @@
               <g class="opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
                 <rect x="{{ $pt['x'] - 55 }}" y="{{ max(4, $pt['y'] - 38) }}" width="110" height="28" rx="6" fill="#101210" stroke="rgba(212,245,79,0.4)" stroke-width="1" />
                 <text x="{{ $pt['x'] }}" y="{{ max(4, $pt['y'] - 38) + 18 }}" text-anchor="middle" fill="#D4F54F" font-size="10" font-family="'JetBrains Mono', monospace" font-weight="bold">
-                  {{ number_format($pt['val']) }} views
+                  {{ number_format($pt['val']) }} events
                 </text>
               </g>
             </g>
@@ -264,7 +266,7 @@
               <span class="text-[#F2F5EC] font-medium truncate max-w-[280px]">{{ $pathLabel }}</span>
               @endif
               <div class="flex items-center gap-3 text-right">
-                <span class="text-[#9AA391]">{{ number_format($page->uniques) }} uniq</span>
+                <span class="text-[#9AA391]">{{ number_format($page->uniques) }} tokens</span>
                 <span class="text-white font-bold">{{ number_format($page->views) }}</span>
                 <span class="text-[10px] text-[#D4F54F] w-10 text-right">{{ $percentage }}%</span>
               </div>
@@ -336,7 +338,6 @@
 
     <!-- Device Categories -->
     <div class="glass p-6 rounded-3xl border border-white/10">
-      <div class="label-caps text-[#D4F54F] mb-1">Hardware Matrix</div>
       <h4 class="font-head text-base font-bold text-[#F2F5EC] mb-4">Device Categories</h4>
       <div class="space-y-3">
         @forelse($devices as $dev)
@@ -345,7 +346,7 @@
           @endphp
           <div>
             <div class="flex items-center justify-between text-xs font-mono mb-1">
-              <span class="text-[#F2F5EC] capitalize">{{ $dev->device_type }}</span>
+              <span class="text-[#F2F5EC]">{{ ucfirst($dev->device_type ?? 'unknown') }}</span>
               <span class="text-[#9AA391]">{{ number_format($dev->count) }} ({{ $devShare }}%)</span>
             </div>
             <div class="w-full h-1.5 bg-white/[0.04] rounded-full overflow-hidden">
@@ -369,7 +370,7 @@
           @endphp
           <div>
             <div class="flex items-center justify-between text-xs font-mono mb-1">
-              <span class="text-[#F2F5EC]">{{ $browser->browser ?? 'Other' }}</span>
+              <span class="text-[#F2F5EC]">{{ $browser->browser ?? 'Unknown' }}</span>
               <span class="text-[#9AA391]">{{ number_format($browser->count) }} ({{ $bShare }}%)</span>
             </div>
             <div class="w-full h-1.5 bg-white/[0.04] rounded-full overflow-hidden">
@@ -393,7 +394,7 @@
           @endphp
           <div>
             <div class="flex items-center justify-between text-xs font-mono mb-1">
-              <span class="text-[#F2F5EC]">{{ $os->os ?? 'Other' }}</span>
+              <span class="text-[#F2F5EC]">{{ $os->os ?? 'Unknown' }}</span>
               <span class="text-[#9AA391]">{{ number_format($os->count) }} ({{ $osShare }}%)</span>
             </div>
             <div class="w-full h-1.5 bg-white/[0.04] rounded-full overflow-hidden">
@@ -419,7 +420,7 @@
         </div>
       </div>
       <a href="{{ route('admin.traffic.visitors') }}" class="text-xs font-mono text-[#D4F54F] hover:underline flex items-center gap-1">
-        <span>View Full Stream (All Details)</span>
+        <span>View traffic records</span>
         <span>→</span>
       </a>
     </div>
@@ -430,9 +431,9 @@
           <tr>
             <th class="py-3 px-3">Path</th>
             <th class="py-3 px-3">Visitor ID</th>
-            <th class="py-3 px-3">Device / Browser</th>
+            <th class="py-3 px-3">Device category / browser</th>
             <th class="py-3 px-3">Referrer</th>
-            <th class="py-3 px-3">IP (Anonymized)</th>
+            <th class="py-3 px-3">Masked IP address</th>
             <th class="py-3 px-3 text-right">Time</th>
           </tr>
         </thead>
@@ -451,13 +452,13 @@
                 </span>
               </td>
               <td class="py-3 px-3 text-[#9AA391]">
-                {{ ucfirst($hit->device_type) }} · {{ $hit->browser }}
+                {{ ucfirst($hit->device_type ?? 'unknown') }} · {{ $hit->browser ?? 'Unknown' }}
               </td>
               <td class="py-3 px-3 text-[#9AA391] max-w-[150px] truncate">
                 {{ $hit->referer_domain }}
               </td>
               <td class="py-3 px-3 text-[#9AA391]">
-                {{ $hit->ip_address }}
+                {{ $hit->ip_address ?? 'Unavailable' }}
               </td>
               <td class="py-3 px-3 text-right text-[#9AA391]">
                 {{ $hit->created_at->diffForHumans() }}

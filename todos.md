@@ -15,7 +15,7 @@
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  13   |   5    |  72.2%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   3   |   14    |  17.6%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   2   |   17    |  10.5%   |
-| [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   4   |   13    |  23.5%   |
+| [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   5   |   12    |  29.4%   |
 | [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |   0   |   20    |   0.0%   |
 | [Feature 7: Sheets](#feature-7-sheets)                                            |   20    |   0   |   20    |   0.0%   |
 | [Feature 8: Documents](#feature-8-documents)                                      |   21    |   0   |   21    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **45** | **266** | **14.5%** |
+| **TOTAL PLATFORM**                                                                | **311** | **46** | **265** | **14.8%** |
 
 ---
 
@@ -347,7 +347,7 @@ _Progress: 2 / 19 completed_
 
 ## Feature 5: Traffic Tracker
 
-_Progress: 4 / 17 completed_
+_Progress: 5 / 17 completed_
 
 ### Build Tasks
 
@@ -365,7 +365,9 @@ _Progress: 4 / 17 completed_
 
   **Verified.** Opted-in successful public page views and saved strategy inquiries and creator applications carry a UUID, event and receipt times in UTC, a canonical path, source and device categories, consent policy version, and a website ID. Collection excludes private routes, query strings, form contents, account IDs, full IP addresses, and raw user-agent strings. A new visitor identifier requires a successful event write. Historical rows keep unavailable metadata empty. The clean traffic rerun passed 19 tests with 402 assertions, and the broader affected suite passed 62 tests with 1,174 assertions.
 
-- [ ] **`TRF05` Control IP and device collection.** Restrict full IP access to authorized security staff when necessary for security purposes, and log access. Show masked values in ordinary screens. Prefer coarse device classes such as Mobile, Desktop, or Tablet. Disable device fingerprinting, cross-site identity matching, session replay, and precise location collection by default. Country or region estimates, if enabled, must be labeled approximate and used only under the approved policy. _(Spec L737)_
+- [x] **`TRF05` Control IP and device collection.** Restrict full IP access to authorized security staff when necessary for security purposes, and log access. Show masked values in ordinary screens. Prefer coarse device classes such as Mobile, Desktop, or Tablet. Disable device fingerprinting, cross-site identity matching, session replay, and precise location collection by default. Country or region estimates, if enabled, must be labeled approximate and used only under the approved policy. _(Spec L737)_
+
+  **Verified.** Traffic screens and exports show masked network ranges for IPv4, IPv6, and IPv4-mapped IPv6, including older records. Missing or malformed addresses show Unavailable. Traffic search omits the address field. New events use broad device, browser, and operating-system families and separate bot signals. They store no geography or raw user agent. Existing database rows were used to verify masking without altering their stored values. The clean affected suite passed 68 tests with 1,641 assertions.
 
 - [ ] **`TRF06` Publish metric definitions.** A page view is an accepted page-view event after duplicate and bot handling. A session groups eligible activity using a proposed 30-minute inactivity window. A unique visitor means a distinguishable eligible identifier within the selected period, not a verified person. Without permission or a suitable measurement method, show the metric as Unavailable rather than manufacturing a persistent identity. Define recent activity as eligible activity within a proposed five-minute window. _(Spec L742)_
 

@@ -10,9 +10,8 @@
   <!-- Header & Navigation -->
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div>
-      <div class="label-caps text-[#D4F54F] mb-1">Raw Inbound Telemetry</div>
       <h2 class="font-head text-2xl font-bold text-[#F2F5EC]">Visitor Request Dossiers</h2>
-      <p class="text-xs text-[#9AA391] mt-1">Granular inspection of every inbound connection, route path, hardware fingerprint, and acquisition origin.</p>
+      <p class="text-xs text-[#9AA391] mt-1">Recorded traffic by page path, referrer, and broad device category.</p>
     </div>
 
     <div class="flex items-center gap-3">
@@ -36,15 +35,15 @@
       <div class="font-head text-xl font-bold text-white mt-1">{{ number_format($counts['total_hits']) }}</div>
     </div>
     <div class="glass p-3.5 rounded-2xl border border-white/10">
-      <div class="text-[10px] font-mono text-[#9AA391] uppercase">Unique Visitors</div>
+      <div class="text-[10px] font-mono text-[#9AA391] uppercase">Distinct visitor tokens</div>
       <div class="font-head text-xl font-bold text-cyan-400 mt-1">{{ number_format($counts['unique_visitors']) }}</div>
     </div>
     <div class="glass p-3.5 rounded-2xl border border-white/10">
-      <div class="text-[10px] font-mono text-[#9AA391] uppercase">Human Traffic</div>
+      <div class="text-[10px] font-mono text-[#9AA391] uppercase">No bot signal</div>
       <div class="font-head text-xl font-bold text-emerald-400 mt-1">{{ number_format($counts['human_hits']) }}</div>
     </div>
     <div class="glass p-3.5 rounded-2xl border border-white/10">
-      <div class="text-[10px] font-mono text-[#9AA391] uppercase">Crawler / Bots</div>
+      <div class="text-[10px] font-mono text-[#9AA391] uppercase">Bot signal detected</div>
       <div class="font-head text-xl font-bold text-amber-400 mt-1">{{ number_format($counts['bot_hits']) }}</div>
     </div>
     <div class="glass p-3.5 rounded-2xl border border-white/10">
@@ -60,29 +59,29 @@
       <!-- Search Input -->
       <div class="lg:col-span-2">
         <label for="visitor-search" class="block text-[10px] font-mono uppercase tracking-wider text-[#9AA391] mb-1">Search Keywords</label>
-        <input id="visitor-search" type="search" name="search" value="{{ request('search') }}" placeholder="Search path, visitor ID, masked IP, or referrer domain"
+        <input id="visitor-search" type="search" name="search" value="{{ request('search') }}" placeholder="Search page paths, visitor tokens, or referrer domains"
                class="w-full px-3.5 py-2 bg-white/[0.04] border border-white/10 rounded-xl text-xs font-mono text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
       </div>
 
       <!-- Device Category -->
       <div>
-        <label class="block text-[10px] font-mono uppercase tracking-wider text-[#9AA391] mb-1">Device</label>
-        <select name="device" class="w-full px-3 py-2 bg-[#101210] border border-white/10 rounded-xl text-xs font-mono text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
-          <option value="all" {{ request('device') === 'all' || !request('device') ? 'selected' : '' }}>All Devices</option>
+        <label for="visitor-device" class="block text-[10px] font-mono uppercase tracking-wider text-[#9AA391] mb-1">Device category</label>
+        <select id="visitor-device" name="device" class="w-full px-3 py-2 bg-[#101210] border border-white/10 rounded-xl text-xs font-mono text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
+          <option value="all" {{ request('device') === 'all' || !request('device') ? 'selected' : '' }}>All devices</option>
           <option value="desktop" {{ request('device') === 'desktop' ? 'selected' : '' }}>Desktop</option>
           <option value="mobile" {{ request('device') === 'mobile' ? 'selected' : '' }}>Mobile</option>
           <option value="tablet" {{ request('device') === 'tablet' ? 'selected' : '' }}>Tablet</option>
-          <option value="bot" {{ request('device') === 'bot' ? 'selected' : '' }}>Bot</option>
+          <option value="unknown" {{ request('device') === 'unknown' ? 'selected' : '' }}>Unknown</option>
         </select>
       </div>
 
       <!-- Bot Filter -->
       <div>
-        <label class="block text-[10px] font-mono uppercase tracking-wider text-[#9AA391] mb-1">Audience Type</label>
-        <select name="bot_filter" class="w-full px-3 py-2 bg-[#101210] border border-white/10 rounded-xl text-xs font-mono text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
-          <option value="" {{ !request('bot_filter') ? 'selected' : '' }}>All Traffic</option>
-          <option value="humans" {{ request('bot_filter') === 'humans' ? 'selected' : '' }}>Humans Only</option>
-          <option value="bots" {{ request('bot_filter') === 'bots' ? 'selected' : '' }}>Bots Only</option>
+        <label for="visitor-bot-filter" class="block text-[10px] font-mono uppercase tracking-wider text-[#9AA391] mb-1">Bot detection</label>
+        <select id="visitor-bot-filter" name="bot_filter" class="w-full px-3 py-2 bg-[#101210] border border-white/10 rounded-xl text-xs font-mono text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
+          <option value="" {{ !request('bot_filter') ? 'selected' : '' }}>All traffic</option>
+          <option value="humans" {{ request('bot_filter') === 'humans' ? 'selected' : '' }}>No bot signal</option>
+          <option value="bots" {{ request('bot_filter') === 'bots' ? 'selected' : '' }}>Bot signal detected</option>
         </select>
       </div>
 
@@ -108,10 +107,10 @@
           <tr>
             <th class="py-3.5 px-4">Visitor Token</th>
             <th class="py-3.5 px-4">Route Path</th>
-            <th class="py-3.5 px-4">Device &amp; OS</th>
+            <th class="py-3.5 px-4">Device category / OS</th>
             <th class="py-3.5 px-4">Browser</th>
             <th class="py-3.5 px-4">Referrer Origin</th>
-            <th class="py-3.5 px-4">IP (Masked)</th>
+            <th class="py-3.5 px-4">Masked IP address</th>
             <th class="py-3.5 px-4">Timestamp</th>
             <th class="py-3.5 px-4 text-right">Inspect</th>
           </tr>
@@ -126,7 +125,8 @@
               <!-- Visitor Token -->
               <td class="py-3.5 px-4">
                 <div class="flex items-center gap-1.5">
-                  <span class="w-1.5 h-1.5 rounded-full {{ $hit->is_bot ? 'bg-amber-400' : 'bg-emerald-400' }}"></span>
+                  <span class="w-1.5 h-1.5 rounded-full {{ $hit->is_bot ? 'bg-amber-400' : 'bg-emerald-400' }}" aria-hidden="true"></span>
+                  <span class="sr-only">{{ $hit->is_bot ? 'Bot signal detected' : 'No bot signal' }}</span>
                   <span class="font-mono text-white text-[11px] bg-white/[0.04] px-2 py-0.5 rounded border border-white/10">
                     {{ substr($hit->visitor_id, 0, 12) }}...
                   </span>
@@ -145,14 +145,14 @@
 
               <!-- Device & OS -->
               <td class="py-3.5 px-4 text-[#9AA391] whitespace-nowrap">
-                <span class="text-white capitalize">{{ $hit->device_type }}</span>
+                <span class="text-white">{{ ucfirst($hit->device_type ?? 'unknown') }}</span>
                 <span class="text-white/40">/</span>
-                <span>{{ $hit->os }}</span>
+                <span>{{ $hit->os ?? 'Unknown' }}</span>
               </td>
 
               <!-- Browser -->
               <td class="py-3.5 px-4 text-[#9AA391] whitespace-nowrap">
-                {{ $hit->browser }}
+                {{ $hit->browser ?? 'Unknown' }}
               </td>
 
               <!-- Referrer -->
@@ -163,8 +163,7 @@
               <!-- Masked IP -->
               <td class="py-3.5 px-4 text-[#9AA391] whitespace-nowrap">
                 <span class="inline-flex items-center gap-1">
-                  <span class="text-[10px] text-emerald-400">🛡️</span>
-                  <span>{{ $hit->ip_address }}</span>
+                  <span>{{ $hit->ip_address ?? 'Unavailable' }}</span>
                 </span>
               </td>
 
@@ -216,17 +215,17 @@
                         <dd class="text-white truncate max-w-[320px]" @if ($referrerOrigin) title="{{ $referrerOrigin }}" @endif>{{ $referrerOrigin ?? 'Direct / None' }}</dd>
                       </div>
                       <div class="flex justify-between py-1 border-b border-white/[0.04]">
-                        <dt class="text-[#9AA391]">IP Address</dt>
-                        <dd class="text-emerald-400">{{ $hit->ip_address }} (Masked for GDPR)</dd>
+                        <dt class="text-[#9AA391]">Masked IP address</dt>
+                        <dd class="text-white">{{ $hit->ip_address ?? 'Unavailable' }}</dd>
                       </div>
                       <div class="flex justify-between py-1 border-b border-white/[0.04]">
-                        <dt class="text-[#9AA391]">Hardware &amp; Engine</dt>
-                        <dd class="text-white">{{ ucfirst($hit->device_type) }} · {{ $hit->os }} · {{ $hit->browser }}</dd>
+                        <dt class="text-[#9AA391]">Device category / OS / browser</dt>
+                        <dd class="text-white">{{ ucfirst($hit->device_type ?? 'unknown') }} · {{ $hit->os ?? 'Unknown' }} · {{ $hit->browser ?? 'Unknown' }}</dd>
                       </div>
                       <div class="flex justify-between py-1 border-b border-white/[0.04]">
                         <dt class="text-[#9AA391]">Traffic Classification</dt>
                         <dd class="{{ $hit->is_bot ? 'text-amber-400' : 'text-emerald-400' }}">
-                          {{ $hit->is_bot ? 'Automated Crawler / Search Bot' : 'Human Web Visitor' }}
+                          {{ $hit->is_bot ? 'Bot signal detected' : 'No bot signal' }}
                         </dd>
                       </div>
                       <div class="flex justify-between py-1 border-b border-white/[0.04]">
@@ -269,9 +268,7 @@
   @if(auth()->user()->isAdmin())
     <div class="glass p-6 rounded-3xl border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
-        <div class="label-caps text-[#D4F54F] mb-1">Data Minimization Compliance</div>
-        <h4 class="font-head text-base font-bold text-white">Telemetry Retention Lifecycle</h4>
-        <p class="text-xs text-[#9AA391] mt-0.5">Under GDPR Article 5(1)(e), visitor logs are anonymized and should be pruned periodically.</p>
+        <h4 class="font-head text-base font-bold text-white">Traffic retention</h4>
       </div>
       <form action="{{ route('admin.traffic.purge') }}" method="POST" onsubmit="return confirm('Purge visitor traffic logs older than 90 days?');">
         @csrf

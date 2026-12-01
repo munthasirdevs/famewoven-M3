@@ -7,12 +7,16 @@ use App\Models\VisitorTraffic;
 use App\Services\ActivityLogger;
 use App\Support\DashboardDateRange;
 use App\Support\SpreadsheetCsv;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class TrafficController extends Controller
 {
+    private const DEVICE_CATEGORY = "CASE WHEN LOWER(TRIM(device_type)) IN ('desktop', 'mobile', 'tablet') THEN LOWER(TRIM(device_type)) ELSE 'unknown' END";
+
     /**
      * Executive Traffic Overview Dashboard.
      */
@@ -57,26 +61,13 @@ class TrafficController extends Controller
 
         // Device Breakdown
         $devices = (clone $baseQuery)
-            ->select('device_type', DB::raw('count(*) as count'))
-            ->groupBy('device_type')
+            ->selectRaw(self::DEVICE_CATEGORY.' as device_type, count(*) as count')
+            ->groupByRaw(self::DEVICE_CATEGORY)
             ->orderByDesc('count')
             ->get();
 
-        // Browser Breakdown
-        $browsers = (clone $baseQuery)
-            ->select('browser', DB::raw('count(*) as count'))
-            ->groupBy('browser')
-            ->orderByDesc('count')
-            ->limit(6)
-            ->get();
-
-        // OS Breakdown
-        $operatingSystems = (clone $baseQuery)
-            ->select('os', DB::raw('count(*) as count'))
-            ->groupBy('os')
-            ->orderByDesc('count')
-            ->limit(6)
-            ->get();
+        $browsers = $this->familyBreakdown(clone $baseQuery, 'browser', VisitorTraffic::BROWSER_FAMILIES);
+        $operatingSystems = $this->familyBreakdown(clone $baseQuery, 'os', VisitorTraffic::OS_FAMILIES);
 
         // Daily Traffic Trend (last 14 days or chosen period)
         $timelineDays = match ($period) {
@@ -257,24 +248,29 @@ class TrafficController extends Controller
         $query = (clone $base)->latest();
 
         // Search
-        if ($request->filled('search')) {
-            $term = trim($request->search);
+        $search = $request->query('search');
+        if (is_string($search) && ($term = trim($search)) !== '') {
             $query->where(function ($q) use ($term) {
                 $q->where('path', 'like', "%{$term}%")
                   ->orWhere('visitor_id', 'like', "%{$term}%")
-                  ->orWhere('ip_address', 'like', "%{$term}%")
                   ->orWhere('referer_domain', 'like', "%{$term}%");
             });
         }
 
         // Filter by Device
-        if ($request->filled('device') && $request->device !== 'all') {
-            $query->where('device_type', $request->device);
+        $device = $request->query('device');
+        if (in_array($device, VisitorTraffic::DEVICE_TYPES, true)) {
+            $query->whereRaw('('.self::DEVICE_CATEGORY.') = ?', [$device]);
+        } elseif ($device === 'bot') {
+            $query->bots();
         }
 
         // Filter by Browser
-        if ($request->filled('browser') && $request->browser !== 'all') {
-            $query->where('browser', $request->browser);
+        $browser = $request->query('browser');
+        $browserFamily = is_string($browser) ? (VisitorTraffic::BROWSER_FAMILIES[strtolower(trim($browser, ' '))] ?? null) : null;
+        if ($browserFamily !== null) {
+            [$expression, $bindings] = $this->familyExpression('browser', VisitorTraffic::BROWSER_FAMILIES);
+            $query->whereRaw('('.$expression.') = ?', [...$bindings, $browserFamily]);
         }
 
         // Filter by Bot vs Human
@@ -309,6 +305,28 @@ class TrafficController extends Controller
         return view('admin.traffic.visitors', compact('visitors', 'counts', 'dashboardDateRange'));
     }
 
+    private function familyBreakdown(Builder $base, string $column, array $families): Collection
+    {
+        [$expression, $bindings] = $this->familyExpression($column, $families);
+        $categorized = $base->selectRaw($expression.' as traffic_family', $bindings);
+
+        return DB::query()->fromSub($categorized, 'traffic_categories')
+            ->selectRaw('traffic_family as '.$column.', count(*) as count')
+            ->groupBy('traffic_family')
+            ->orderByDesc('count')->orderBy('traffic_family')->limit(6)->get();
+    }
+
+    private function familyExpression(string $column, array $families): array
+    {
+        $bindings = [];
+        foreach ($families as $raw => $label) {
+            $bindings[] = $raw;
+            $bindings[] = $label;
+        }
+
+        return ['CASE LOWER(TRIM('.$column.')) '.str_repeat('WHEN ? THEN ? ', count($families))."ELSE 'Unknown' END", $bindings];
+    }
+
     /**
      * Export Visitor Traffic Analytics to CSV.
      */
@@ -336,7 +354,7 @@ class TrafficController extends Controller
             'Page URL',
             'Referrer Origin',
             'Referrer Domain',
-            'Anonymized IP (GDPR)',
+            'Masked IP address',
             'Device Category',
             'Browser',
             'Operating System',
@@ -358,7 +376,7 @@ class TrafficController extends Controller
                 $log->url ?? 'Unavailable',
                 $log->referer ?? 'Direct / None',
                 $log->referer_domain ?? 'Direct / None',
-                $log->ip_address ?? '127.0.0.xxx',
+                $log->ip_address ?? 'Unavailable',
                 $log->device_type,
                 $log->browser,
                 $log->os,

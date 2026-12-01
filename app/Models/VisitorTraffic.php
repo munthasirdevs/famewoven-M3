@@ -13,6 +13,33 @@ class VisitorTraffic extends Model
 
     private const ANALYTICS_SESSION_PREFIX = 'ats_';
 
+    public const DEVICE_TYPES = ['desktop', 'mobile', 'tablet', 'unknown'];
+
+    public const BROWSER_FAMILIES = [
+        'google chrome' => 'Google Chrome',
+        'mozilla firefox' => 'Mozilla Firefox',
+        'apple safari' => 'Apple Safari',
+        'microsoft edge' => 'Microsoft Edge',
+        'opera' => 'Opera',
+        'internet explorer' => 'Internet Explorer',
+        'other' => 'Other',
+        'unknown' => 'Unknown',
+    ];
+
+    public const OS_FAMILIES = [
+        'windows' => 'Windows',
+        'windows 10/11' => 'Windows',
+        'windows 8.1' => 'Windows',
+        'windows 7' => 'Windows',
+        'macos' => 'macOS',
+        'ios' => 'iOS',
+        'android' => 'Android',
+        'linux' => 'Linux',
+        'chrome os' => 'Chrome OS',
+        'other' => 'Other',
+        'unknown' => 'Unknown',
+    ];
+
     protected $table = 'visitor_traffic';
 
     protected $fillable = [
@@ -42,7 +69,7 @@ class VisitorTraffic extends Model
         'is_bot',
     ];
 
-    protected $hidden = ['user_agent'];
+    protected $hidden = ['user_agent', 'user_id', 'country'];
 
     protected $casts = [
         'status_code' => 'integer',
@@ -70,6 +97,30 @@ class VisitorTraffic extends Model
     protected function referer(): Attribute
     {
         return Attribute::get(self::referrerOrigin(...));
+    }
+
+    protected function ipAddress(): Attribute
+    {
+        return Attribute::get(self::anonymizeIp(...));
+    }
+
+    protected function deviceType(): Attribute
+    {
+        return Attribute::get(static function (?string $value): string {
+            $type = self::labelKey($value);
+
+            return in_array($type, self::DEVICE_TYPES, true) ? $type : 'unknown';
+        });
+    }
+
+    protected function browser(): Attribute
+    {
+        return Attribute::get(static fn (?string $value): string => self::BROWSER_FAMILIES[self::labelKey($value)] ?? 'Unknown');
+    }
+
+    protected function os(): Attribute
+    {
+        return Attribute::get(static fn (?string $value): string => self::OS_FAMILIES[self::labelKey($value)] ?? 'Unknown');
     }
 
     public static function analyticsSessionToken(?string $sessionId): ?string
@@ -164,38 +215,84 @@ class VisitorTraffic extends Model
         };
     }
 
-    /**
-     * Anonymize IP address for strict GDPR & privacy compliance.
-     * Replaces the last octet of IPv4 addresses with .xxx and masks IPv6 host bits.
-     */
+    /** Project addresses to an IPv4 /24 or IPv6 /48 display value. */
     public static function anonymizeIp(?string $ip): ?string
     {
-        if (empty($ip)) {
+        if ($ip === null || $ip === '') {
+            return null;
+        }
+        if (preg_match('/\A((?:[0-9]{1,3}\.){3})xxx\z/i', $ip, $matches) === 1) {
+            $prefix = $matches[1];
+
+            return filter_var($prefix.'0', FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false ? $prefix.'xxx' : null;
+        }
+
+        $packed = filter_var($ip, FILTER_VALIDATE_IP) !== false ? inet_pton($ip) : false;
+        if ($packed === false) {
+            return self::legacyIpv6Mask($ip);
+        }
+        if (strlen($packed) === 4 || self::isMappedIpv4($packed)) {
+            return implode('.', unpack('C3', substr($packed, -4))).'.xxx';
+        }
+
+        return self::maskIpv6Prefix($packed);
+    }
+
+    private static function legacyIpv6Mask(string $ip): ?string
+    {
+        if (preg_match('/\A[0-9a-f:]+:(xxxx(?::xxxx){0,4})\z/i', $ip, $matches) !== 1) {
             return null;
         }
 
-        // IPv4 (e.g., 192.168.1.100 -> 192.168.1.xxx)
-        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
-            $parts = explode('.', $ip);
-            if (count($parts) === 4) {
-                $parts[3] = 'xxx';
-                return implode('.', $parts);
+        $address = str_ireplace('xxxx', '0', $ip);
+        if (! str_contains($address, '::')) {
+            $segments = explode(':', $address);
+            if (count($segments) - count(explode(':', $matches[1])) < 3 || count($segments) > 8) {
+                return null;
             }
+            $address = implode(':', array_pad($segments, 8, '0'));
         }
 
-        // IPv6 (e.g., 2001:db8:85a3::8a2e:370:7334 -> 2001:db8:85a3:0000:xxxx:xxxx:xxxx:xxxx)
-        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6)) {
-            $expanded = inet_ntop(inet_pton($ip));
-            if ($expanded !== false) {
-                $parts = explode(':', $expanded);
-                if (count($parts) >= 4) {
-                    return $parts[0] . ':' . $parts[1] . ':' . $parts[2] . ':xxxx:xxxx';
-                }
-            }
-            return 'xxxx:xxxx:xxxx:xxxx';
+        $packed = filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false ? inet_pton($address) : false;
+
+        // Older mapped masks did not preserve the underlying IPv4 prefix.
+        return $packed !== false && ! self::isMappedIpv4($packed) ? self::maskIpv6Prefix($packed) : null;
+    }
+
+    private static function isMappedIpv4(string $packed): bool
+    {
+        return str_starts_with($packed, str_repeat("\0", 10)."\xff\xff");
+    }
+
+    private static function maskIpv6Prefix(string $packed): string
+    {
+        return implode(':', array_map(dechex(...), unpack('n3', $packed))).':xxxx:xxxx:xxxx:xxxx:xxxx';
+    }
+
+    public static function analyticsDeviceType(?string $userAgent): string
+    {
+        $type = self::detectDeviceType($userAgent);
+        if ($type === 'mobile' || $type === 'tablet') {
+            return $type;
         }
 
-        return '127.0.0.xxx';
+        return $type === 'desktop' && in_array(self::analyticsOs($userAgent), ['Windows', 'macOS', 'Linux', 'Chrome OS'], true)
+            && ! in_array(self::analyticsBrowser($userAgent), ['Unknown', 'Other'], true) ? 'desktop' : 'unknown';
+    }
+
+    public static function analyticsBrowser(?string $userAgent): string
+    {
+        return self::BROWSER_FAMILIES[self::labelKey(self::detectBrowser($userAgent))] ?? 'Unknown';
+    }
+
+    public static function analyticsOs(?string $userAgent): string
+    {
+        return self::OS_FAMILIES[self::labelKey(self::detectOs($userAgent))] ?? 'Unknown';
+    }
+
+    private static function labelKey(?string $value): string
+    {
+        return strtolower(trim($value ?? '', ' '));
     }
 
     /**
