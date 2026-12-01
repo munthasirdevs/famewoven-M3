@@ -2,12 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Portal;
 use App\Models\User;
 use App\Models\VisitorTraffic;
+use App\Models\Workspace;
 use App\Support\AnalyticsConsent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -114,6 +117,48 @@ class TrafficAndPrivacyTest extends TestCase
         $this->assertDatabaseMissing('visitor_traffic', [
             'path' => '/admin/dashboard',
         ]);
+    }
+
+    public function test_opted_in_traffic_omits_private_invoice_and_recovery_pages_and_public_form_contents(): void
+    {
+        $client = User::factory()->create(['role' => 'client', 'status' => 'active', 'email' => 'recovery-fixture@example.test']);
+        $invoice = DB::table('invoices')->insertGetId([
+            'workspace_id' => Workspace::defaultId(), 'client_id' => $client->id,
+            'invoice_number' => 'PRIVATE-INVOICE-FIXTURE', 'client_name' => 'Private invoice customer',
+            'issue_date' => now()->subDay()->toDateString(), 'due_date' => now()->addDay()->toDateString(),
+            'issued_at' => now()->subDay(), 'shared_with_client_at' => now()->subHour(),
+            'status' => 'issued', 'currency' => 'USD', 'total' => '13.50', 'balance_due' => '13.50',
+        ]);
+        $this->saveAnalyticsChoice('analytics');
+        $this->actingAsInPortal($client, Portal::Client);
+        $query = ['email' => 'billing-filter-fixture@example.test'];
+        $this->get(route('portal.client.invoices.show', ['invoice' => $invoice] + $query))
+            ->assertOk()->assertSeeText('PRIVATE-INVOICE-FIXTURE')->assertCookieMissing(AnalyticsConsent::VISITOR_COOKIE);
+        $this->assertDatabaseCount('visitor_traffic', 0);
+
+        $this->app['auth']->guard('web')->logout();
+        $resetToken = Password::createToken($client);
+        $this->get(route('password.reset', ['token' => $resetToken, 'email' => $client->email]))
+            ->assertOk()->assertSeeText('Set a new password')->assertCookieMissing(AnalyticsConsent::VISITOR_COOKIE);
+        $this->assertDatabaseCount('visitor_traffic', 0);
+
+        $form = [
+            'name' => 'Public form customer', 'company_name' => 'Public form company', 'email' => 'form-fixture@example.test',
+            'phone' => '+15550101122', 'goal' => 'Public form goal', 'budget' => 'Public form budget', 'details' => 'Private form answer',
+        ];
+        $this->postJson(route('contact.store', $query), $form, [
+            'Referer' => 'https://source.example.test/private-form-path?token=private-form-source',
+        ])->assertOk()->assertJsonPath('success', true)->assertCookie(AnalyticsConsent::VISITOR_COOKIE);
+        $this->assertDatabaseHas('strategy_calls', ['email' => $form['email'], 'details' => $form['details']]);
+
+        $event = VisitorTraffic::query()->sole()->getRawOriginal();
+        $this->assertSame('/contact', $event['path']);
+        $this->assertSame(url('/contact'), $event['url']);
+        $this->assertSame('https://source.example.test', $event['referer']);
+        $serialized = json_encode($event, JSON_THROW_ON_ERROR);
+        foreach ([...array_values($form), ...array_values($query), $client->email, $resetToken, 'PRIVATE-INVOICE-FIXTURE', 'private-form-source'] as $secret) {
+            $this->assertStringNotContainsString($secret, $serialized);
+        }
     }
 
     public function test_static_asset_or_robot_route_is_not_logged(): void
