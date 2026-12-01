@@ -12,13 +12,42 @@ use App\Models\User;
 use App\Models\VisitorTraffic;
 use App\Models\Workspace;
 use App\Support\DashboardDateRange;
+use Closure;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\Log;
 
 class DashboardController extends Controller
 {
     public function index(Request $request): View
+    {
+        return view('admin.dashboard', $this->dashboardData($request, includeRecent: true));
+    }
+
+    public function metrics(Request $request): JsonResponse
+    {
+        $data = $this->dashboardData($request, includeRecent: false);
+        $cards = [];
+        foreach ($data['cards'] as $card) {
+            $cards[$card['key']] = [
+                'value' => $card['value'],
+                'checkedAt' => $card['checkedAt']?->toIso8601String(),
+            ];
+        }
+
+        return response()->json([
+            'dashboardMode' => $data['dashboardMode'],
+            'userId' => (string) $request->user()->getAuthIdentifier(),
+            'sessionVersion' => (string) $request->session()->get('portal_session.epoch'),
+            'cards' => $cards,
+            'trafficRecordedAt' => $data['trafficRecordedAt']?->toIso8601String(),
+        ])->header('Cache-Control', 'no-store, private');
+    }
+
+    private function dashboardData(Request $request, bool $includeRecent): array
     {
         $dashboardMode = match ($request->user()?->staffRole()) {
             User::ROLE_SUPER_ADMIN, User::ROLE_ADMIN => 'administrator',
@@ -37,16 +66,30 @@ class DashboardController extends Controller
         $pendingCreators = (clone $creators)->where('status', 'pending');
         $pending = ['status' => 'pending', ...$dates];
 
-        $subscribers = NewsletterSubscription::subscribed();
-        $dashboardDateRange?->apply($subscribers);
+        $viewer = $dashboardMode === 'viewer';
+        $editor = $dashboardMode === 'editor';
+        $strategyData = $this->readSource('strategy-calls', fn () => [
+            'value' => ($viewer ? $strategyCalls : $pendingCalls)->count(),
+            'recent' => $includeRecent
+                ? ($editor ? $pendingCalls : $strategyCalls)->latest()->orderByDesc('id')->limit(5)
+                    ->get(['id', 'name', 'company_name', 'status', 'created_at'])
+                : null,
+        ]);
+        $creatorData = $this->readSource('creator-applications', fn () => [
+            'value' => ($viewer ? $creators : $pendingCreators)->count(),
+            'recent' => $includeRecent
+                ? ($editor ? $pendingCreators : $creators)->latest()->orderByDesc('id')->limit(5)
+                    ->get(['id', 'name', 'handle', 'status', 'created_at'])
+                : null,
+        ]);
 
-        $cards = $dashboardMode === 'viewer'
+        $cards = $viewer
             ? [
                 $this->card(
                     'strategy-total',
                     'Strategy calls',
                     $dashboardDateRange ? 'Strategy calls submitted during the selected dates, including closed calls.' : 'All saved strategy calls, including closed calls.',
-                    $strategyCalls->count(),
+                    $strategyData,
                     'admin.strategy-calls.index',
                     $dates,
                 ),
@@ -54,7 +97,7 @@ class DashboardController extends Controller
                     'creator-total',
                     'Creator applications',
                     $dashboardDateRange ? 'Creator applications submitted during the selected dates, including rejected applications.' : 'All saved creator applications, including rejected applications.',
-                    $creators->count(),
+                    $creatorData,
                     'admin.creators.index',
                     $dates,
                 ),
@@ -62,7 +105,12 @@ class DashboardController extends Controller
                     'subscriber-active',
                     'Active subscribers',
                     $dashboardDateRange ? 'Email addresses saved during the selected dates and currently marked Subscribed.' : 'Saved email addresses marked Subscribed, across all saved dates.',
-                    $subscribers->count(),
+                    $this->readSource('newsletter-subscribers', function () use ($dashboardDateRange): array {
+                        $subscribers = NewsletterSubscription::subscribed();
+                        $dashboardDateRange?->apply($subscribers);
+
+                        return ['value' => $subscribers->count()];
+                    }),
                     'admin.subscribers.index',
                     ['status' => NewsletterSubscription::STATUS_SUBSCRIBED, ...$dates],
                 ),
@@ -72,7 +120,7 @@ class DashboardController extends Controller
                     'strategy-review',
                     'Strategy calls awaiting review',
                     $dashboardDateRange ? 'Strategy calls submitted during the selected dates and currently marked Pending.' : 'Strategy calls marked Pending, across all saved dates.',
-                    $pendingCalls->count(),
+                    $strategyData,
                     'admin.strategy-calls.index',
                     $pending,
                 ),
@@ -80,71 +128,94 @@ class DashboardController extends Controller
                     'creator-review',
                     'Creator applications awaiting review',
                     $dashboardDateRange ? 'Creator applications submitted during the selected dates and currently marked Pending.' : 'Creator applications marked Pending, across all saved dates.',
-                    $pendingCreators->count(),
+                    $creatorData,
                     'admin.creators.index',
                     $pending,
                 ),
             ];
 
         if ($dashboardMode === 'administrator') {
-            $waiting = OnboardingRequest::query()->awaitingReview(Workspace::defaultId());
-            $dashboardDateRange?->apply($waiting, 'verified_at');
             array_unshift($cards, $this->card(
                 'access-requests',
                 'Access requests awaiting review',
                 $dashboardDateRange ? 'Access requests verified during the selected dates and still awaiting approval in the default workspace.' : 'Verified access requests awaiting approval in the default workspace, across all saved dates.',
-                $waiting->count(),
+                $this->readSource('access-requests', function () use ($dashboardDateRange): array {
+                    $waiting = OnboardingRequest::query()->awaitingReview(Workspace::defaultId());
+                    $dashboardDateRange?->apply($waiting, 'verified_at');
+
+                    return ['value' => $waiting->count()];
+                }),
                 'admin.onboarding.index',
                 $dates,
             ));
 
-            $staff = User::staff()->where('status', AccountStatus::Active->value)->count();
             $cards[] = $this->card(
                 'active-staff',
                 'Active staff',
                 'People with an active account and at least one staff role in the default workspace. Each person counts once. This is a current snapshot regardless of the selected dates.',
-                $staff,
+                $this->readSource('staff', fn () => [
+                    'value' => User::staff()->where('status', AccountStatus::Active->value)->count(),
+                ]),
                 'admin.users.index',
                 ['status' => AccountStatus::Active->value, ...$dates],
             );
         }
 
         $trafficRecordedAt = null;
-        if ($dashboardMode !== 'editor') {
-            $trafficQuery = VisitorTraffic::query()->humans();
-            $traffic = ($dashboardDateRange?->apply($trafficQuery) ?? $trafficQuery->period('today'))->toBase()
-                ->selectRaw('COUNT(*) AS request_count, MAX(created_at) AS recorded_at')->first();
-
+        if (! $editor) {
             $timezone = $dashboardDateRange?->start->timezoneName ?? today()->timezoneName;
+            $trafficData = $this->readSource('traffic', function () use ($dashboardDateRange, $timezone): array {
+                $query = VisitorTraffic::query()->humans();
+                $traffic = ($dashboardDateRange?->apply($query) ?? $query->period('today'))->toBase()
+                    ->selectRaw('COUNT(*) AS request_count, MAX(created_at) AS recorded_at')->first();
+
+                return [
+                    'value' => (int) $traffic->request_count,
+                    'recordedAt' => $traffic->recorded_at === null ? null : Date::parse($traffic->recorded_at, $timezone),
+                ];
+            });
+
             $when = $dashboardDateRange ? 'during the selected dates' : 'today';
             $cards[] = $this->card(
                 'traffic-today',
                 'Recorded non-bot requests',
                 "Requests recorded {$when} in the application time zone ({$timezone}). Each request counts separately. Requests classified as bots are excluded.",
-                (int) $traffic->request_count,
+                $trafficData,
                 'admin.traffic.visitors',
                 ['bot_filter' => 'humans', ...($dashboardDateRange ? $dates : ['period' => 'today'])],
             );
-            $trafficRecordedAt = $traffic->recorded_at === null ? null : Date::parse($traffic->recorded_at, $timezone);
+            $trafficRecordedAt = $trafficData['recordedAt'] ?? null;
         }
 
-        $recentStrategyCalls = ($dashboardMode === 'editor' ? $pendingCalls : $strategyCalls)
-            ->latest()->orderByDesc('id')->limit(5)->get(['id', 'name', 'company_name', 'status', 'created_at']);
-        $recentCreators = ($dashboardMode === 'editor' ? $pendingCreators : $creators)
-            ->latest()->orderByDesc('id')->limit(5)->get(['id', 'name', 'handle', 'status', 'created_at']);
+        $recentStrategyCalls = $strategyData['recent'] ?? collect();
+        $recentCreators = $creatorData['recent'] ?? collect();
 
-        return view('admin.dashboard', compact(
+        return compact(
             'dashboardMode',
             'dashboardDateRange',
             'cards',
             'recentStrategyCalls',
             'recentCreators',
             'trafficRecordedAt',
-        ));
+        );
     }
 
-    private function card(string $key, string $label, string $definition, int $value, string $route, array $parameters = []): array
+    private function readSource(string $source, Closure $query): array
     {
-        return compact('key', 'label', 'definition', 'value', 'route', 'parameters');
+        try {
+            return $query() + ['checkedAt' => Date::now()];
+        } catch (QueryException $error) {
+            Log::warning('Dashboard data source unavailable.', ['source' => $source, 'failure_type' => $error::class]);
+
+            return ['value' => null, 'checkedAt' => null];
+        }
+    }
+
+    private function card(string $key, string $label, string $definition, array $data, string $route, array $parameters = []): array
+    {
+        return compact('key', 'label', 'definition', 'route', 'parameters') + [
+            'value' => $data['value'],
+            'checkedAt' => $data['checkedAt'],
+        ];
     }
 }

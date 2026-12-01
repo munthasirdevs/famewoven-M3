@@ -259,7 +259,8 @@ class RoleDashboardTest extends TestCase
 
         $refreshCookie = $this->persistAdministratorBrowser($administrator);
         $governanceCookie = $this->persistAdministratorBrowser($administrator);
-        $this->assertNotSame($refreshCookie, $governanceCookie);
+        $metricsCookie = $this->persistAdministratorBrowser($administrator);
+        $this->assertCount(3, array_unique([$refreshCookie, $governanceCookie, $metricsCookie]));
         $initial = $this->useBrowser($refreshCookie)->get(route('admin.dashboard'))->assertOk()
             ->assertViewHas('dashboardMode', 'administrator');
         $this->assertPrivateNoStore($initial);
@@ -274,6 +275,15 @@ class RoleDashboardTest extends TestCase
         $this->assertSame(route('admin.onboarding.index'), $governanceUrl);
         $this->useBrowser($governanceCookie)->get($governanceUrl)->assertOk()->assertSee('Private governance applicant fixture');
 
+        $metricsUrl = route('admin.dashboard.metrics');
+        $administratorMetrics = $this->useBrowser($metricsCookie)->getJson($metricsUrl)->assertOk()
+            ->assertJsonPath('dashboardMode', 'administrator')
+            ->assertJsonPath('userId', (string) $administrator->id)
+            ->assertJsonPath('cards.access-requests.value', 1)
+            ->assertDontSee('Private governance applicant fixture');
+        $this->assertPrivateNoStore($administratorMetrics);
+        $this->assertEqualsCanonicalizing(['access-requests', 'active-staff', 'strategy-review', 'creator-review', 'traffic-today'], array_keys($administratorMetrics->json('cards')));
+
         $directory = route('admin.users.index');
         $this->useBrowser()->actingAsWithMfa($owner)->from($directory)
             ->patch(route('admin.users.update', $administrator), ['role' => User::ROLE_VIEWER, 'status' => 'active'])
@@ -284,15 +294,28 @@ class RoleDashboardTest extends TestCase
         $this->assertGuest();
         $this->useBrowser($governanceCookie)->get($governanceUrl)->assertRedirect(route('admin.login'));
         $this->assertGuest();
+        $rejectedMetrics = $this->useBrowser($metricsCookie)->getJson($metricsUrl)->assertUnauthorized()
+            ->assertJsonPath('sign_in', route('admin.login'));
+        $this->assertEqualsCanonicalizing(['message', 'sign_in'], array_keys($rejectedMetrics->json()));
+        $this->assertPrivateNoStore($rejectedMetrics);
+        $this->assertGuest();
 
         $this->useBrowser()->post(route('admin.login.submit'), ['email' => $administrator->email, 'password' => 'password'])
             ->assertRedirect($refreshUrl);
         $viewerCookie = session()->getId();
         $this->assertNotSame($refreshCookie, $viewerCookie);
         $this->assertNotSame($governanceCookie, $viewerCookie);
+        $this->assertNotSame($metricsCookie, $viewerCookie);
 
         $this->assertViewerDashboard($this->useBrowser($viewerCookie)->get($refreshUrl));
         $this->useBrowser($viewerCookie)->get($governanceUrl)->assertForbidden()->assertDontSee('Private governance applicant fixture');
+        $viewerMetrics = $this->useBrowser($viewerCookie)->getJson($metricsUrl)->assertOk()
+            ->assertJsonPath('dashboardMode', 'viewer')
+            ->assertJsonPath('userId', (string) $administrator->id)
+            ->assertDontSee('Private governance applicant fixture');
+        $this->assertPrivateNoStore($viewerMetrics);
+        $this->assertEqualsCanonicalizing(['strategy-total', 'creator-total', 'subscriber-active', 'traffic-today'], array_keys($viewerMetrics->json('cards')));
+        $this->assertNotSame($administratorMetrics->json('sessionVersion'), $viewerMetrics->json('sessionVersion'));
     }
 
     private function assertViewerDashboard(TestResponse $response): void

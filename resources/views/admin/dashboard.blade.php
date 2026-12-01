@@ -17,6 +17,9 @@
   $resolvedDates = $dashboardDateRange?->destinationParameters() ?? [];
   $listFilters = ($pendingOnly ? ['status' => 'pending'] : []) + $resolvedDates;
   $recordFilters = ($pendingOnly ? ['list_status' => 'pending'] : []) + $resolvedDates;
+  $cardsByKey = collect($cards)->keyBy('key');
+  $trafficEmpty = $dashboardDateRange ? 'No traffic recorded in this period.' : 'No traffic recorded today.';
+  $trafficTimePrefix = $dashboardDateRange ? 'Last recorded ' : 'Today · Last recorded ';
   $recordLists = [
     [
       'id' => 'dashboard-strategy-heading',
@@ -25,8 +28,10 @@
       'indexLabel' => 'View strategy inquiries',
       'recordRoute' => 'admin.strategy-calls.show',
       'records' => $recentStrategyCalls,
+      'cardKey' => $dashboardMode === 'viewer' ? 'strategy-total' : 'strategy-review',
       'titleField' => 'company_name',
       'detailField' => 'name',
+      'unavailable' => 'Strategy inquiries are temporarily unavailable.',
       'empty' => $pendingOnly ? 'No strategy inquiries are awaiting review.' : 'No strategy inquiries have been submitted yet.',
     ],
     [
@@ -36,8 +41,10 @@
       'indexLabel' => 'View creator applications',
       'recordRoute' => 'admin.creators.show',
       'records' => $recentCreators,
+      'cardKey' => $dashboardMode === 'viewer' ? 'creator-total' : 'creator-review',
       'titleField' => 'name',
       'detailField' => 'handle',
+      'unavailable' => 'Creator applications are temporarily unavailable.',
       'empty' => $pendingOnly ? 'No creator applications are awaiting review.' : 'No creator applications have been submitted yet.',
     ],
   ];
@@ -63,7 +70,11 @@
     .dashboard-card-label { display: flex; justify-content: space-between; gap: .75rem; font-weight: 600; }
     .dashboard-card-label [aria-hidden] { color: var(--workspace-accent); }
     .dashboard-card-value { font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1.15; font-variant-numeric: tabular-nums; }
+    .dashboard-card-value[data-unavailable] { font-size: 1.25rem; }
     .dashboard-card-note, .dashboard-record-note, .dashboard-read-only { color: var(--workspace-muted); font-size: .875rem; }
+    .dashboard-stale { color: var(--workspace-error); font-weight: 600; }
+    .dashboard-metrics-status:not(:empty) { margin-top: .5rem; }
+    [data-dashboard-refresh-metrics][hidden] { display: none; }
     .dashboard-definitions { padding-block: .625rem; }
     .dashboard-definitions summary { padding-block: .5rem; font-weight: 600; cursor: pointer; }
     .dashboard-definitions dl { margin: .25rem 0 0; }
@@ -83,10 +94,18 @@
 @endpush
 
 @section('content')
-  <div class="dashboard-overview" data-dashboard-mode="{{ $dashboardMode }}">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <p class="dashboard-date-copy">Cards update when this page loads. Refresh after changing a record.</p>
-      <a class="workspace-action" href="{{ route('admin.dashboard', $resolvedDates) }}" data-dashboard-refresh>Refresh dashboard</a>
+  <div class="dashboard-overview" data-dashboard-mode="{{ $dashboardMode }}"
+    data-dashboard-timezone="{{ $dashboardTimezone }}"
+    data-dashboard-metrics-url="{{ request()->getBaseUrl().route('admin.dashboard.metrics', $resolvedDates, absolute: false) }}">
+    <div>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="dashboard-date-copy" data-dashboard-refresh-note>Cards update when this page loads. Refresh after changing a record.</p>
+        <div class="dashboard-date-actions">
+          <button class="workspace-action" type="button" data-dashboard-refresh-metrics hidden>Refresh metrics</button>
+          <a class="workspace-action" href="{{ route('admin.dashboard', $resolvedDates) }}" data-dashboard-refresh>Refresh dashboard</a>
+        </div>
+      </div>
+      <p class="dashboard-date-copy dashboard-metrics-status" role="status" data-dashboard-metrics-status></p>
     </div>
 
     <form class="workspace-panel dashboard-date-filter" method="GET" action="{{ route('admin.dashboard') }}"
@@ -155,29 +174,34 @@
       <p class="dashboard-read-only">You have read-only access to these workspace records.</p>
     @endif
 
-    <section class="dashboard-cards" aria-label="Workspace summaries">
+    <section class="dashboard-cards" aria-label="Workspace summaries" data-dashboard-protected>
       @foreach ($cards as $card)
+        @php($checkedAt = $card['checkedAt']?->copy()->setTimezone($dashboardTimezone))
         <a class="workspace-panel dashboard-card" href="{{ route($card['route'], $card['parameters']) }}" data-dashboard-card="{{ $card['key'] }}">
           <span class="dashboard-card-label">
             {{ $card['label'] }}
             <span aria-hidden="true">↗</span>
           </span>
-          <strong class="dashboard-card-value" data-dashboard-value>{{ number_format($card['value']) }}</strong>
+          <strong class="dashboard-card-value" data-dashboard-value @if ($card['value'] === null) data-unavailable @endif>{{ $card['value'] === null ? 'Unavailable' : number_format($card['value']) }}</strong>
+          <span class="dashboard-card-note">
+            <span class="dashboard-stale" data-dashboard-stale hidden>Out of date</span>
+            <span data-dashboard-last-check @if (! $checkedAt) hidden @endif>
+              Last checked
+              <time data-dashboard-checked-at @if ($checkedAt) datetime="{{ $checkedAt->toIso8601String() }}" @endif>{{ $checkedAt?->format('M j, Y \a\t H:i T') }}</time>
+            </span>
+          </span>
           @if ($card['key'] === 'traffic-today')
-            <span class="dashboard-card-note" data-dashboard-traffic-recorded>
-              @if ($trafficRecordedAt)
-                @unless ($dashboardDateRange) Today · @endunless
-                Last recorded <time datetime="{{ $trafficRecordedAt->toIso8601String() }}">{{ $trafficRecordedAt->format('M j, Y \a\t H:i T') }}</time>
-              @else
-                {{ $dashboardDateRange ? 'No traffic recorded in this period.' : 'No traffic recorded today.' }}
-              @endif
+            <span class="dashboard-card-note" data-dashboard-traffic-recorded data-empty-copy="{{ $trafficEmpty }}"
+              data-time-prefix="{{ $trafficTimePrefix }}" @if ($card['value'] === null) hidden @endif>
+              <span data-dashboard-traffic-label>{{ $trafficRecordedAt ? $trafficTimePrefix : ($card['value'] > 0 ? 'Last recorded time unavailable.' : $trafficEmpty) }}</span>
+              <time data-dashboard-traffic-time @if ($trafficRecordedAt) datetime="{{ $trafficRecordedAt->toIso8601String() }}" @else hidden @endif>{{ $trafficRecordedAt?->format('M j, Y \a\t H:i T') }}</time>
             </span>
           @endif
         </a>
       @endforeach
     </section>
 
-    <details class="workspace-panel dashboard-definitions" data-dashboard-definitions>
+    <details class="workspace-panel dashboard-definitions" data-dashboard-definitions data-dashboard-protected>
       <summary>How these metrics are counted</summary>
       <dl>
         @foreach ($cards as $card)
@@ -189,7 +213,7 @@
       </dl>
     </details>
 
-    <div class="dashboard-records">
+    <div class="dashboard-records" data-dashboard-protected>
       @foreach ($recordLists as $list)
         <section class="workspace-panel" aria-labelledby="{{ $list['id'] }}">
           <div class="dashboard-record-header">
@@ -197,7 +221,9 @@
             <a class="workspace-action" href="{{ route($list['indexRoute'], $listFilters) }}">{{ $list['indexLabel'] }}</a>
           </div>
 
-          @if ($list['records']->isEmpty())
+          @if ($cardsByKey[$list['cardKey']]['value'] === null)
+            <p class="workspace-empty">{{ $list['unavailable'] }}</p>
+          @elseif ($list['records']->isEmpty())
             <p class="workspace-empty">{{ $list['empty'] }}</p>
           @else
             <ul class="dashboard-record-list" role="list">
@@ -222,3 +248,7 @@
     </div>
   </div>
 @endsection
+
+@push('scripts')
+  <script src="{{ asset('js/dashboard-metrics.js') }}" defer></script>
+@endpush

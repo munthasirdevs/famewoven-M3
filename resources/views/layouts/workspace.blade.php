@@ -6,6 +6,7 @@
   $canManageWorkspace = in_array($staffRole, [\App\Models\User::ROLE_SUPER_ADMIN, \App\Models\User::ROLE_ADMIN], true);
   $workspaceRole = $workspaceIsAdmin ? (\App\Models\User::roles()[$staffRole] ?? 'Staff') : $workspaceLabel;
   $workspaceTitle = $workspaceIsAdmin ? 'Command Center' : $workspaceLabel.' workspace';
+  $showNavigationCounts = !request()->routeIs('admin.dashboard');
 
   $navGroups = $workspaceIsAdmin ? [
     ['links' => [
@@ -13,14 +14,14 @@
     ]],
     ['title' => 'Forms & Telemetry', 'links' => [
       ['title' => 'Strategy Inquiries', 'route' => 'admin.strategy-calls.index', 'match' => 'admin.strategy-calls.*',
-       'count' => \App\Models\StrategyCall::where('status', 'pending')->count()],
+       'count' => $showNavigationCounts ? \App\Models\StrategyCall::where('status', 'pending')->count() : null],
       ['title' => 'Creators Vetting', 'route' => 'admin.creators.index', 'match' => 'admin.creators.*',
-       'count' => \App\Models\CreatorApplication::where('status', 'pending')->count()],
+       'count' => $showNavigationCounts ? \App\Models\CreatorApplication::where('status', 'pending')->count() : null],
       ['title' => 'Subscribers', 'route' => 'admin.subscribers.index', 'match' => 'admin.subscribers.*'],
     ]],
     ['title' => 'Logs & Intelligence', 'links' => [
       ['title' => 'Traffic & Visitors', 'route' => 'admin.traffic.index', 'match' => 'admin.traffic.*',
-       'count' => \App\Models\VisitorTraffic::whereDate('created_at', today())->count()],
+       'count' => $showNavigationCounts ? \App\Models\VisitorTraffic::whereDate('created_at', today())->count() : null],
       ['title' => 'Activity Audit Trail', 'route' => 'admin.logs.activity'],
       ...($canManageWorkspace ? [['title' => 'System & Error Logs', 'route' => 'admin.logs.system']] : []),
     ]],

@@ -12,7 +12,7 @@
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  21   |   1    |  95.5%   |
-| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   6   |   12    |  33.3%   |
+| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   7   |   11    |  38.9%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   2   |   15    |  11.8%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **30** | **281** | **9.6%** |
+| **TOTAL PLATFORM**                                                                | **311** | **31** | **280** | **10.0%** |
 
 ---
 
@@ -159,7 +159,7 @@ _Progress: 21 / 22 completed_
 
 ## Feature 2: Enterprise Dashboard
 
-_Progress: 6 / 18 completed_
+_Progress: 7 / 18 completed_
 
 ### Build Tasks
 
@@ -187,7 +187,9 @@ _Progress: 6 / 18 completed_
 
   **Progress.** The traffic and active-staff cards open their matching records. Dated record lists and review forms retain the resolved dates when returning to the dashboard, including across midnight. An HTTP test reviews a pending strategy inquiry and verifies that the filtered list and refreshed card both decrease by one. All 218 tests passed with 4,279 assertions. The overdue-task and invoice workflows still need integration.
 
-- [ ] **`2.07` Display freshness separately for each data source.** The traffic card follows the required one- minute analytics refresh. Other cards may refresh after a relevant change and during periodic checks. A failed update retains the last confirmed value with an Out of date label and its timestamp; it does not become a false zero. _(Spec L462)_
+- [x] **`2.07` Display freshness separately for each data source.** The traffic card follows the required one- minute analytics refresh. Other cards may refresh after a relevant change and during periodic checks. A failed update retains the last confirmed value with an Out of date label and its timestamp; it does not become a false zero. _(Spec L462)_
+
+  **Verified.** Each card displays its own last successful check, and traffic also shows the latest recorded event time. A visible dashboard refreshes metrics once per minute without extending the session. A failed source retains its confirmed value and timestamp with an Out of date label, and other sources continue to update. Tests covered outage, recovery to a true zero, expiry, and demotion. Chromium verified the unattended minute, hidden-tab recovery, and access revocation. The full suite passed 220 tests with 4,379 assertions.
 
 - [ ] **`2.08` Add useful empty and error states.** Distinguish no records, no matching records, no permission, loading, unavailable service, and incomplete setup. Explain the next valid action. Keep working cards usable when one source fails. _(Spec L466)_
 
