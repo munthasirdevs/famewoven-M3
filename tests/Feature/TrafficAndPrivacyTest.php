@@ -59,6 +59,31 @@ class TrafficAndPrivacyTest extends TestCase
         ]);
     }
 
+    public function test_unset_and_declined_analytics_stay_off_across_public_pages_redirects_and_errors(): void
+    {
+        foreach (['unset', AnalyticsConsent::ESSENTIAL] as $choice) {
+            if ($choice === AnalyticsConsent::ESSENTIAL) {
+                $this->saveAnalyticsChoice($choice);
+            }
+
+            $this->get(route('home'))->assertOk()->assertCookieMissing(AnalyticsConsent::VISITOR_COOKIE);
+            $inquiry = [
+                'name' => 'Privacy regression fixture', 'company_name' => 'Example company', 'email' => $choice.'@example.test',
+                'phone' => '+15550101234', 'goal' => 'Example goal', 'budget' => 'Example budget', 'details' => 'Sample inquiry details.',
+            ];
+            $redirect = $this->post(route('contact.store'), $inquiry)->assertRedirect(route('contact'))
+                ->assertSessionHas('success', 'Brief Received.')->assertCookieMissing(AnalyticsConsent::VISITOR_COOKIE);
+            $this->assertDatabaseHas('strategy_calls', ['email' => $inquiry['email'], 'details' => $inquiry['details']]);
+            $this->get($redirect->headers->get('Location'))->assertOk()->assertCookieMissing(AnalyticsConsent::VISITOR_COOKIE);
+            $this->get(route('services.show', ['slug' => 'no-public-template-fixture']))->assertNotFound()
+                ->assertCookieMissing(AnalyticsConsent::VISITOR_COOKIE);
+            $this->get('/no-route-privacy-fixture')->assertNotFound()->assertCookieMissing(AnalyticsConsent::VISITOR_COOKIE);
+            $this->assertDatabaseCount('visitor_traffic', 0);
+        }
+
+        $this->assertDatabaseCount('strategy_calls', 2);
+    }
+
     public function test_public_traffic_stores_only_safe_url_context_and_a_separate_session_pseudonym(): void
     {
         config(['app.key' => 'base64:'.base64_encode(str_repeat('k', 32))]);
