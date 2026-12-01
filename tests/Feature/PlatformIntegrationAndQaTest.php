@@ -150,4 +150,81 @@ class PlatformIntegrationAndQaTest extends TestCase
         $this->get(route('legal.privacy'))->assertOk()->assertSee('Privacy Notice')->assertSee('#080A07');
         $this->get(route('legal.terms'))->assertOk()->assertSee('Terms of Service')->assertSee('#080A07');
     }
+
+    public function test_all_twelve_modules_ui_pages_render_in_dark_mode_with_rbac_and_forms_working(): void
+    {
+        $owner = User::factory()->create([
+            'role' => User::ROLE_SUPER_ADMIN,
+            'status' => 'active',
+            'is_designated_owner' => true,
+            'password' => 'OwnerPass!123',
+        ]);
+        $viewer = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'active']);
+        $approver = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+
+        // Seed 1 Sheet, 1 Form, 1 Doc so detail views render too
+        $wb = app(SheetService::class)->createWorkbook($owner, 'Audit Sheet');
+        $form = app(FormBuilderService::class)->createForm($owner, 'Audit Form');
+        $doc = app(DocumentService::class)->createDocument($owner, 'Audit Doc', '<p>Audit text</p>');
+
+        // Verify step-up reauth gate triggers before unlock, then unlocks cleanly (12.1)
+        $this->actingAsWithMfa($owner)->get(route('admin.god-settings.index'))->assertRedirect(route('admin.god-settings.reauth'));
+        $this->actingAsWithMfa($owner)->postJson(route('admin.god-settings.reauth.verify'), ['password' => 'OwnerPass!123'])->assertOk();
+
+        $ownerRoutes = [
+            route('admin.dashboard'),
+            route('admin.work.index'),
+            route('admin.sheets.index'),
+            route('admin.sheets.show', $wb->id),
+            route('admin.forms.index'),
+            route('admin.forms.edit', $form->id),
+            route('admin.forms.responses', $form->id),
+            route('admin.documents.index'),
+            route('admin.documents.show', $doc->id),
+            route('admin.invoices.index'),
+            route('admin.finance.index'),
+            route('admin.traffic.index'),
+            route('admin.users.index'),
+            route('admin.staff.index'),
+            route('admin.onboarding.index'),
+            route('admin.notifications.index'),
+            route('admin.settings.index'),
+            route('admin.god-settings.index'),
+            route('admin.governance.runbook'),
+            route('forms.public.show', $form->slug),
+            route('legal.privacy'),
+            route('legal.terms'),
+        ];
+
+        foreach ($ownerRoutes as $url) {
+            $res = $this->actingAsWithMfa($owner)->get($url);
+            $this->assertSame(200, $res->getStatusCode(), "Expected 200 for {$url}, got {$res->getStatusCode()} -> ".($res->headers->get('Location') ?? ''));
+            $res->assertSee('#080A07');
+        }
+
+        // Exercise interactive UI endpoints cleanly
+        $this->actingAsWithMfa($owner)->post(route('admin.sheets.tabs.store', $wb->id), ['title' => 'Metrics'])->assertRedirect();
+        $this->actingAsWithMfa($owner)->post(route('admin.documents.folders.store'), ['name' => 'Legal Briefs'])->assertRedirect();
+        $this->actingAsWithMfa($owner)->post(route('admin.documents.review-status', $doc->id), ['review_status' => 'in_review'])->assertRedirect();
+        $this->actingAsWithMfa($approver)->post(route('admin.finance.expenses.store'), [
+            'vendor_name' => 'Cloud Host',
+            'category_kind' => 'expense',
+            'incurred_date' => '2026-12-01',
+            'currency' => 'USD',
+            'amount' => '150.00',
+            'description' => 'Monthly server fee',
+        ])->assertRedirect();
+
+        // Verify restricted governance/finance routes deny Viewer cleanly (403)
+        foreach ([
+            route('admin.finance.index'),
+            route('admin.users.index'),
+            route('admin.staff.index'),
+            route('admin.settings.index'),
+            route('admin.god-settings.index'),
+            route('admin.governance.runbook'),
+        ] as $restrictedUrl) {
+            $this->actingAsWithMfa($viewer)->get($restrictedUrl)->assertForbidden();
+        }
+    }
 }

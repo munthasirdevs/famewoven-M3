@@ -12,11 +12,14 @@
     @if(session('status'))
         <div class="rounded-lg border border-[#D4F54F]/40 bg-[#141A10] px-4 py-2.5 text-sm text-[#D4F54F]">{{ session('status') }}</div>
     @endif
+    @if($errors->any())
+        <div class="rounded-lg border border-red-500/40 bg-red-950/40 px-4 py-2.5 text-sm text-red-200">{{ $errors->first() }}</div>
+    @endif
 
-    <div class="grid gap-4 lg:grid-cols-2">
+    <div class="grid gap-4 lg:grid-cols-3">
         <div class="rounded-xl border border-[#1E241B] bg-[#0E120C] p-5 space-y-3">
-            <h2 class="text-sm font-medium text-[#F2F5EC]">Backup &amp; Incident Preparation Checklist</h2>
-            <p class="text-xs text-[#9AA391]">Daily encrypted snapshots cover database records, private storage binaries, RBAC rules, and verified SHA-256 table counts. Restores test first into an isolated staging environment with revoked links &amp; retention deletions re-applied.</p>
+            <h2 class="text-sm font-medium text-[#F2F5EC]">Backup Verification</h2>
+            <p class="text-xs text-[#9AA391]">Daily encrypted snapshots cover database records, private storage binaries, RBAC rules, and verified SHA-256 table counts.</p>
             <form method="POST" action="{{ route('admin.governance.backups.verify') }}" class="space-y-2">
                 @csrf
                 <input name="backup_label" type="text" required placeholder="Backup label (e.g. Daily-2026-12-01)" class="w-full rounded border border-[#262E22] bg-[#080A07] px-2.5 py-1.5 text-xs text-[#F2F5EC]">
@@ -27,6 +30,31 @@
                 </label>
                 <button type="submit" class="rounded bg-[#D4F54F] px-3 py-1.5 text-xs font-semibold text-[#080A07]">Log Verification</button>
             </form>
+        </div>
+
+        <div class="rounded-xl border border-[#1E241B] bg-[#0E120C] p-5 space-y-3">
+            <h2 class="text-sm font-medium text-[#F2F5EC]">Private File Quarantine Upload (Max 10 MB)</h2>
+            <form method="POST" action="{{ route('admin.files.upload') }}" enctype="multipart/form-data" class="space-y-2 text-xs">
+                @csrf
+                <select name="entity_type" class="w-full rounded border border-[#262E22] bg-[#080A07] px-2.5 py-1.5 text-[#F2F5EC]">
+                    <option value="work_task">Work Task Attachment</option>
+                    <option value="document">Document Attachment</option>
+                    <option value="finance_expense">Finance Evidence</option>
+                </select>
+                <input name="entity_id" type="text" required placeholder="Linked Record ID" class="w-full rounded border border-[#262E22] bg-[#080A07] px-2.5 py-1.5 text-[#F2F5EC]">
+                <input name="file" type="file" required class="w-full text-[#9AA391]">
+                <button type="submit" class="rounded bg-[#D4F54F] px-3 py-1.5 font-semibold text-[#080A07]">Scan &amp; Quarantine</button>
+            </form>
+            <ul class="max-h-28 space-y-1 overflow-y-auto text-xs pt-2">
+                @foreach($files as $f)
+                    <li class="flex justify-between border-b border-[#1E241B] pb-1 text-[#9AA391]">
+                        <span>{{ $f->original_name }} ({{ $f->scan_status }})</span>
+                        @if($f->scan_status === 'available')
+                            <a href="{{ route('admin.files.download', $f->id) }}" class="text-[#D4F54F] hover:underline">Download</a>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
         </div>
 
         <div class="rounded-xl border border-[#1E241B] bg-[#0E120C] p-5 space-y-3">

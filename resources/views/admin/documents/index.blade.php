@@ -20,12 +20,36 @@
         <div class="rounded-lg border border-[#D4F54F]/40 bg-[#141A10] px-4 py-2.5 text-sm text-[#D4F54F]">{{ session('status') }}</div>
     @endif
 
-    <form method="POST" action="{{ route('admin.documents.store') }}" class="rounded-xl border border-[#1E241B] bg-[#0E120C] p-5 flex flex-wrap gap-3">
-        @csrf
-        <input name="title" type="text" required placeholder="New document title..."
-               class="flex-1 min-w-[240px] rounded-lg border border-[#262E22] bg-[#080A07] px-3 py-2 text-sm text-[#F2F5EC]">
-        <button type="submit" class="rounded-lg bg-[#D4F54F] px-4 py-2 text-sm font-semibold text-[#080A07]">New Document</button>
-    </form>
+    <div class="grid gap-4 lg:grid-cols-3">
+        <form method="POST" action="{{ route('admin.documents.store') }}" class="lg:col-span-2 rounded-xl border border-[#1E241B] bg-[#0E120C] p-5 flex flex-wrap gap-3">
+            @csrf
+            <input name="title" type="text" required placeholder="New document title..."
+                   class="flex-1 min-w-[200px] rounded-lg border border-[#262E22] bg-[#080A07] px-3 py-2 text-sm text-[#F2F5EC]">
+            <select name="folder_id" class="rounded-lg border border-[#262E22] bg-[#080A07] px-3 py-2 text-xs text-[#F2F5EC]">
+                <option value="">No Folder</option>
+                @foreach($folders as $folder)
+                    <option value="{{ $folder->id }}">{{ $folder->name }}</option>
+                @endforeach
+            </select>
+            <button type="submit" class="rounded-lg bg-[#D4F54F] px-4 py-2 text-sm font-semibold text-[#080A07]">New Document</button>
+        </form>
+
+        <form method="POST" action="{{ route('admin.documents.folders.store') }}" class="rounded-xl border border-[#1E241B] bg-[#0E120C] p-5 flex gap-2">
+            @csrf
+            <input name="name" type="text" required placeholder="New folder name..."
+                   class="flex-1 rounded-lg border border-[#262E22] bg-[#080A07] px-3 py-2 text-xs text-[#F2F5EC]">
+            <button type="submit" class="rounded-lg border border-[#262E22] bg-[#141A10] px-3 py-2 text-xs text-[#D4F54F]">+ Folder</button>
+        </form>
+    </div>
+
+    @if($folders->isNotEmpty())
+        <div class="flex flex-wrap gap-2 text-xs">
+            <a href="{{ route('admin.documents.index') }}" class="rounded border border-[#262E22] bg-[#141A10] px-3 py-1 text-[#F2F5EC]">All Folders</a>
+            @foreach($folders as $folder)
+                <a href="{{ route('admin.documents.index', ['folder' => $folder->id]) }}" class="rounded border border-[#262E22] bg-[#0E120C] px-3 py-1 text-[#9AA391] hover:text-[#D4F54F]">{{ $folder->name }}</a>
+            @endforeach
+        </div>
+    @endif
 
     <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         @forelse($documents as $d)
