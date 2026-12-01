@@ -100,8 +100,8 @@
               </span>
             </td>
             <td class="py-4 px-6">
-              <span class="px-2.5 py-1 rounded-full text-[10px] font-mono uppercase font-bold tracking-wider {{ $u->status === 'active' ? 'bg-[#D4F54F]/10 text-[#D4F54F]' : 'bg-red-500/10 text-red-400' }}">
-                {{ $u->status }}
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-mono uppercase font-bold tracking-wider {{ $u->isActive() ? 'bg-[#D4F54F]/10 text-[#D4F54F]' : 'bg-red-500/10 text-red-400' }}">
+                {{ $u->accountStatus()?->label() ?? 'Unknown status' }}
               </span>
             </td>
             <td class="py-4 px-6 font-mono text-[#9AA391]">
@@ -167,8 +167,9 @@
                     <div>
                       <label class="block text-xs font-mono uppercase tracking-wider text-[#9AA391] mb-2">Account Status</label>
                       <select name="status" class="w-full px-4 py-2.5 bg-white/[0.04] border border-white/10 rounded-xl text-xs font-mono text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
-                        <option value="active" {{ $u->status === 'active' ? 'selected' : '' }} class="bg-[#101210]">Active</option>
-                        <option value="suspended" {{ $u->status === 'suspended' ? 'selected' : '' }} class="bg-[#101210]">Suspended</option>
+                        @foreach ($u->accountStatus()?->staffOptions() ?? [] as $status)
+                          <option value="{{ $status->value }}" @selected($u->status === $status->value) class="bg-[#101210]">{{ $status->label() }}</option>
+                        @endforeach
                       </select>
                     </div>
 

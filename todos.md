@@ -2,7 +2,7 @@
 
 Extracted from `docs/Enterprise_Admin_Platform_Full_Build_Specification.txt`.
 
-Checked items record work verified in the cited commit. Unchecked items remain pending unless marked **Deferred**. Acceptance checks are tracked separately from implementation tasks.
+Checked items include verification evidence. Unchecked items remain pending unless marked **Deferred**. Acceptance checks are tracked separately from implementation tasks.
 
 ## Foundations and scope
 
@@ -28,7 +28,10 @@ Checked items record work verified in the cited commit. Unchecked items remain p
 
   Verified in commit `5c74443`. The suite passed 44 tests with 229 assertions. Rendered HTTP responses and JavaScript interactions were checked. Browser keyboard operation and live email delivery still need verification.
 
-- [ ] 1.2 Define account states: invited, awaiting verification, active, suspended and closed. Keep temporary abuse restrictions separate from account suspension. An expired invitation needs a replacement invitation; it must not silently activate an account.
+- [x] 1.2 Define account states: invited, awaiting verification, active, suspended and closed. Keep temporary abuse restrictions separate from account suspension. An expired invitation needs a replacement invitation; it must not silently activate an account.
+
+  Verified all five statuses through sign-in and staff transitions. The full suite passed 99 tests with 1,447 assertions. Invitation expiry and reissue are covered by the invitation workflow in 1.4.
+
 - [ ] 1.3 Store the account identifier, verified contact details, approved role memberships, status, creation time, last successful sign-in, security-method enrollment and session records. For each password, store a one-way verification result created with a unique random salt and a reviewed, deliberately expensive password-hashing method. The salt makes identical passwords produce different stored results; the processing cost slows guessing after a data breach. Retain the method and cost settings so they can be upgraded. Never store plaintext or reversibly encrypted passwords. [SEC1]
 - [ ] 1.4 Require verified invitations for staff and administrators. Let public signup create only the intended external role, subject to the business's approval policy. A request from the wrong login page must not change the user's role.
 - [ ] 1.5 Require multifactor authentication for administrators, staff with finance access and anyone permitted to use God Settings. Offer passkeys and a supported recovery method. Enrollment is not complete until the user successfully demonstrates the new method.

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AccountStatus;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -112,9 +113,14 @@ class User extends Authenticatable
         return in_array($this->role, [self::ROLE_SUPER_ADMIN, self::ROLE_ADMIN, self::ROLE_EDITOR], true);
     }
 
+    public function accountStatus(): ?AccountStatus
+    {
+        return AccountStatus::tryFrom((string) $this->status);
+    }
+
     public function isActive(): bool
     {
-        return $this->status === 'active';
+        return $this->accountStatus() === AccountStatus::Active;
     }
 
     public function activityLogs(): HasMany

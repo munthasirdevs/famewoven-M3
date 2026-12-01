@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\AccountStatus;
 use App\Enums\Portal;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -106,7 +107,7 @@ class AuthController extends Controller
             'email' => strtolower($validated['email']),
             'password' => Hash::make($validated['password']),
             'role' => $role,
-            'status' => 'active',
+            'status' => AccountStatus::Active->value,
             'last_login_at' => now(),
             'last_login_ip' => $request->ip(),
         ]);

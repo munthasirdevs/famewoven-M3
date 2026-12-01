@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\AccountStatus;
 use App\Enums\Portal;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -121,7 +122,7 @@ class PasswordRecoveryController extends Controller
     {
         return [
             'email' => $email,
-            'status' => 'active',
+            'status' => AccountStatus::Active->value,
             static fn (Builder $query) => $query->whereNotNull('email_verified_at'),
         ];
     }

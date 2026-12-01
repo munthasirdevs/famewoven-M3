@@ -2,14 +2,17 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\AccountStatus;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
+use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
@@ -34,7 +37,7 @@ class UserController extends Controller
             'name' => $validated['name'],
             'email' => strtolower($validated['email']),
             'role' => $validated['role'],
-            'status' => 'active',
+            'status' => AccountStatus::Active->value,
             'password' => Hash::make($validated['password']),
         ]);
 
@@ -52,26 +55,40 @@ class UserController extends Controller
         $validated = $request->validate([
             'name' => 'sometimes|string|max:255',
             'role' => ['required', Rule::in([User::ROLE_SUPER_ADMIN, User::ROLE_ADMIN, User::ROLE_EDITOR, User::ROLE_VIEWER])],
-            'status' => ['required', Rule::in(['active', 'suspended'])],
+            'status' => ['required', Rule::enum(AccountStatus::class)],
         ]);
 
+        $requestedStatus = AccountStatus::from($validated['status']);
+
         // Safety: Prevent current user from suspending themselves
-        if ($user->id === Auth::id() && $validated['status'] === 'suspended') {
+        if ($user->id === Auth::id() && $requestedStatus === AccountStatus::Suspended) {
             return back()->with('error', 'You cannot suspend your own active administrative session.');
         }
 
-        $oldRole = $user->role;
-        $oldStatus = $user->status;
+        $staff = DB::transaction(function () use ($user, $validated, $requestedStatus): User {
+            $staff = User::query()->lockForUpdate()->findOrFail($user->getKey());
+            $allowedStatuses = $staff->accountStatus()?->staffOptions() ?? [];
 
-        $user->update($validated);
+            if (! in_array($requestedStatus, $allowedStatuses, true)) {
+                throw ValidationException::withMessages([
+                    'status' => 'This account status cannot be changed from the staff directory.',
+                ]);
+            }
 
-        ActivityLogger::log(
-            'admin.user_updated',
-            "Updated user {$user->name}: role ({$oldRole} -> {$user->role}), status ({$oldStatus} -> {$user->status})",
-            ['id' => $user->id, 'role' => $user->role, 'status' => $user->status]
-        );
+            $oldRole = $staff->role;
+            $oldStatus = $staff->status;
+            $staff->update($validated);
 
-        return back()->with('success', "Account {$user->name} updated successfully.");
+            ActivityLogger::log(
+                'admin.user_updated',
+                "Updated user {$staff->name}: role ({$oldRole} -> {$staff->role}), status ({$oldStatus} -> {$staff->status})",
+                ['id' => $staff->id, 'role' => $staff->role, 'status' => $staff->status]
+            );
+
+            return $staff;
+        });
+
+        return back()->with('success', "Account {$staff->name} updated successfully.");
     }
 
     public function destroy(User $user)
