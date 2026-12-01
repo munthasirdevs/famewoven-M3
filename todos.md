@@ -12,7 +12,7 @@
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  21   |   1    |  95.5%   |
-| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   2   |   16    |  11.1%   |
+| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   3   |   15    |  16.7%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   3   |   14    |  17.6%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **27** | **284** | **8.7%** |
+| **TOTAL PLATFORM**                                                                | **311** | **28** | **283** | **9.0%** |
 
 ---
 
@@ -159,7 +159,7 @@ _Progress: 21 / 22 completed_
 
 ## Feature 2: Enterprise Dashboard
 
-_Progress: 2 / 18 completed_
+_Progress: 3 / 18 completed_
 
 ### Build Tasks
 
@@ -175,7 +175,9 @@ _Progress: 2 / 18 completed_
 
   **Verified for current dashboard sources.** The refresh action recalculates the permitted cards with the current session. Tests verified that viewer-supplied filters cannot trigger governance or finance queries, and that demotion blocks both the old refresh session and a previously saved governance link. The focused suites passed 18 tests with 398 assertions. Finance-specific checks remain open pending tracked invoice and ledger sources, record-level finance permissions, and the associated export, search, and notification paths.
 
-- [ ] **`2.04` Define each metric in plain English.** Publish whether a count includes archived items, overdue work, cancelled work, partial payments, or records outside the current filter. Give financial totals a currency and never add unlike currencies without an explicitly defined conversion basis. _(Spec L452)_
+- [x] **`2.04` Define each metric in plain English.** Publish whether a count includes archived items, overdue work, cancelled work, partial payments, or records outside the current filter. Give financial totals a currency and never add unlike currencies without an explicitly defined conversion basis. _(Spec L452)_
+
+  **Verified.** All eight available dashboard cards define which stored records they count, how statuses and dates apply, and which time zone determines today’s traffic. The keyboard-accessible disclosure uses the same role-scoped list as the cards. Tests covered historical records, closed calls, rejected applications, staff counted once, and requests counted separately from visitors. The main checkout passed 206 tests with 3,989 assertions. Currency-specific definitions and any conversion basis will be verified with the finance integration.
 
 - [ ] **`2.05` Make date filtering reliable.** Include Today, Last 7 days, This month, and a custom range. Show the timezone and whether the boundaries include the selected final day. Show No comparable period when a comparison would be misleading. _(Spec L455)_
 

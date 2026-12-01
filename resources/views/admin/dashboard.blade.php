@@ -50,6 +50,12 @@
     .dashboard-card-label [aria-hidden] { color: var(--workspace-accent); }
     .dashboard-card-value { font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1.15; font-variant-numeric: tabular-nums; }
     .dashboard-card-note, .dashboard-record-note, .dashboard-read-only { color: var(--workspace-muted); font-size: .875rem; }
+    .dashboard-definitions { padding-block: .625rem; }
+    .dashboard-definitions summary { padding-block: .5rem; font-weight: 600; cursor: pointer; }
+    .dashboard-definitions dl { margin: .25rem 0 0; }
+    .dashboard-definitions dl > div { padding-block: .75rem; border-top: 1px solid var(--workspace-line); }
+    .dashboard-definitions dt { font-weight: 600; }
+    .dashboard-definitions dd { margin: .125rem 0 0; color: var(--workspace-muted); font-size: .875rem; }
     .dashboard-records h2 { color: var(--workspace-text); font-size: 1.125rem; font-weight: 700; }
     .dashboard-record-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; }
     .dashboard-record-list, .dashboard-records .workspace-empty { margin-top: .875rem; }
@@ -92,6 +98,18 @@
         </a>
       @endforeach
     </section>
+
+    <details class="workspace-panel dashboard-definitions" data-dashboard-definitions>
+      <summary>How these metrics are counted</summary>
+      <dl>
+        @foreach ($cards as $card)
+          <div>
+            <dt>{{ $card['label'] }}</dt>
+            <dd data-dashboard-definition="{{ $card['key'] }}">{{ $card['definition'] }}</dd>
+          </div>
+        @endforeach
+      </dl>
+    </details>
 
     <div class="dashboard-records">
       @foreach ($recordLists as $list)

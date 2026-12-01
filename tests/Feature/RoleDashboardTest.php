@@ -30,7 +30,7 @@ class RoleDashboardTest extends TestCase
             'strategy-review' => [1, 'admin.strategy-calls.index', ['status' => 'pending']],
             'creator-review' => [1, 'admin.creators.index', ['status' => 'pending']],
         ];
-        $trafficCard = ['traffic-today' => [1, 'admin.traffic.index', ['period' => 'today']]];
+        $trafficCard = ['traffic-today' => [2, 'admin.traffic.index', ['period' => 'today']]];
         $administratorCards = [
             'access-requests' => [1, 'admin.onboarding.index', []],
             'active-staff' => [2, 'admin.users.index', []],
@@ -79,6 +79,18 @@ class RoleDashboardTest extends TestCase
         $this->assertCount(count($expected), $xpath->query('//*[@data-dashboard-card]'));
         $actual = $response->viewData('cards');
         $this->assertEqualsCanonicalizing(array_keys($expected), array_column($actual, 'key'));
+        $this->assertCount(1, $xpath->query('//details[@data-dashboard-definitions]/summary[normalize-space(.)]'));
+        $this->assertCount(count($expected), $xpath->query('//*[@data-dashboard-definition]'));
+        $definitionTerms = [
+            'access-requests' => ['verified', 'awaiting approval', 'default workspace', 'all saved dates'],
+            'active-staff' => ['active account', 'default workspace', 'each person counts once'],
+            'strategy-review' => ['pending', 'all saved dates'],
+            'creator-review' => ['pending', 'all saved dates'],
+            'strategy-total' => ['all saved', 'closed'],
+            'creator-total' => ['all saved', 'rejected'],
+            'subscriber-active' => ['subscribed', 'all saved dates'],
+            'traffic-today' => ['today', strtolower(config('app.timezone')), 'each request counts separately', 'bots are excluded'],
+        ];
 
         foreach ($actual as $card) {
             [$value, $route, $parameters] = $expected[$card['key']];
@@ -86,6 +98,16 @@ class RoleDashboardTest extends TestCase
             $renderedCard = '//*[@data-dashboard-card="'.$card['key'].'"]';
             $this->assertCount(1, $xpath->query($renderedCard.'/descendant-or-self::a[@href="'.route($route, $parameters).'"]'));
             $this->assertCount(1, $xpath->query($renderedCard.'//*[@data-dashboard-value and normalize-space(.)="'.$value.'"]'));
+
+            $definition = $xpath->query('//details[@data-dashboard-definitions]//dd[@data-dashboard-definition="'.$card['key'].'"]');
+            $this->assertCount(1, $definition);
+            $this->assertIsString($card['definition']);
+            $this->assertNotSame('', trim($card['definition']));
+            $this->assertSame(strip_tags($card['definition']), $card['definition']);
+            $this->assertSame($card['definition'], trim($definition->item(0)->textContent));
+            foreach ($definitionTerms[$card['key']] as $term) {
+                $this->assertStringContainsString($term, strtolower($card['definition']), $card['key']);
+            }
         }
 
         if ($mode !== 'administrator') {
@@ -146,6 +168,7 @@ class RoleDashboardTest extends TestCase
         $this->assertCount(1, $xpath->query('//*[@data-access-requests]//*[@data-access-request]'));
         $this->assertCount(1, $xpath->query('//*[@data-access-requests]//*[@data-access-request]//time[@datetime="'.$verifiedAt->toIso8601String().'"]'));
         $this->assertCount(0, $xpath->query('//*[@data-dashboard-card]'));
+        $this->assertCount(0, $xpath->query('//*[@data-dashboard-definitions or @data-dashboard-definition]'));
     }
 
     public function test_viewer_refresh_ignores_requested_governance_and_finance_cards(): void
@@ -260,23 +283,25 @@ class RoleDashboardTest extends TestCase
 
     private function seedStaffRecords(): void
     {
+        $this->travel(-1)->days();
         $workspace = Workspace::query()->create(['name' => 'Another Workspace', 'slug' => 'another-workspace']);
-        User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'active']);
+        $activeStaff = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'active']);
+        $activeStaff->grantWorkspaceRole(User::ROLE_EDITOR);
         User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'suspended']);
         $external = User::factory()->create(['role' => 'client', 'status' => 'active']);
         $external->memberships()->create(['workspace_id' => $workspace->id, 'role' => User::ROLE_ADMIN]);
-        $this->accessRequest();
+        $this->accessRequest(['expires_at' => now()->addDays(2)]);
         $this->accessRequest(['workspace_id' => $workspace->id]);
         $this->accessRequest(['verified_at' => null]);
         $this->accessRequest(['status' => OnboardingStatus::Accepted]);
 
-        foreach (['pending', 'contacted'] as $status) {
+        foreach (['pending', 'closed'] as $status) {
             StrategyCall::query()->create([
                 'name' => 'Sample Client', 'company_name' => 'Fixture Company', 'email' => 'inquiry@example.test',
                 'phone' => '15550101100', 'goal' => 'Campaign', 'budget' => 'Fixed', 'details' => 'Fixture inquiry', 'status' => $status,
             ]);
         }
-        foreach (['pending', 'accepted'] as $status) {
+        foreach (['pending', 'rejected'] as $status) {
             CreatorApplication::query()->create([
                 'name' => 'Sample Creator', 'email' => 'creator@example.test', 'platform' => 'YouTube',
                 'handle' => 'fixture-creator', 'niche' => 'Education', 'audience_size' => '1500', 'status' => $status,
@@ -285,10 +310,10 @@ class RoleDashboardTest extends TestCase
         NewsletterSubscription::query()->create(['email' => 'subscribed@example.test', 'status' => 'subscribed']);
         NewsletterSubscription::query()->create(['email' => 'unsubscribed@example.test', 'status' => 'unsubscribed']);
 
-        $this->travel(-1)->days();
-        $this->recordVisit('yesterday', false);
+        $this->recordVisit('repeat-visitor', false);
         $this->travel(1)->days();
-        $this->recordVisit('today', false);
+        $this->recordVisit('repeat-visitor', false);
+        $this->recordVisit('repeat-visitor', false);
         $this->recordVisit('bot', true);
         ActivityLog::query()->create([
             'event' => 'fixture.internal_audit', 'description' => 'Internal audit description fixture',
