@@ -15,6 +15,21 @@ class VisitorTraffic extends Model
 
     public const DEVICE_TYPES = ['desktop', 'mobile', 'tablet', 'unknown'];
 
+    public const CLASS_HUMAN = 'human';
+
+    public const CLASS_KNOWN_BOT = 'known_bot';
+
+    public const CLASS_UNCERTAIN = 'uncertain';
+
+    public const CLASS_INTERNAL = 'internal';
+
+    public const CLASSIFICATIONS = [
+        self::CLASS_HUMAN,
+        self::CLASS_KNOWN_BOT,
+        self::CLASS_UNCERTAIN,
+        self::CLASS_INTERNAL,
+    ];
+
     public const BROWSER_FAMILIES = [
         'google chrome' => 'Google Chrome',
         'mozilla firefox' => 'Mozilla Firefox',
@@ -67,6 +82,8 @@ class VisitorTraffic extends Model
         'country',
         'status_code',
         'is_bot',
+        'traffic_classification',
+        'is_conversion',
     ];
 
     protected $hidden = ['user_agent', 'user_id', 'country'];
@@ -74,6 +91,7 @@ class VisitorTraffic extends Model
     protected $casts = [
         'status_code' => 'integer',
         'is_bot' => 'boolean',
+        'is_conversion' => 'boolean',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];
@@ -194,12 +212,50 @@ class VisitorTraffic extends Model
      */
     public function scopeHumans($query)
     {
-        return $query->where('is_bot', false);
+        return $query->where('is_bot', false)
+            ->where('traffic_classification', '!=', self::CLASS_INTERNAL);
     }
 
     public function scopeBots($query)
     {
         return $query->where('is_bot', true);
+    }
+
+    public function scopeKnownBots($query)
+    {
+        return $query->where('traffic_classification', self::CLASS_KNOWN_BOT);
+    }
+
+    public function scopeUncertain($query)
+    {
+        return $query->where('traffic_classification', self::CLASS_UNCERTAIN);
+    }
+
+    public function scopeInternal($query)
+    {
+        return $query->where('traffic_classification', self::CLASS_INTERNAL);
+    }
+
+    public function scopeVerifiedHumans($query)
+    {
+        return $query->where('traffic_classification', self::CLASS_HUMAN);
+    }
+
+    public static function classifyTraffic(?string $userAgent, bool $isInternal = false): string
+    {
+        if ($isInternal) {
+            return self::CLASS_INTERNAL;
+        }
+
+        if (self::isBotUserAgent($userAgent)) {
+            return self::CLASS_KNOWN_BOT;
+        }
+
+        if ($userAgent === null || trim($userAgent) === '' || preg_match('/\b(curl|wget|python-requests|go-http-client|headless|phantom|playwright|puppeteer|libwww|postmanruntime)\b/i', $userAgent) === 1) {
+            return self::CLASS_UNCERTAIN;
+        }
+
+        return self::CLASS_HUMAN;
     }
 
     public function scopePeriod($query, string $period = '30d')

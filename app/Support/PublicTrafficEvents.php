@@ -11,6 +11,10 @@ class PublicTrafficEvents
 
     public const INQUIRY_ACCEPTED = 'traffic.public_inquiry_accepted';
 
+    public const EVENT_TYPES = ['page_view', 'inquiry_submitted', 'creator_application_submitted'];
+
+    public const CONVERSION_TYPES = ['inquiry_submitted', 'creator_application_submitted'];
+
     private const PUBLIC_PAGES = [
         'home' => '/',
         'about' => '/about',
@@ -75,5 +79,20 @@ class PublicTrafficEvents
         return $request->attributes->get(self::INQUIRY_ACCEPTED) === true
             && (($response->isSuccessful() && $contentType === 'application/json')
                 || in_array($response->getStatusCode(), [302, 303], true));
+    }
+
+    public static function isKnownPublicPath(string $path): bool
+    {
+        if (in_array($path, self::PUBLIC_PAGES, true)) {
+            return true;
+        }
+
+        if (str_starts_with($path, '/services/')) {
+            $slug = substr($path, strlen('/services/'));
+
+            return in_array($slug, self::SERVICE_PAGES, true);
+        }
+
+        return false;
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\VisitorTraffic;
+use App\Services\TrafficIngestionService;
 use App\Support\AnalyticsConsent;
 use App\Support\PublicTrafficEvents;
 use Closure;
@@ -14,6 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class TrackVisitorTraffic
 {
+    public function __construct(private readonly TrafficIngestionService $ingestion) {}
+
     public function handle(Request $request, Closure $next): Response
     {
         $event = PublicTrafficEvents::forRequest($request);
@@ -48,8 +51,6 @@ class TrackVisitorTraffic
             $visitorId = 'fw_'.Str::random(28);
         }
 
-        $userAgent = $request->userAgent();
-        $ip = $request->ip();
         [$referer, $sourceCategory] = $this->referrer($request, $siteOrigin);
         $refererDomain = match ($sourceCategory) {
             'same_origin' => 'Internal Navigation',
@@ -57,36 +58,28 @@ class TrackVisitorTraffic
             default => VisitorTraffic::extractRefererDomain($referer),
         };
 
-        try {
-            $record = VisitorTraffic::create([
-                'event_id' => (string) Str::uuid(),
-                'event_type' => $event['type'],
-                'occurred_at' => $occurredAt,
-                'source_category' => $sourceCategory,
-                'consent_mode' => 'opt_in',
-                'consent_version' => AnalyticsConsent::policyVersion(),
-                'site_id' => PublicTrafficEvents::SITE_ID,
-                'visitor_id' => $visitorId,
-                'session_id' => $request->hasSession() ? VisitorTraffic::analyticsSessionToken($request->session()->getId()) : null,
-                'method' => $request->method(),
-                'path' => $event['path'],
-                'url' => $siteOrigin.$event['path'],
-                'referer' => $referer,
-                'referer_domain' => strlen($refererDomain) <= 150 ? $refererDomain : null,
-                'ip_address' => VisitorTraffic::anonymizeIp($ip),
-                'device_type' => VisitorTraffic::analyticsDeviceType($userAgent),
-                'browser' => VisitorTraffic::analyticsBrowser($userAgent),
-                'os' => VisitorTraffic::analyticsOs($userAgent),
-                'status_code' => $response->getStatusCode(),
-                'is_bot' => VisitorTraffic::isBotUserAgent($userAgent),
-                'received_at' => Date::now('UTC')->toDateTimeString(),
-            ]);
-        } catch (\Throwable) {
-            // Analytics storage is optional on public pages.
-            return $response;
-        }
+        $suppliedEventId = $request->headers->get('X-Analytics-Event-Id');
+        $eventId = is_string($suppliedEventId) && Str::isUuid($suppliedEventId)
+            ? $suppliedEventId
+            : (string) Str::uuid();
 
-        if ($isNewVisitor && $record->exists) {
+        $result = $this->ingestion->ingest($request, [
+            'event_id' => $eventId,
+            'event_type' => $event['type'],
+            'occurred_at' => $occurredAt,
+            'source_category' => $sourceCategory,
+            'site_id' => PublicTrafficEvents::SITE_ID,
+            'visitor_id' => $visitorId,
+            'session_id' => $request->hasSession() ? VisitorTraffic::analyticsSessionToken($request->session()->getId()) : null,
+            'method' => $request->method(),
+            'path' => $event['path'],
+            'url' => $siteOrigin.$event['path'],
+            'referer' => $referer,
+            'referer_domain' => strlen($refererDomain) <= 150 ? $refererDomain : null,
+            'status_code' => $response->getStatusCode(),
+        ]);
+
+        if ($isNewVisitor && $result['status'] === 'accepted' && $result['record'] !== null) {
             $response->headers->setCookie(Cookie::make(
                 AnalyticsConsent::VISITOR_COOKIE,
                 $visitorId,

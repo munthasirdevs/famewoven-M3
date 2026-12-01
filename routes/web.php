@@ -3,6 +3,7 @@
 use App\Enums\Portal;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AnalyticsPreferenceController;
+use App\Http\Controllers\TrafficCollectorController;
 use App\Http\Controllers\ClientWorkController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\InvoiceDraftController;
@@ -241,6 +242,9 @@ Route::post('/subscribe', [NewsletterController::class, 'store'])->name('newslet
 Route::post('/privacy/analytics-preference', AnalyticsPreferenceController::class)
     ->withoutMiddleware(TrackVisitorTraffic::class)
     ->name('privacy.analytics-preference');
+Route::post('/telemetry/events', TrafficCollectorController::class)
+    ->withoutMiddleware(TrackVisitorTraffic::class)
+    ->name('traffic.collect');
 
 // Services Catalog & Subpages
 Route::prefix('services')->name('services.')->group(function () {
