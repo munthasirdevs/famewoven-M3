@@ -54,6 +54,8 @@ return [
 
     'url' => env('APP_URL', 'http://localhost'),
 
+    'trusted_origins' => array_values(array_filter(array_map('trim', explode(',', (string) env('APP_TRUSTED_ORIGINS', ''))))),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

@@ -11,7 +11,7 @@
 @section('title', $heading)
 
 @push('head')
-  <meta name="referrer" content="no-referrer">
+  <meta name="referrer" content="strict-origin">
   @if ($mode !== 'setup')
     <script src="{{ asset('js/mfa-passkeys.js') }}" defer></script>
   @endif

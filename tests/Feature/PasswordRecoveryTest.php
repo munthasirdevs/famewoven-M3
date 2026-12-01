@@ -79,7 +79,7 @@ class PasswordRecoveryTest extends TestCase
 
         $this->get('/reset-password/'.$token.'?email='.urlencode($user->email))
             ->assertOk()
-            ->assertHeader('Referrer-Policy', 'no-referrer')
+            ->assertHeader('Referrer-Policy', 'strict-origin')
             ->assertSee('Set a new password');
 
         $payload = [

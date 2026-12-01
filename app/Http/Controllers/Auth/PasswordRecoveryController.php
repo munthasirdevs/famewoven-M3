@@ -123,7 +123,7 @@ class PasswordRecoveryController extends Controller
             'errors' => $errors ?? new ViewErrorBag,
         ], $errors === null ? 200 : 422)
             ->header('Cache-Control', 'no-store, private')
-            ->header('Referrer-Policy', 'no-referrer');
+            ->header('Referrer-Policy', 'strict-origin');
     }
 
     private function portal(Request $request): ?Portal

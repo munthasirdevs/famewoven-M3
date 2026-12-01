@@ -50,7 +50,7 @@ class OnboardingController extends Controller
             'requiresPassword' => $existing === null,
             'requiresCurrentPassword' => $requiresCurrentPassword,
             'requiresSignIn' => $existing ? ! $requiresCurrentPassword && ! $signedIn?->is($existing) : $signedIn !== null,
-        ])->header('Cache-Control', 'no-store, private')->header('Referrer-Policy', 'no-referrer');
+        ])->header('Cache-Control', 'no-store, private')->header('Referrer-Policy', 'strict-origin');
     }
 
     public function claim(Request $request, string $token): RedirectResponse

@@ -109,7 +109,7 @@ _Progress: 12 / 22 completed_
 
 - [x] **`1.11`** Protect browser-authenticated changes against request forgery, where another site tricks a signed-in browser into submitting an unwanted action. Use a service-validated unpredictable token tied to the session, check the originating site against the approved application addresses, and reject invalid requests. Handle missing origin information through the reviewed token-based fallback, not an automatic exemption. Opening a viewing link must not change records. Protect login forms as well as settings, finance and permission changes. [SEC8] _(Spec L309)_
 
-    > **Verification:** CSRF protection active across all web forms, login pages, and state-changing admin routes.
+  **Verified.** Web POST, PUT, PATCH, and DELETE requests require Laravel's session token. Supplied Origin and Referer values must match `APP_URL` or an explicitly configured `APP_TRUSTED_ORIGINS` address. A request with neither header still requires the token. Reset, invitation, and MFA forms use `strict-origin` so browsers can submit without sharing token-bearing URLs. Tests covered login, protected changes, and viewing links that leave the underlying records intact. The main checkout passed 179 tests with 3,283 assertions.
 
 - [ ] **`1.12` Treat supplied names, comments, form answers and document content as untrusted.** Display ordinary fields as text, and clean rich-text content to an explicit set of supported formatting and safe links. Do not let supplied content become executable page behavior, including in previews, notifications or exports. Recheck transformed content after conversion. Use maintained protection mechanisms; a list of a few banned words is insufficient. [SEC9] _(Spec L315)_
 

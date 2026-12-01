@@ -3,7 +3,7 @@
 @section('title', 'Set a new password')
 
 @push('head')
-  <meta name="referrer" content="no-referrer">
+  <meta name="referrer" content="strict-origin">
 @endpush
 
 @section('content')

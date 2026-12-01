@@ -8,7 +8,7 @@
 @section('title', $heading)
 
 @push('head')
-  <meta name="referrer" content="no-referrer">
+  <meta name="referrer" content="strict-origin">
 @endpush
 
 @section('content')

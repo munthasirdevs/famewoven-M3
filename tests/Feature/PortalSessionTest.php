@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Http\Middleware\VerifyPortalRequestForgery;
 use App\Models\User;
+use Illuminate\Contracts\Encryption\Encrypter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -93,15 +95,16 @@ class PortalSessionTest extends TestCase
         $this->signIn($client, 'client');
         $csrfToken = session()->token();
 
-        // Laravel normally skips CSRF enforcement in HTTP tests.
-        $environment = $this->app->environment();
-        $this->app->instance('env', 'local');
-        try {
-            $this->postJson('/auth/session/activity')->assertStatus(419);
-            $this->postJson('/auth/session/activity', [], ['X-CSRF-TOKEN' => $csrfToken])->assertOk();
-        } finally {
-            $this->app->instance('env', $environment);
-        }
+        $this->app->bind(VerifyPortalRequestForgery::class, fn ($app) => new class($app, $app->make(Encrypter::class)) extends VerifyPortalRequestForgery
+        {
+            protected function runningUnitTests(): bool
+            {
+                return false;
+            }
+        });
+
+        $this->postJson('/auth/session/activity')->assertStatus(419);
+        $this->postJson('/auth/session/activity', [], ['X-CSRF-TOKEN' => $csrfToken])->assertOk();
     }
 
     public function test_sign_in_rotates_the_browser_session_and_sign_out_invalidates_it(): void
