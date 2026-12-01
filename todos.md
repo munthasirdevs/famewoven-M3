@@ -12,7 +12,7 @@
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  21   |   1    |  95.5%   |
-| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   7   |   11    |  38.9%   |
+| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   8   |   10    |  44.4%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   2   |   15    |  11.8%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **31** | **280** | **10.0%** |
+| **TOTAL PLATFORM**                                                                | **311** | **32** | **279** | **10.3%** |
 
 ---
 
@@ -159,7 +159,7 @@ _Progress: 21 / 22 completed_
 
 ## Feature 2: Enterprise Dashboard
 
-_Progress: 7 / 18 completed_
+_Progress: 8 / 18 completed_
 
 ### Build Tasks
 
@@ -211,7 +211,9 @@ _Progress: 7 / 18 completed_
 
 - [ ] Change a task or invoice and verify the matching card and filtered detail list agree after refresh. _(Spec L486)_
 
-- [ ] Disconnect the analytics source and confirm the dashboard shows the last update time and a stale state, not a fabricated live count. _(Spec L487)_
+- [x] Disconnect the analytics source and confirm the dashboard shows the last update time and a stale state, not a fabricated live count. _(Spec L487)_
+
+  **Verified.** In Chromium, an authenticated viewer started with a traffic count of one. During an isolated SQLite traffic-table outage, the unattended refresh retained that count and its exact check time, displayed Out of date, and increased the independently available strategy count from one to two.
 
 - [x] Check the date filter around midnight and on an empty reporting period. _(Spec L489)_
 
