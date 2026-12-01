@@ -4,6 +4,7 @@ use App\Enums\Portal;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AnalyticsPreferenceController;
 use App\Http\Controllers\InquiryController;
+use App\Http\Controllers\InvoiceDraftController;
 use App\Http\Controllers\InvoiceWorkspaceController;
 use App\Http\Controllers\InvoiceTemplateController;
 use App\Http\Controllers\NewsletterController;
@@ -118,6 +119,17 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
             Route::get('/revisions/{revision}', [InvoiceTemplateController::class, 'showRevision'])
                 ->whereNumber('revision')->name('revisions.show');
         });
+    });
+
+    Route::middleware('can:manage-invoice-drafts')->prefix('invoice-drafts')->name('invoice-drafts.')->group(function () {
+        Route::get('/', [InvoiceDraftController::class, 'index'])->name('index');
+        Route::post('/', [InvoiceDraftController::class, 'store'])->name('store');
+        Route::get('/{draft}/edit', [InvoiceDraftController::class, 'edit'])->whereUuid('draft')->name('edit');
+        Route::patch('/{draft}/autosave', [InvoiceDraftController::class, 'autosave'])->whereUuid('draft')->name('autosave');
+        Route::get('/{draft}/conflicts/{save}', [InvoiceDraftController::class, 'showConflict'])
+            ->whereUuid(['draft', 'save'])->name('conflicts.show');
+        Route::post('/{draft}/conflicts/{save}/reopen', [InvoiceDraftController::class, 'reopenConflict'])
+            ->whereUuid(['draft', 'save'])->name('conflicts.reopen');
     });
 
     Route::get('/security', [AccountSecurityController::class, 'show'])->name('security');

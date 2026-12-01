@@ -13,7 +13,7 @@
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  21   |   1    |  95.5%   |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  13   |   5    |  72.2%   |
-| [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   2   |   15    |  11.8%   |
+| [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   3   |   14    |  17.6%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   2   |   15    |  11.8%   |
 | [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |   0   |   20    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **39** | **272** | **12.5%** |
+| **TOTAL PLATFORM**                                                                | **311** | **40** | **271** | **12.9%** |
 
 ---
 
@@ -237,7 +237,7 @@ _Progress: 13 / 18 completed_
 
 ## Feature 3: Invoice System
 
-_Progress: 2 / 17 completed_
+_Progress: 3 / 17 completed_
 
 ### Build Tasks
 
@@ -249,7 +249,9 @@ _Progress: 2 / 17 completed_
 
   **Verified.** Authorized staff can edit labels, spacing, terms, and optional fields for Standard, Detailed Services, and Compact. All three use the same fictional invoice and retain required fields and exact sample amounts. Publication applies the viewed preview and preserves earlier revisions. Tests verified rejection of stale and altered requests, idempotent replay, and writes limited to template revisions and audit history. All 255 tests passed with 5,345 assertions. Chromium verified keyboard editing and publication at 320 CSS pixels with 200% text.
 
-- [ ] **`INV03` Implement safe draft editing.** Save changes automatically and show Saving, Saved, and Save failed states. Allow staff to add, remove, duplicate, and reorder line items. Warn before leaving with unsaved changes. If two editors change the same draft, detect the conflict and preserve both versions for reconciliation rather than silently overwriting one. _(Spec L532)_
+- [x] **`INV03` Implement safe draft editing.** Save changes automatically and show Saving, Saved, and Save failed states. Allow staff to add, remove, duplicate, and reorder line items. Warn before leaving with unsaved changes. If two editors change the same draft, detect the conflict and preserve both versions for reconciliation rather than silently overwriting one. _(Spec L532)_
+
+  **Verified.** Staff with draft-edit permission can save drafts automatically, retry interrupted saves, and add, duplicate, reorder, or remove line items. A conflicting save preserves the saved and proposed versions. Staff can find both after reload and reopen the proposal as a separate draft. The focused HTTP tests verified scoped access, request forgery protection, exact decimal and text preservation, and idempotent retries. The full suite passed 259 tests with 5,496 assertions. Isolated SQLite verified rollback with a recovered draft. Chromium verified lost-response recovery, two-tab conflict review, and editor reflow at 320 CSS pixels with 200% text.
 
 - [ ] **`INV04` Define the calculation policy.** Calculate quantities and money using exact decimal rules. Keep more precision while calculating when necessary, then apply the approved currency and tax rounding policy at explicit stages. Specify whether tax is inclusive or exclusive and whether discounts are applied before tax. Reject negative quantities, impossible discount values, mixed currencies within one invoice, and unsupported tax combinations. Use a separate credit-note workflow for reductions after issue. _(Spec L536)_
 

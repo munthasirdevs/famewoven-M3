@@ -35,6 +35,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage-invoice-templates', static fn (User $user): bool => $user->can('view-staff-invoices')
             && ($user->isSuperAdmin() || $user->can('edit-invoice-templates')));
 
+        Gate::define('manage-invoice-drafts', static fn (User $user): bool => $user->can('view-staff-invoices')
+            && ($user->isSuperAdmin() || $user->can('edit-invoice-drafts')));
+
         $forceHttps = app()->isProduction() || config('app.force_https', false);
         if ($forceHttps) {
             URL::forceScheme('https');

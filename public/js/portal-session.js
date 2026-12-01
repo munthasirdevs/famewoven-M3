@@ -23,6 +23,7 @@ if (portalSessionDialog && typeof portalSessionDialog.showModal === 'function') 
   let requestInFlight = null;
   let deadlineTimer;
   let previousFocus;
+  let privateContentRemoved = false;
 
   function sameOriginUrl(value) {
     if (typeof value !== 'string' || !value) return null;
@@ -57,7 +58,7 @@ if (portalSessionDialog && typeof portalSessionDialog.showModal === 'function') 
     stay.hidden = !warning || absoluteLimit;
     dismiss.hidden = !warning;
     signIn.hidden = phase !== 'expired';
-    reload.hidden = phase !== 'changed';
+    reload.hidden = phase !== 'changed' && phase !== 'reopen';
 
     if (warning) {
       title.textContent = 'Your session is about to expire';
@@ -66,7 +67,12 @@ if (portalSessionDialog && typeof portalSessionDialog.showModal === 'function') 
         : 'Stay signed in or finish your changes before the session ends.';
     } else if (phase === 'expired') {
       title.textContent = 'Your session has expired';
-      explanation.textContent = 'Sign in as the same account in a new tab, then return here. Your unsent changes stay in this tab.';
+      explanation.textContent = privateContentRemoved
+        ? 'Sign in as the same account in a new tab, then reload this page to continue from your saved work.'
+        : 'Sign in as the same account in a new tab, then return here. Your unsent changes stay in this tab.';
+    } else if (phase === 'reopen') {
+      title.textContent = 'You are signed in';
+      explanation.textContent = 'Reload this page to continue from your saved work.';
     } else {
       title.textContent = 'Your workspace access changed';
       explanation.textContent = 'Reload to open the workspace with your current access.';
@@ -86,8 +92,10 @@ if (portalSessionDialog && typeof portalSessionDialog.showModal === 'function') 
 
   function markExpired() {
     if (phase !== 'expired') {
+      const privateContent = document.querySelectorAll('[data-portal-session-private]');
+      privateContentRemoved ||= privateContent.length > 0;
       document.dispatchEvent(new Event('portal-session-expired'));
-      for (const content of document.querySelectorAll('[data-portal-session-private]')) content.remove();
+      for (const content of privateContent) content.remove();
       for (const input of document.querySelectorAll('input[type="password"], input[autocomplete="current-password"], input[autocomplete="new-password"], input[autocomplete="one-time-code"]')) {
         input.value = '';
       }
@@ -128,6 +136,7 @@ if (portalSessionDialog && typeof portalSessionDialog.showModal === 'function') 
   }
 
   function discardPreviousPage() {
+    if (phase !== 'expired') document.dispatchEvent(new Event('portal-session-expired'));
     closeDialog();
     activityReady = false;
     csrfToken = null;
@@ -148,6 +157,14 @@ if (portalSessionDialog && typeof portalSessionDialog.showModal === 'function') 
     if (String(data.user_id) !== settings.userId
       || data.session_version !== settings.sessionVersion) {
       discardPreviousPage();
+      return;
+    }
+
+    if (privateContentRemoved) {
+      activityReady = false;
+      window.clearTimeout(deadlineTimer);
+      window.clearInterval(statusTimer);
+      render('reopen');
       return;
     }
 
@@ -198,7 +215,7 @@ if (portalSessionDialog && typeof portalSessionDialog.showModal === 'function') 
   }
 
   function synchronize(activity = false) {
-    if (phase === 'changed') return;
+    if (phase === 'changed' || phase === 'reopen') return;
     if (requestInFlight) return requestInFlight;
 
     if (activity) lastActivityRequest = performance.now();

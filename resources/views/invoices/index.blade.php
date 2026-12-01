@@ -10,11 +10,16 @@
 @section('content')
   <div class="invoice-workspace" data-invoice-register>
     @if ($invoiceAudience === 'staff')
-      @can('manage-invoice-templates')
+      @canany(['manage-invoice-templates', 'manage-invoice-drafts'])
         <div class="invoice-actions">
-          <a class="workspace-action" href="{{ route('admin.invoice-templates.index') }}">Invoice templates</a>
+          @can('manage-invoice-drafts')
+            <a class="workspace-action" href="{{ route('admin.invoice-drafts.index') }}">Invoice drafts</a>
+          @endcan
+          @can('manage-invoice-templates')
+            <a class="workspace-action" href="{{ route('admin.invoice-templates.index') }}">Invoice templates</a>
+          @endcan
         </div>
-      @endcan
+      @endcanany
     @endif
     @include('invoices.filters')
 
