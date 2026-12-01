@@ -11,7 +11,7 @@
 | Section / Module                                                                  |  Total  | Done  | Pending | Progress |
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
-| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |   7   |   15    |  31.8%   |
+| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |   8   |   14    |  36.4%   |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   0   |   18    |   0.0%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **11** | **300** | **3.5%** |
+| **TOTAL PLATFORM**                                                                | **311** | **12** | **299** | **3.9%** |
 
 ---
 
@@ -63,7 +63,7 @@ _Progress: 1 / 11 completed_
 
 ## Feature 1: Separate Role Logins
 
-_Progress: 7 / 22 completed_
+_Progress: 8 / 22 completed_
 
 ### Build Tasks
 
@@ -87,7 +87,9 @@ _Progress: 7 / 22 completed_
 
   **Verified.** Privileged sign-in stays pending until a WebAuthn assertion or a single-use recovery code succeeds. The Finance and God Settings access grants use the same gate. Tests covered the email and operator setup paths, recovery-code reuse rejection, and a signed P-256 credential that remained provisional until a fresh user-verified assertion. The main checkout passed 122 tests with 1,774 assertions. Interactive browser and live delivery checks remain open.
 
-- [ ] **`1.6` Use the proposed throttling policy below.** Counters must be shared across all login pages and all running service instances; moving between login pages must not reset them. Check limits before performing expensive verification work. _(Spec L286)_
+- [x] **`1.6` Use the proposed throttling policy below.** Counters must be shared across all login pages and all running service instances; moving between login pages must not reset them. Check limits before performing expensive verification work. _(Spec L286)_
+
+  **Verified.** All four login pages share persistent counters. Tests covered the exact five- and ten-minute deadlines, source and account limits, preserved authenticated sessions, recovery quotas, and setup-code invalidation. Two independent PHP workers admitted only one password check at the fifth-attempt boundary, and a fresh process honored the original deadline. The main checkout passed 132 tests with 2,198 assertions.
 
 - [ ] **`1.7`** Protect password recovery with a consistent public response, securely generated single-use links and a proposed 15-minute expiry. A valid recovery link permits password replacement only; it does not grant a higher role or bypass an enrolled second factor. Notify the account holder of a completed change. [SEC6] _(Spec L289)_
 

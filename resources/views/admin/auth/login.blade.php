@@ -19,6 +19,9 @@
 
   <div class="portal-card">
     @include('portals.notices')
+    @if (isset($signInNotice))
+      <p class="portal-notice portal-notice--error" role="alert">{{ $signInNotice }}</p>
+    @endif
 
     <form class="portal-form" action="{{ route($portal['submit']) }}" method="POST" data-portal-login>
       @csrf

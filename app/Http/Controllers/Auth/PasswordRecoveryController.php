@@ -6,6 +6,7 @@ use App\Enums\AccountStatus;
 use App\Enums\Portal;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\PasswordRecoveryThrottle;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,13 +28,13 @@ class PasswordRecoveryController extends Controller
         return response()->view('auth.password-request', ['portal' => $this->portal($request)]);
     }
 
-    public function sendLink(Request $request): RedirectResponse
+    public function sendLink(Request $request, PasswordRecoveryThrottle $throttle): RedirectResponse
     {
         $validated = $request->validate(['email' => ['required', 'email', 'max:255']]);
         $email = $validated['email'];
 
         // The shipped failover mailer can also write mail bodies to the application log.
-        if (! in_array(config('mail.default'), ['log', 'failover'], true)) {
+        if ($throttle->allows($email, $request->ip() ?? '') && ! in_array(config('mail.default'), ['log', 'failover'], true)) {
             Cache::lock($this->lockKey($email), 30)->get(function () use ($email): void {
                 try {
                     Password::sendResetLink($this->accountCredentials($email));

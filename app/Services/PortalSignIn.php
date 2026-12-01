@@ -7,9 +7,12 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Throwable;
 
 class PortalSignIn
 {
+    public function __construct(private readonly LoginThrottle $throttle) {}
+
     public function complete(
         Request $request,
         User $user,
@@ -19,6 +22,13 @@ class PortalSignIn
     ): RedirectResponse {
         abort_unless($user->isActive() && $user->hasRole($portal->roles()), 403);
         abort_if($user->requiresMultiFactor() && ! $verified, 403);
+
+        try {
+            $this->throttle->completedSignIn($request, $user->email);
+        } catch (Throwable $error) {
+            $this->throttle->reportUnavailable($error);
+            abort(503, 'Sign-in is temporarily unavailable. Try again shortly.', ['Retry-After' => '60']);
+        }
 
         Auth::login($user, $remember && ! $verified);
         $request->session()->regenerate();

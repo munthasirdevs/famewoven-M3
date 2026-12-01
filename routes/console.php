@@ -1,11 +1,13 @@
 <?php
 
 use App\Models\User;
+use App\Services\AuthThrottleStore;
 use App\Services\MultiFactorSession;
 use App\Services\MultiFactorSetupCodes;
 use App\Services\OnboardingService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Validator;
 
 Artisan::command('inspire', function () {
@@ -43,3 +45,7 @@ Artisan::command('workspace:mfa-setup-code {email}', function (MultiFactorSessio
 
     return 0;
 })->purpose('Issue a one-time code for the first MFA enrollment of a verified account holder');
+
+Schedule::call(fn (): int => app(AuthThrottleStore::class)->purgeExpired())
+    ->name('purge-expired-authentication-throttles')
+    ->hourly();

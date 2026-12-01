@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Auth;
 
 class MultiFactorSession
 {
-    public function begin(Request $request, User $user, Portal $portal): void
+    public function begin(Request $request, User $user, Portal $portal, string $passwordOrigin): void
     {
         if (Auth::check()) {
             Auth::logout();
@@ -23,6 +23,8 @@ class MultiFactorSession
             'expires_at' => now()->addMinutes(10)->timestamp,
             'password_fingerprint' => self::passwordFingerprint($user),
             'email_fingerprint' => hash('sha256', $user->email),
+            'password_origin' => $passwordOrigin,
+            'setup_nonce' => bin2hex(random_bytes(32)),
         ]);
     }
 
