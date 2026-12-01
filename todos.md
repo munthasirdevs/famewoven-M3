@@ -12,7 +12,7 @@
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  21   |   1    |  95.5%   |
-| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  10   |   8    |  55.6%   |
+| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  11   |   7    |  61.1%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   2   |   15    |  11.8%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **34** | **277** | **10.9%** |
+| **TOTAL PLATFORM**                                                                | **311** | **35** | **276** | **11.3%** |
 
 ---
 
@@ -159,7 +159,7 @@ _Progress: 21 / 22 completed_
 
 ## Feature 2: Enterprise Dashboard
 
-_Progress: 10 / 18 completed_
+_Progress: 11 / 18 completed_
 
 ### Build Tasks
 
@@ -191,9 +191,9 @@ _Progress: 10 / 18 completed_
 
   **Verified.** Each card displays its own last successful check, and traffic also shows the latest recorded event time. A visible dashboard refreshes metrics once per minute without extending the session. A failed source retains its confirmed value and timestamp with an Out of date label, and other sources continue to update. Tests covered outage, recovery to a true zero, expiry, and demotion. Chromium verified the unattended minute, hidden-tab recovery, and access revocation. The full suite passed 220 tests with 4,379 assertions.
 
-- [ ] **`2.08` Add useful empty and error states.** Distinguish no records, no matching records, no permission, loading, unavailable service, and incomplete setup. Explain the next valid action. Keep working cards usable when one source fails. _(Spec L466)_
+- [x] **`2.08` Add useful empty and error states.** Distinguish no records, no matching records, no permission, loading, unavailable service, and incomplete setup. Explain the next valid action. Keep working cards usable when one source fails. _(Spec L466)_
 
-  **Progress.** Staff previews distinguish an empty queue, a selected date range with no matches, and an unavailable source. Manual refresh announces loading, and permission loss, session expiry, and connection failure have distinct next actions. External workspaces retain navigation and offer a retry when access history is unavailable. All 222 tests passed with 4,411 assertions, and Chromium verified retry, keyboard focus, sign-in recovery, and permission-loss behavior. Setup-specific feedback remains open for modules that require configuration.
+  **Verified.** Staff previews distinguish an empty queue, a selected date range with no matches, and an unavailable source. Manual refresh announces loading, and permission loss, session expiry, and connection failure have distinct next actions. External workspaces retain navigation and offer a retry when access history is unavailable. With the notification receipt table deliberately absent in a disposable database, Chromium showed setup guidance and retained the access-review link. HTTP tests distinguished that state from a source outage. The full suite passed 236 tests with 4,676 assertions.
 
 - [x] **`2.09` Add scoped search and quick actions.** Search should cover only permitted records and should not reveal restricted titles, snippets, owners, or counts. Creation actions open the relevant module with clear ownership and required fields rather than creating incomplete records silently. _(Spec L469)_
 
