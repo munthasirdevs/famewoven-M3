@@ -51,7 +51,11 @@ class WorkController extends Controller
             $projects = $this->projectDetails($this->projects($actor, $role, $workspace), $actor, $role)
                 ->orderByDesc('work_projects.created_at')->orderByDesc('work_projects.id')->paginate(25);
 
-            return $this->view('index', ['projects' => $projects, 'canCreateProject' => $actor->can('create-work')]);
+            return $this->view('index', [
+                'projects' => $projects,
+                'canCreateProject' => $actor->can('create-work'),
+                'workOverview' => $this->workOverview($actor, $role, $workspace),
+            ]);
         });
     }
 
@@ -603,9 +607,7 @@ class WorkController extends Controller
             $record = $this->project($actor, $role, $workspace, $project);
             $asOf = Date::now('UTC')->toDateTimeString();
             $visibleTasks = $this->tasks($actor, $role, $workspace)->where('work_tasks.project_id', $record->id);
-            $topLevel = (clone $visibleTasks)->where('work_tasks.status', '<>', 'cancelled')
-                ->whereNotExists(fn (Builder $parent) => $parent->selectRaw('1')->from('work_task_subtasks')
-                    ->whereColumn('work_task_subtasks.child_task_id', 'work_tasks.id'));
+            $topLevel = $this->deliverables(clone $visibleTasks);
             $tasks = $visibleTasks
                 ->orderByDesc('work_tasks.created_at')->orderByDesc('work_tasks.id')
                 ->paginate(25)->through(fn (stdClass $task): stdClass => $this->schedule($task, $actor, $role, $asOf));
@@ -920,6 +922,42 @@ class WorkController extends Controller
             ], 'checklist_page'),
             'checklistProgress' => $this->progress($checklist, 'is_checked', true),
         ];
+    }
+
+    private function workOverview(User $actor, string $role, int $workspace): array
+    {
+        $scope = $this->tasks($actor, $role, $workspace);
+        $activeStates = array_keys(WorkTaskWorkflow::ACTIVE_STATES);
+        $active = (clone $scope)->whereIn('work_tasks.status', $activeStates);
+        $asOf = Date::now('UTC')->toDateTimeString();
+        $overdue = WorkTaskFilters::apply(clone $scope, ['overdue' => '1'], $asOf, $activeStates)->count('work_tasks.id');
+        $blocked = (clone $active)->where(fn (Builder $waiting) => $waiting->where('work_tasks.status', 'blocked')
+            ->orWhereExists($this->unfinishedPrerequisites()->whereColumn('task_links.task_id', 'work_tasks.id')
+                ->whereColumn('prerequisite_projects.workspace_id', 'projects.workspace_id')->selectRaw('1')))->count('work_tasks.id');
+
+        $assignments = $active->select('work_tasks.assignee_user_id')->selectRaw('COUNT(*) AS active_tasks')
+            ->groupBy('work_tasks.assignee_user_id')->orderByDesc('active_tasks')->orderBy('work_tasks.assignee_user_id')
+            ->paginate(15, pageName: 'workload_page');
+        $assigneeIds = $assignments->pluck('assignee_user_id')->filter()->values()->all();
+        $assignees = $assigneeIds === [] ? [] : $this->activeMembers($workspace, array_keys(User::roles()))
+            ->whereIn('users.id', $assigneeIds)->pluck('users.name', 'users.id')->all();
+
+        return [
+            'progress' => $this->progress($this->deliverables($scope), 'work_tasks.status', 'done'),
+            'overdue' => $overdue,
+            'blocked' => $blocked,
+            'assignments' => $assignments->through(static fn (stdClass $assignment): stdClass => (object) [
+                'assignee_name' => $assignment->assignee_user_id === null ? 'Unassigned' : ($assignees[$assignment->assignee_user_id] ?? 'Former staff member'),
+                'active_tasks' => (int) $assignment->active_tasks,
+            ]),
+        ];
+    }
+
+    private function deliverables(Builder $query): Builder
+    {
+        return $query->where('work_tasks.status', '<>', 'cancelled')
+            ->whereNotExists(fn (Builder $parent) => $parent->selectRaw('1')->from('work_task_subtasks')
+                ->whereColumn('work_task_subtasks.child_task_id', 'work_tasks.id'));
     }
 
     private function progress(Builder $query, string $column, string|bool $completed): array

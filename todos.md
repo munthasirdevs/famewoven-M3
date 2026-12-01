@@ -14,7 +14,7 @@
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  22   |   0    |  100.0%  |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  13   |   5    |  72.2%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   3   |   14    |  17.6%   |
-| [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   12  |   7     |  63.2%   |
+| [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   13  |   6     |  68.4%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |  17   |   0    |  100.0%  |
 | [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |   0   |   20    |   0.0%   |
 | [Feature 7: Sheets](#feature-7-sheets)                                            |   20    |   0   |   20    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **68** | **243** | **21.9%** |
+| **TOTAL PLATFORM**                                                                | **311** | **69** | **242** | **22.2%** |
 
 ---
 
@@ -299,7 +299,7 @@ _Progress: 3 / 17 completed_
 
 ## Feature 4: Enterprise Task Management
 
-_Progress: 12 / 19 completed_
+_Progress: 13 / 19 completed_
 
 ### Build Tasks
 
@@ -339,7 +339,9 @@ _Progress: 12 / 19 completed_
 
 - [ ] **`4.10`** Limit presence visibility to people with an operational need, explain what is collected, and support manual availability where useful. Do not collect keystrokes, screenshots, microphone activity, or hidden surveillance data. A browser left open or a dropped mobile connection must not become an employment performance conclusion. _(Spec L660)_
 
-- [ ] **`4.11` Add workload and progress summaries with defined denominators.** Count active required deliverables consistently, exclude cancelled work, and disclose whether estimates or task counts determine progress. Display overdue and blocked work separately from completion percentage. _(Spec L664)_
+- [x] **`4.11` Add workload and progress summaries with defined denominators.** Count active required deliverables consistently, exclude cancelled work, and disclose whether estimates or task counts determine progress. Display overdue and blocked work separately from completion percentage. _(Spec L664)_
+
+  **Verified.** Work home counts visible noncancelled top-level tasks as deliverables and includes independently assigned subtasks in the active workload. It displays overdue and blocked or waiting work separately. Two summary tests passed with 138 assertions, including matching UTC boundaries, once-only blocker counts, private task scope, and live completion updates. Eleven existing Work tests passed with 479 assertions.
 
 - [ ] **`4.12` Handle editing conflicts and deletion safely.** If another person changes a task while a user edits it, compare versions and explain the conflict before overwriting the newer value. Archive completed projects. Restore accidentally archived items through an authorized action; enforce the retention policy for permanent deletion. _(Spec L667)_
 

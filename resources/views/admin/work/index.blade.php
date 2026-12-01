@@ -7,6 +7,7 @@
 
 @section('content')
   <div class="work-page" data-work-index data-portal-session-private>
+    @include('admin.work.overview')
     <section class="workspace-panel work-stack" aria-labelledby="work-projects-heading">
       <div class="work-actions">
         <h2 id="work-projects-heading">Projects</h2>
