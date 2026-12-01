@@ -11,7 +11,7 @@
 | Section / Module                                                                  |  Total  | Done  | Pending | Progress |
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
-| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  13   |   9    |  59.1%   |
+| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  14   |   8    |  63.6%   |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   0   |   18    |   0.0%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **17** | **294** | **5.5%** |
+| **TOTAL PLATFORM**                                                                | **311** | **18** | **293** | **5.8%** |
 
 ---
 
@@ -63,7 +63,7 @@ _Progress: 1 / 11 completed_
 
 ## Feature 1: Separate Role Logins
 
-_Progress: 13 / 22 completed_
+_Progress: 14 / 22 completed_
 
 ### Build Tasks
 
@@ -121,7 +121,9 @@ _Progress: 13 / 22 completed_
 
     > **Verification:** Verified via portal boundary and RBAC middleware tests.
 
-- [ ] The fifth qualifying failure starts exactly five minutes; the next qualifying violation starts ten. Expiry follows service time and survives a service restart. _(Spec L404)_
+- [x] The fifth qualifying failure starts exactly five minutes; the next qualifying violation starts ten. Expiry follows service time and survives a service restart. _(Spec L404)_
+
+  **Verified.** The four-portal HTTP regression checked 300- and 600-second blocks at the exact service-time boundaries in 94 assertions. Fresh PHP processes using the same disposable SQLite database observed the same deadlines at the start, one second before expiry, and at expiry. Repeated blocked attempts preserved the deadlines.
 
 - [ ] Simultaneous attempts cannot slip past the threshold by racing one another. _(Spec L406)_
 
