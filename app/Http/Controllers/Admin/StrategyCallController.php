@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\StrategyCall;
 use App\Services\ActivityLogger;
+use App\Support\DashboardDateRange;
 use App\Support\SpreadsheetCsv;
 use Illuminate\Http\Request;
 
@@ -12,7 +13,10 @@ class StrategyCallController extends Controller
 {
     public function index(Request $request)
     {
-        $query = StrategyCall::latest();
+        $dashboardDateRange = DashboardDateRange::fromRequest($request);
+        $base = StrategyCall::query();
+        $dashboardDateRange?->apply($base);
+        $query = (clone $base)->latest();
 
         if ($request->filled('status') && $request->status !== 'all') {
             $query->where('status', $request->status);
@@ -30,14 +34,14 @@ class StrategyCallController extends Controller
         $calls = $query->paginate(15)->withQueryString();
 
         $counts = [
-            'all' => StrategyCall::count(),
-            'pending' => StrategyCall::where('status', 'pending')->count(),
-            'reviewed' => StrategyCall::where('status', 'reviewed')->count(),
-            'contacted' => StrategyCall::where('status', 'contacted')->count(),
-            'closed' => StrategyCall::where('status', 'closed')->count(),
+            'all' => (clone $base)->count(),
+            'pending' => (clone $base)->where('status', 'pending')->count(),
+            'reviewed' => (clone $base)->where('status', 'reviewed')->count(),
+            'contacted' => (clone $base)->where('status', 'contacted')->count(),
+            'closed' => (clone $base)->where('status', 'closed')->count(),
         ];
 
-        return view('admin.strategy-calls.index', compact('calls', 'counts'));
+        return view('admin.strategy-calls.index', compact('calls', 'counts', 'dashboardDateRange'));
     }
 
     public function show(StrategyCall $strategyCall)

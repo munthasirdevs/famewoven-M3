@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\VisitorTraffic;
 use App\Services\ActivityLogger;
+use App\Support\DashboardDateRange;
 use App\Support\SpreadsheetCsv;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -250,7 +251,10 @@ class TrafficController extends Controller
      */
     public function visitors(Request $request)
     {
-        $query = VisitorTraffic::latest();
+        $dashboardDateRange = DashboardDateRange::fromRequest($request);
+        $base = VisitorTraffic::query();
+        $dashboardDateRange?->apply($base);
+        $query = (clone $base)->latest();
 
         // Search
         if ($request->filled('search')) {
@@ -296,14 +300,14 @@ class TrafficController extends Controller
         $visitors = $query->paginate(25)->withQueryString();
 
         $counts = [
-            'total_hits' => VisitorTraffic::count(),
-            'unique_visitors' => VisitorTraffic::distinct('visitor_id')->count('visitor_id'),
-            'human_hits' => VisitorTraffic::humans()->count(),
-            'bot_hits' => VisitorTraffic::bots()->count(),
+            'total_hits' => (clone $base)->count(),
+            'unique_visitors' => (clone $base)->distinct('visitor_id')->count('visitor_id'),
+            'human_hits' => (clone $base)->humans()->count(),
+            'bot_hits' => (clone $base)->bots()->count(),
             'today_hits' => VisitorTraffic::whereDate('created_at', today())->count(),
         ];
 
-        return view('admin.traffic.visitors', compact('visitors', 'counts'));
+        return view('admin.traffic.visitors', compact('visitors', 'counts', 'dashboardDateRange'));
     }
 
     /**
@@ -312,6 +316,7 @@ class TrafficController extends Controller
     public function export(Request $request)
     {
         $query = VisitorTraffic::latest();
+        DashboardDateRange::fromRequest($request)?->apply($query);
 
         if ($request->input('filter_bot', '0') === '0') {
             $query->humans();

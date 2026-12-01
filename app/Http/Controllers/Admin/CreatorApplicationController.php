@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\CreatorApplication;
 use App\Services\ActivityLogger;
+use App\Support\DashboardDateRange;
 use App\Support\SpreadsheetCsv;
 use Illuminate\Http\Request;
 
@@ -12,7 +13,10 @@ class CreatorApplicationController extends Controller
 {
     public function index(Request $request)
     {
-        $query = CreatorApplication::latest();
+        $dashboardDateRange = DashboardDateRange::fromRequest($request);
+        $base = CreatorApplication::query();
+        $dashboardDateRange?->apply($base);
+        $query = (clone $base)->latest();
 
         if ($request->filled('status') && $request->status !== 'all') {
             $query->where('status', $request->status);
@@ -34,14 +38,14 @@ class CreatorApplicationController extends Controller
         $creators = $query->paginate(15)->withQueryString();
 
         $counts = [
-            'all' => CreatorApplication::count(),
-            'pending' => CreatorApplication::where('status', 'pending')->count(),
-            'accepted' => CreatorApplication::where('status', 'accepted')->count(),
-            'rejected' => CreatorApplication::where('status', 'rejected')->count(),
-            'active' => CreatorApplication::where('status', 'active')->count(),
+            'all' => (clone $base)->count(),
+            'pending' => (clone $base)->where('status', 'pending')->count(),
+            'accepted' => (clone $base)->where('status', 'accepted')->count(),
+            'rejected' => (clone $base)->where('status', 'rejected')->count(),
+            'active' => (clone $base)->where('status', 'active')->count(),
         ];
 
-        return view('admin.creators.index', compact('creators', 'counts'));
+        return view('admin.creators.index', compact('creators', 'counts', 'dashboardDateRange'));
     }
 
     public function show(CreatorApplication $creator)

@@ -4,6 +4,7 @@
 @section('header_title', 'All Visitor Logs & Request Dossiers')
 
 @section('content')
+  @include('admin.partials.dashboard-record-range', ['dateRange' => $dashboardDateRange ?? null])
 <div class="space-y-8">
 
   <!-- Header & Navigation -->
@@ -55,6 +56,7 @@
   <!-- Search & Filter Controls -->
   <div class="glass p-5 rounded-2xl border border-white/10">
     <form action="{{ route('admin.traffic.visitors') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      @include('admin.partials.dashboard-range-inputs', ['dateRange' => $dashboardDateRange ?? null])
       <!-- Search Input -->
       <div class="lg:col-span-2">
         <label class="block text-[10px] font-mono uppercase tracking-wider text-[#9AA391] mb-1">Search Keywords</label>

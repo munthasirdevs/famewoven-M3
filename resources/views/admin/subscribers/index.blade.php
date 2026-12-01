@@ -4,6 +4,7 @@
 @section('header_title', 'Insights Audience')
 
 @section('content')
+  @include('admin.partials.dashboard-record-range', ['dateRange' => $dashboardDateRange ?? null])
 <div class="space-y-6">
 
   <!-- Header & Actions -->
@@ -42,6 +43,7 @@
 
     <!-- Search input -->
     <form action="{{ route('admin.subscribers.index') }}" method="GET" class="flex items-center gap-2">
+      @include('admin.partials.dashboard-range-inputs', ['dateRange' => $dashboardDateRange ?? null])
       @if(request('status'))
       <input type="hidden" name="status" value="{{ request('status') }}">
       @endif

@@ -4,6 +4,7 @@
 @section('header_title', 'Access requests')
 
 @section('content')
+  @include('admin.partials.dashboard-record-range', ['dateRange' => $dashboardDateRange ?? null])
   <div class="space-y-6">
     <header class="flex flex-wrap items-center justify-between gap-4">
       <p class="text-sm text-[#9AA391]">Review verified requests for influencer, business partner, and client access.</p>

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\NewsletterSubscription;
 use App\Services\ActivityLogger;
+use App\Support\DashboardDateRange;
 use App\Support\SpreadsheetCsv;
 use Illuminate\Http\Request;
 
@@ -12,7 +13,10 @@ class SubscriberController extends Controller
 {
     public function index(Request $request)
     {
-        $query = NewsletterSubscription::latest();
+        $dashboardDateRange = DashboardDateRange::fromRequest($request);
+        $base = NewsletterSubscription::query();
+        $dashboardDateRange?->apply($base);
+        $query = (clone $base)->latest();
 
         if ($request->filled('status') && $request->status !== 'all') {
             $query->where('status', $request->status);
@@ -25,12 +29,12 @@ class SubscriberController extends Controller
         $subscribers = $query->paginate(20)->withQueryString();
 
         $counts = [
-            'all' => NewsletterSubscription::count(),
-            'subscribed' => NewsletterSubscription::where('status', 'subscribed')->count(),
-            'unsubscribed' => NewsletterSubscription::where('status', 'unsubscribed')->count(),
+            'all' => (clone $base)->count(),
+            'subscribed' => (clone $base)->subscribed()->count(),
+            'unsubscribed' => (clone $base)->where('status', NewsletterSubscription::STATUS_UNSUBSCRIBED)->count(),
         ];
 
-        return view('admin.subscribers.index', compact('subscribers', 'counts'));
+        return view('admin.subscribers.index', compact('subscribers', 'counts', 'dashboardDateRange'));
     }
 
     public function toggle(NewsletterSubscription $subscriber)

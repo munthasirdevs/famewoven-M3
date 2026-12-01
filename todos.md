@@ -12,7 +12,7 @@
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  21   |   1    |  95.5%   |
-| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   3   |   15    |  16.7%   |
+| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   4   |   14    |  22.2%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   3   |   14    |  17.6%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **28** | **283** | **9.0%** |
+| **TOTAL PLATFORM**                                                                | **311** | **29** | **282** | **9.3%** |
 
 ---
 
@@ -159,7 +159,7 @@ _Progress: 21 / 22 completed_
 
 ## Feature 2: Enterprise Dashboard
 
-_Progress: 3 / 18 completed_
+_Progress: 4 / 18 completed_
 
 ### Build Tasks
 
@@ -179,7 +179,9 @@ _Progress: 3 / 18 completed_
 
   **Verified.** All eight available dashboard cards define which stored records they count, how statuses and dates apply, and which time zone determines today’s traffic. The keyboard-accessible disclosure uses the same role-scoped list as the cards. Tests covered historical records, closed calls, rejected applications, staff counted once, and requests counted separately from visitors. The main checkout passed 206 tests with 3,989 assertions. Currency-specific definitions and any conversion basis will be verified with the finance integration.
 
-- [ ] **`2.05` Make date filtering reliable.** Include Today, Last 7 days, This month, and a custom range. Show the timezone and whether the boundaries include the selected final day. Show No comparable period when a comparison would be misleading. _(Spec L455)_
+- [x] **`2.05` Make date filtering reliable.** Include Today, Last 7 days, This month, and a custom range. Show the timezone and whether the boundaries include the selected final day. Show No comparable period when a comparison would be misleading. _(Spec L455)_
+
+  **Verified.** The staff dashboard offers all four calendar ranges in the application time zone, includes the final calendar day, and displays “No comparable period” when a range is selected. Dated card links carry concrete dates to their record lists. The main checkout passed 212 tests with 4,074 assertions, including midnight boundaries, invalid dates, record totals, and the date-scoped traffic CSV. The active-staff card is a current snapshot.
 
 - [ ] **`2.06` Connect cards to the actual records.** Opening Five overdue tasks should show those same five permitted tasks with matching filters. Preserve the filter when returning to the dashboard. Recalculate when records change; explain short refresh delays instead of displaying contradictory totals. _(Spec L458)_
 

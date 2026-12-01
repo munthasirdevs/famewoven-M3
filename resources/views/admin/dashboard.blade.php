@@ -7,8 +7,14 @@
     'viewer' => 'Viewer dashboard',
   };
 
+  $selectedDates = $dashboardDateRange?->selectionParameters() ?? [];
+  $selectedPreset = old('dashboard_date_range', $selectedDates['dashboard_date_range'] ?? '');
+  $selectedFrom = old('dashboard_from', $selectedDates['dashboard_from'] ?? '');
+  $selectedTo = old('dashboard_to', $selectedDates['dashboard_to'] ?? '');
+  $dashboardTimezone = $dashboardDateRange?->start->timezoneName ?? config('app.timezone');
+  $lastDay = $dashboardDateRange?->lastDay();
   $pendingOnly = $dashboardMode === 'editor';
-  $listFilters = $pendingOnly ? ['status' => 'pending'] : [];
+  $listFilters = ($pendingOnly ? ['status' => 'pending'] : []) + ($dashboardDateRange?->destinationParameters() ?? []);
   $recordLists = [
     [
       'id' => 'dashboard-strategy-heading',
@@ -41,6 +47,12 @@
 @push('styles')
   <style>
     .dashboard-overview { display: grid; gap: 1.5rem; }
+    .dashboard-date-filter { display: grid; gap: 1rem; }
+    .dashboard-date-filter h2 { font-size: 1.125rem; font-weight: 700; }
+    .dashboard-date-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); align-items: start; gap: .75rem; }
+    .dashboard-date-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .dashboard-date-copy { color: var(--workspace-muted); font-size: .875rem; }
+    .dashboard-date-error { margin-top: .375rem; color: var(--workspace-error); font-size: .875rem; }
     .dashboard-cards, .dashboard-records { display: grid; gap: 1rem; }
     .dashboard-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.25rem), 1fr)); }
     .dashboard-records { grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
@@ -71,8 +83,70 @@
 @section('content')
   <div class="dashboard-overview" data-dashboard-mode="{{ $dashboardMode }}">
     <div class="flex justify-end">
-      <a class="workspace-action" href="{{ route('admin.dashboard') }}" data-dashboard-refresh>Refresh dashboard</a>
+      <a class="workspace-action" href="{{ route('admin.dashboard', $selectedDates) }}" data-dashboard-refresh>Refresh dashboard</a>
     </div>
+
+    <form class="workspace-panel dashboard-date-filter" method="GET" action="{{ route('admin.dashboard') }}"
+      aria-labelledby="dashboard-date-heading" data-dashboard-date-filter>
+      <div>
+        <h2 id="dashboard-date-heading">Report dates</h2>
+        <p class="dashboard-date-copy" id="dashboard-date-help">
+          Dates use {{ $dashboardTimezone }}. The end date is inclusive. For a custom range, enter both dates.
+        </p>
+      </div>
+
+      <div class="dashboard-date-fields">
+        <div>
+          <label class="workspace-label" for="dashboard-date-preset">Date range</label>
+          <select class="workspace-field" id="dashboard-date-preset" name="dashboard_date_range"
+            aria-describedby="dashboard-date-help{{ $errors->has('dashboard_date_range') ? ' dashboard-date-preset-error' : '' }}"
+            @error('dashboard_date_range') aria-invalid="true" @enderror>
+            <option value="" @selected($selectedPreset === '')>Default overview</option>
+            @foreach (\App\Support\DashboardDateRange::PRESETS as $preset => $label)
+              <option value="{{ $preset }}" @selected($selectedPreset === $preset)>{{ $label }}</option>
+            @endforeach
+          </select>
+          @error('dashboard_date_range')
+            <p class="dashboard-date-error" id="dashboard-date-preset-error">{{ $message }}</p>
+          @enderror
+        </div>
+        <div>
+          <label class="workspace-label" for="dashboard-date-from">Start date</label>
+          <input class="workspace-field" id="dashboard-date-from" name="dashboard_from" type="date"
+            value="{{ is_string($selectedFrom) ? $selectedFrom : '' }}"
+            aria-describedby="dashboard-date-help{{ $errors->has('dashboard_from') ? ' dashboard-date-from-error' : '' }}"
+            @error('dashboard_from') aria-invalid="true" @enderror>
+          @error('dashboard_from')
+            <p class="dashboard-date-error" id="dashboard-date-from-error">{{ $message }}</p>
+          @enderror
+        </div>
+        <div>
+          <label class="workspace-label" for="dashboard-date-to">End date</label>
+          <input class="workspace-field" id="dashboard-date-to" name="dashboard_to" type="date"
+            value="{{ is_string($selectedTo) ? $selectedTo : '' }}"
+            aria-describedby="dashboard-date-help{{ $errors->has('dashboard_to') ? ' dashboard-date-to-error' : '' }}"
+            @error('dashboard_to') aria-invalid="true" @enderror>
+          @error('dashboard_to')
+            <p class="dashboard-date-error" id="dashboard-date-to-error">{{ $message }}</p>
+          @enderror
+        </div>
+      </div>
+
+      <div class="dashboard-date-actions">
+        <button class="workspace-action workspace-action--primary" type="submit">Apply date range</button>
+        <a class="workspace-action" href="{{ route('admin.dashboard') }}" data-dashboard-date-reset>Reset to default</a>
+      </div>
+
+      @if ($dashboardDateRange)
+        <p class="dashboard-date-copy" data-dashboard-date-range="{{ $dashboardDateRange->preset }}">
+          <time datetime="{{ $dashboardDateRange->start->toDateString() }}">{{ $dashboardDateRange->start->format('M j, Y') }}</time>
+          @unless ($dashboardDateRange->start->isSameDay($lastDay))
+            through <time datetime="{{ $lastDay->toDateString() }}">{{ $lastDay->format('M j, Y') }}</time>
+          @endunless
+        </p>
+        <p class="dashboard-date-copy" data-dashboard-comparison>No comparable period</p>
+      @endif
+    </form>
 
     @if ($dashboardMode === 'viewer')
       <p class="dashboard-read-only">You have read-only access to these workspace records.</p>
@@ -89,9 +163,10 @@
           @if ($card['key'] === 'traffic-today')
             <span class="dashboard-card-note" data-dashboard-traffic-recorded>
               @if ($trafficRecordedAt)
-                Today · Last recorded <time datetime="{{ $trafficRecordedAt->toIso8601String() }}">{{ $trafficRecordedAt->format('M j, Y \a\t H:i T') }}</time>
+                @unless ($dashboardDateRange) Today · @endunless
+                Last recorded <time datetime="{{ $trafficRecordedAt->toIso8601String() }}">{{ $trafficRecordedAt->format('M j, Y \a\t H:i T') }}</time>
               @else
-                No traffic recorded today.
+                {{ $dashboardDateRange ? 'No traffic recorded in this period.' : 'No traffic recorded today.' }}
               @endif
             </span>
           @endif
