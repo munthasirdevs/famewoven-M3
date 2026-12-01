@@ -12,7 +12,7 @@
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  21   |   1    |  95.5%   |
-| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   0   |   18    |   0.0%   |
+| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   1   |   17    |   5.6%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   3   |   14    |  17.6%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **25** | **286** | **8.0%** |
+| **TOTAL PLATFORM**                                                                | **311** | **26** | **285** | **8.4%** |
 
 ---
 
@@ -159,11 +159,13 @@ _Progress: 21 / 22 completed_
 
 ## Feature 2: Enterprise Dashboard
 
-_Progress: 0 / 18 completed_
+_Progress: 1 / 18 completed_
 
 ### Build Tasks
 
-- [ ] **`2.01` Create the dark application shell.** Keep navigation placement, button treatment, field labels, table density, and empty-state wording consistent across all twelve modules. Adapt navigation for smaller screens without hiding essential actions behind hover-only controls. _(Spec L442)_
+- [x] **`2.01` Create the dark application shell.** Keep navigation placement, button treatment, field labels, table density, and empty-state wording consistent across all twelve modules. Adapt navigation for smaller screens without hiding essential actions behind hover-only controls. _(Spec L442)_
+
+  **Verified.** Staff and external portals share one dark authenticated layout, with role-appropriate links, portal-specific sign-out, and shared control, label, table, and empty-state styles. The existing admin tables expose keyboard-accessible scroll regions. A Chromium fixture verified skip navigation, mobile focus and scrolling, dismissal, breakpoint changes, and the fallback without JavaScript. The main checkout passed 197 tests with 3,667 assertions.
 
 - [ ] **`2.02` Build role-specific starting dashboards.** Recommended administrator cards are overdue tasks, work awaiting review, upcoming deadlines, outstanding invoices, new form responses, analytics freshness, and service failures. External users get a smaller view based on their own assignments, shared files, invoices, and requests. _(Spec L445)_
 

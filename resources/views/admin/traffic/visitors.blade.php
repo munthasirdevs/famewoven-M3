@@ -100,8 +100,8 @@
 
   <!-- Visitors Stream Table -->
   <div class="glass rounded-3xl border border-white/10 overflow-hidden">
-    <div class="overflow-x-auto">
-      <table class="w-full text-left text-xs font-mono">
+    <div class="overflow-x-auto" role="region" aria-label="Visitor activity results" tabindex="0">
+      <table class="workspace-table w-full text-left text-xs font-mono">
         <thead class="bg-white/[0.02] text-[#9AA391] uppercase tracking-wider border-b border-white/[0.08]">
           <tr>
             <th class="py-3.5 px-4">Visitor Token</th>

@@ -68,8 +68,8 @@
 
   <!-- Table -->
   <div class="glass rounded-3xl border border-white/10 overflow-hidden">
-    <div class="overflow-x-auto">
-      <table class="w-full text-left border-collapse text-xs">
+    <div class="overflow-x-auto" role="region" aria-label="Creator application results" tabindex="0">
+      <table class="workspace-table w-full text-left border-collapse text-xs">
         <thead>
           <tr class="border-b border-white/[0.08] bg-white/[0.02] text-[#9AA391] font-mono uppercase tracking-wider">
             <th class="py-4 px-6">Creator & Handle</th>

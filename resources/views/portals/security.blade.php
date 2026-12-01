@@ -1,4 +1,4 @@
-@extends($portal === \App\Enums\Portal::Admin ? 'admin.layouts.app' : 'portals.shell')
+@extends('layouts.workspace', ['workspacePortal' => $portal])
 
 @section('title', 'Account security')
 @section('header_title', 'Account security')
@@ -7,10 +7,8 @@
   $isAdmin = $portal === \App\Enums\Portal::Admin;
 @endphp
 
-@push($isAdmin ? 'styles' : 'head')
+@push('styles')
   <style>
-    .portal-shell { width: min(100%, 52rem); }
-
     .account-security {
       display: grid;
       gap: 1.5rem;
@@ -20,7 +18,6 @@
       font: 1rem/1.5 system-ui, sans-serif;
     }
 
-    .account-security h1,
     .account-security h2,
     .account-security h3,
     .account-security p,
@@ -28,20 +25,12 @@
     .account-security dd,
     .account-security form { margin: 0; }
 
-    .account-security h1 { margin-block: .625rem; font-size: clamp(1.875rem, 6vw, 2.5rem); line-height: 1.1; font-weight: 700; }
     .account-security h2 { font-size: 1.125rem; font-weight: 700; }
     .account-security h3 { font-size: 1rem; font-weight: 600; overflow-wrap: anywhere; }
     .account-security p,
     .account-security dt { color: #aab6a2; }
     .account-security header > p { margin-top: .5rem; }
     .account-security a { display: inline-flex; align-items: center; min-height: 2.75rem; color: #d4f54f; text-decoration: underline; text-underline-offset: .2em; }
-
-    .account-security-panel {
-      padding: clamp(1rem, 4vw, 1.5rem);
-      border: 1px solid #303b2b;
-      border-radius: 1rem;
-      background: #10150e;
-    }
 
     .account-session-list { margin: .875rem 0 0; padding: 0; list-style: none; }
 
@@ -82,7 +71,7 @@
     .account-security button:hover { border-color: #d4f54f; }
     .account-security :is(a, button):focus-visible { outline: 2px solid #d4f54f; outline-offset: 3px; }
     .account-security #sign-out-everywhere-action { border-color: #a37068; color: #ffb4ab; }
-    .account-security .account-session-empty { margin-top: .875rem; }
+    .account-security .workspace-empty { margin-top: .875rem; }
     .account-security .account-session-revoke-all { display: grid; gap: .875rem; align-items: center; }
 
     @media (min-width: 44rem) {
@@ -96,21 +85,14 @@
   <div class="account-security">
     <header>
       <a href="{{ route($isAdmin ? 'admin.profile' : $portal->homeRoute()) }}">{{ $isAdmin ? 'Back to profile' : 'Back to workspace' }}</a>
-      @unless ($isAdmin)
-        <h1>Account security</h1>
-      @endunless
       <p>Review the devices signed in to your account. Device descriptions are approximate.</p>
     </header>
 
-    @unless ($isAdmin)
-      @include('portals.notices')
-    @endunless
-
-    <section class="account-security-panel" aria-labelledby="active-sessions-title">
+    <section class="workspace-panel" aria-labelledby="active-sessions-title">
       <h2 id="active-sessions-title">Active sessions</h2>
 
       @if ($records->isEmpty())
-        <p class="account-session-empty">No active sessions to show.</p>
+        <p class="workspace-empty">No active sessions to show.</p>
       @else
         <ul class="account-session-list" role="list">
           @foreach ($records as $record)
@@ -147,7 +129,7 @@
       @endif
     </section>
 
-    <section class="account-security-panel account-session-revoke-all" aria-labelledby="sign-out-everywhere-title">
+    <section class="workspace-panel account-session-revoke-all" aria-labelledby="sign-out-everywhere-title">
       <header>
         <h2 id="sign-out-everywhere-title">Sign out on every device</h2>
         <p id="sign-out-everywhere-description">Ends every session for this account, including this device. You’ll need to sign in again.</p>
@@ -159,9 +141,3 @@
     </section>
   </div>
 @endsection
-
-@unless ($isAdmin)
-  @push('portal-dialogs')
-    @include('portals.session', ['sessionSignInUrl' => route($portal->routeName('login'))])
-  @endpush
-@endunless

@@ -1,5 +1,7 @@
 @extends('admin.layouts.app')
 
+@section('header_title', 'Account settings')
+
 @section('title', 'Admin Profile — Famewoven Command')
 
 @section('header')
@@ -26,7 +28,7 @@
     <!-- Left Column: Details & Password Form -->
     <div class="lg:col-span-2 space-y-6">
         <!-- Profile Info Form -->
-        <div class="bg-[#0E120C]/80 border border-white/5 rounded-2xl p-6 backdrop-blur-sm">
+        <div class="workspace-panel p-6">
             <div class="flex items-center gap-3 mb-6 pb-4 border-b border-white/5">
                 <div class="w-10 h-10 rounded-xl bg-[#D4F54F]/10 border border-[#D4F54F]/20 flex items-center justify-center text-[#D4F54F] font-bold">
                     {{ strtoupper(substr($user->name, 0, 1)) }}
@@ -43,20 +45,19 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-mono uppercase tracking-wider text-white/60 mb-2">Display Name</label>
-                        <input type="text" name="name" value="{{ old('name', $user->name) }}" required
-                               class="w-full bg-[#080A07] border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#D4F54F] transition-colors">
+                        <label for="profile-name" class="workspace-label">Display name</label>
+                        <input id="profile-name" type="text" name="name" value="{{ old('name', $user->name) }}" autocomplete="name" required
+                               class="workspace-field w-full">
                     </div>
                     <div>
-                        <label class="block text-xs font-mono uppercase tracking-wider text-white/60 mb-2">Email Address</label>
-                        <input type="email" name="email" value="{{ old('email', $user->email) }}" required
-                               class="w-full bg-[#080A07] border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#D4F54F] transition-colors">
+                        <label for="profile-email" class="workspace-label">Email address</label>
+                        <input id="profile-email" type="email" name="email" value="{{ old('email', $user->email) }}" autocomplete="email" required
+                               class="workspace-field w-full">
                     </div>
                 </div>
 
                 <div class="flex justify-end pt-2">
-                    <button type="submit"
-                            class="px-5 py-2.5 bg-[#D4F54F] text-[#080A07] font-semibold text-xs rounded-xl hover:bg-[#bce336] transition-colors font-['Space_Grotesk']">
+                    <button type="submit" class="workspace-action workspace-action--primary">
                         Save Changes
                     </button>
                 </div>
@@ -64,7 +65,7 @@
         </div>
 
         <!-- Password Change Form -->
-        <div class="bg-[#0E120C]/80 border border-white/5 rounded-2xl p-6 backdrop-blur-sm">
+        <div class="workspace-panel p-6">
             <div class="flex items-center gap-3 mb-6 pb-4 border-b border-white/5">
                 <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -82,27 +83,26 @@
                 @method('PATCH')
 
                 <div>
-                    <label class="block text-xs font-mono uppercase tracking-wider text-white/60 mb-2">Current Password</label>
-                    <input type="password" name="current_password" required
-                           class="w-full bg-[#080A07] border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#D4F54F] transition-colors">
+                    <label for="profile-current-password" class="workspace-label">Current password</label>
+                    <input id="profile-current-password" type="password" name="current_password" autocomplete="current-password" required
+                           class="workspace-field w-full">
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-mono uppercase tracking-wider text-white/60 mb-2">New Password</label>
-                        <input type="password" name="password" required minlength="8"
-                               class="w-full bg-[#080A07] border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#D4F54F] transition-colors">
+                        <label for="profile-new-password" class="workspace-label">New password</label>
+                        <input id="profile-new-password" type="password" name="password" autocomplete="new-password" required minlength="8"
+                               class="workspace-field w-full">
                     </div>
                     <div>
-                        <label class="block text-xs font-mono uppercase tracking-wider text-white/60 mb-2">Confirm New Password</label>
-                        <input type="password" name="password_confirmation" required minlength="8"
-                               class="w-full bg-[#080A07] border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#D4F54F] transition-colors">
+                        <label for="profile-confirm-password" class="workspace-label">Confirm new password</label>
+                        <input id="profile-confirm-password" type="password" name="password_confirmation" autocomplete="new-password" required minlength="8"
+                               class="workspace-field w-full">
                     </div>
                 </div>
 
                 <div class="flex justify-end pt-2">
-                    <button type="submit"
-                            class="px-5 py-2.5 bg-white/10 hover:bg-white/15 text-white font-semibold text-xs rounded-xl border border-white/10 transition-colors font-['Space_Grotesk']">
+                    <button type="submit" class="workspace-action">
                         Update Password
                     </button>
                 </div>

@@ -49,15 +49,16 @@
     </div>
 
     <!-- Search input -->
-    <form action="{{ route('admin.strategy-calls.index') }}" method="GET" class="flex items-center gap-2">
+    <form action="{{ route('admin.strategy-calls.index') }}" method="GET" class="flex flex-wrap items-end gap-2">
       @if(request('status'))
       <input type="hidden" name="status" value="{{ request('status') }}">
       @endif
-      <div class="relative">
-        <input type="text" name="search" value="{{ request('search') }}" placeholder="Search company, name..."
-          class="px-3.5 py-1.5 bg-white/[0.04] border border-white/10 rounded-xl text-xs text-[#F2F5EC] focus:border-[#D4F54F] outline-none placeholder:text-white/20 w-48 sm:w-64">
+      <div class="min-w-0">
+        <label for="strategy-call-search" class="workspace-label">Search strategy calls</label>
+        <input id="strategy-call-search" type="search" name="search" value="{{ request('search') }}" placeholder="Company or name"
+          class="workspace-field w-full sm:w-64">
       </div>
-      <button type="submit" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-mono text-[#F2F5EC] transition-colors">
+      <button type="submit" class="workspace-action">
         Filter
       </button>
       @if(request('search'))
@@ -67,18 +68,18 @@
   </div>
 
   <!-- Table -->
-  <div class="glass rounded-3xl border border-white/10 overflow-hidden">
-    <div class="overflow-x-auto">
-      <table class="w-full text-left border-collapse text-xs">
+  <div class="workspace-panel overflow-hidden">
+    <div class="overflow-x-auto" role="region" aria-label="Strategy call results" tabindex="0">
+      <table class="workspace-table w-full text-left border-collapse">
         <thead>
           <tr class="border-b border-white/[0.08] bg-white/[0.02] text-[#9AA391] font-mono uppercase tracking-wider">
-            <th class="py-4 px-6">Company & Client</th>
-            <th class="py-4 px-6">Email / Phone</th>
-            <th class="py-4 px-6">Goal</th>
-            <th class="py-4 px-6">Budget Tier</th>
-            <th class="py-4 px-6">Status</th>
-            <th class="py-4 px-6">Received</th>
-            <th class="py-4 px-6 text-right">Action</th>
+            <th scope="col" class="py-4 px-6">Company & Client</th>
+            <th scope="col" class="py-4 px-6">Email / Phone</th>
+            <th scope="col" class="py-4 px-6">Goal</th>
+            <th scope="col" class="py-4 px-6">Budget Tier</th>
+            <th scope="col" class="py-4 px-6">Status</th>
+            <th scope="col" class="py-4 px-6">Received</th>
+            <th scope="col" class="py-4 px-6 text-right">Action</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-white/[0.06]">
@@ -119,8 +120,8 @@
           </tr>
           @empty
           <tr>
-            <td colspan="7" class="py-12 text-center text-xs font-mono text-[#9AA391]">
-              No strategy inquiries found matching your filters.
+            <td colspan="7" class="workspace-empty">
+              {{ request()->filled('search') || request()->filled('status') ? 'No strategy calls match these filters.' : 'No strategy calls yet.' }}
             </td>
           </tr>
           @endforelse

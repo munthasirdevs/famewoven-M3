@@ -424,8 +424,8 @@
       </a>
     </div>
 
-    <div class="overflow-x-auto">
-      <table class="w-full text-left text-xs font-mono">
+    <div class="overflow-x-auto" role="region" aria-label="Recent traffic records" tabindex="0">
+      <table class="workspace-table w-full text-left text-xs font-mono">
         <thead class="text-[#9AA391] uppercase tracking-wider border-b border-white/[0.08]">
           <tr>
             <th class="py-3 px-3">Path</th>

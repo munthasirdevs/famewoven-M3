@@ -15,8 +15,8 @@
       <p class="glass rounded-2xl border border-white/10 p-6 text-sm text-[#F2F5EC]">No verified requests are waiting for review.</p>
     @else
       <div class="glass overflow-hidden rounded-2xl border border-white/10">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-sm">
+        <div class="overflow-x-auto" role="region" aria-label="Access review requests" tabindex="0">
+          <table class="workspace-table w-full text-left text-sm">
             <caption class="sr-only">Verified access requests pending review</caption>
             <thead class="border-b border-white/10 text-[#9AA391]">
               <tr>
