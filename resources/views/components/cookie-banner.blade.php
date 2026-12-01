@@ -137,9 +137,24 @@
     const analyticsToggle = document.getElementById('cookie-toggle-analytics');
     const modalClose = document.getElementById('cookie-modal-close');
     const bannerDetails = document.getElementById('cookie-open-details');
-    const footerDetails = document.getElementById('open-cookie-modal-btn');
+    const footerPageLink = document.getElementById('cookie-page-link');
     const modalErase = document.getElementById('cookie-modal-erase');
     const decisionButtons = consent.querySelectorAll('[data-analytics-choice]');
+    const pageSave = document.getElementById('cookie-page-save');
+    const pageErase = document.getElementById('cookie-page-erase');
+    const pageFeedback = document.getElementById('cookie-page-feedback');
+    const pageStatus = document.getElementById('cookie-page-status');
+    const pageChoices = document.querySelectorAll('input[name="cookie-page-choice"]');
+
+    function setStatus(text) {
+      const modalStatus = document.getElementById('cookie-current-status');
+      if (modalStatus) modalStatus.textContent = text;
+      if (pageStatus) pageStatus.textContent = text;
+    }
+
+    function setPageChoice(choice) {
+      pageChoices.forEach((input) => { input.checked = input.value === choice; });
+    }
 
     function updateControls() {
       decisionButtons.forEach((button) => {
@@ -147,6 +162,8 @@
       });
       analyticsToggle.disabled = saving || analyticsBlocked;
       modalClose.disabled = saving;
+      if (pageSave) pageSave.disabled = saving;
+      if (pageErase) pageErase.disabled = saving;
     }
 
     function openPreferences(trigger) {
@@ -158,14 +175,14 @@
       modal.showModal();
     }
 
-    async function saveChoice(choice) {
+    async function saveChoice(choice, feedback = modal.open ? modalFeedback : bannerFeedback) {
       if (saving || (analyticsBlocked && choice === 'analytics')) return;
 
       saving = true;
       updateControls();
 
-      const feedback = modal.open ? modalFeedback : bannerFeedback;
       feedback.textContent = '';
+      if (feedback === pageFeedback) feedback.dataset.state = '';
       const request = new AbortController();
       const timeout = window.setTimeout(() => request.abort(), 10000);
 
@@ -191,14 +208,14 @@
         }
 
         confirmedChoice = result.choice;
-        const statusEl = document.getElementById('cookie-current-status');
-        if (statusEl) {
-          statusEl.textContent = result.choice === 'analytics' ? 'Optional analytics allowed' : 'Essential only';
-        }
+        setStatus(result.choice === 'analytics' ? 'Optional analytics allowed' : 'Essential only');
+        setPageChoice(result.choice);
         banner.hidden = true;
         if (modal.open) modal.close();
+        if (feedback === pageFeedback) feedback.textContent = 'Your preferences have been saved.';
       } catch {
         feedback.textContent = 'Your choice could not be saved. Try again.';
+        if (feedback === pageFeedback) feedback.dataset.state = 'error';
       } finally {
         window.clearTimeout(timeout);
         saving = false;
@@ -215,12 +232,17 @@
     });
 
     bannerDetails.addEventListener('click', () => openPreferences(bannerDetails));
-    footerDetails?.addEventListener('click', () => openPreferences(footerDetails));
-    modalErase?.addEventListener('click', async () => {
+    pageSave?.addEventListener('click', () => {
+      const selected = document.querySelector('input[name="cookie-page-choice"]:checked');
+      if (selected && pageFeedback) saveChoice(selected.value, pageFeedback);
+    });
+
+    async function eraseAnalytics(feedback) {
       if (saving) return;
       saving = true;
       updateControls();
-      modalFeedback.textContent = '';
+      feedback.textContent = '';
+      if (feedback === pageFeedback) feedback.dataset.state = '';
       try {
         const res = await fetch(eraseEndpoint, {
           method: 'POST',
@@ -232,27 +254,34 @@
         const payload = await res.json();
         confirmedChoice = 'essential';
         analyticsToggle.checked = false;
-        const statusEl = document.getElementById('cookie-current-status');
-        if (statusEl) statusEl.textContent = 'Essential only (erased)';
-        modalFeedback.textContent = payload.message || 'Analytics data erased.';
+        setPageChoice('essential');
+        setStatus('Essential only (erased)');
+        banner.hidden = true;
+        feedback.textContent = payload.message || 'Analytics data erased.';
       } catch {
-        modalFeedback.textContent = 'Your erasure request could not be completed. Try again.';
+        feedback.textContent = 'Your erasure request could not be completed. Try again.';
+        if (feedback === pageFeedback) feedback.dataset.state = 'error';
       } finally {
         saving = false;
         updateControls();
       }
+    }
+
+    modalErase?.addEventListener('click', () => eraseAnalytics(modalFeedback));
+    pageErase?.addEventListener('click', () => {
+      if (pageFeedback) eraseAnalytics(pageFeedback);
     });
     modalClose.addEventListener('click', () => modal.close());
     modal.addEventListener('cancel', (event) => {
       if (saving) event.preventDefault();
     });
     modal.addEventListener('close', () => {
-      const target = opener === bannerDetails && banner.hidden ? footerDetails : opener;
+      const target = opener === bannerDetails && banner.hidden ? footerPageLink : opener;
       target?.focus({ preventScroll: true });
       opener = null;
     });
 
     updateControls();
-    banner.hidden = confirmedChoice !== null || analyticsBlocked;
+    banner.hidden = pageSave !== null || confirmedChoice !== null || analyticsBlocked;
   })();
 </script>

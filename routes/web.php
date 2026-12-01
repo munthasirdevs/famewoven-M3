@@ -401,6 +401,7 @@ Route::get('/about', function () {
 
 Route::get('/privacy', fn () => view('legal.privacy'))->name('legal.privacy');
 Route::get('/terms', fn () => view('legal.terms'))->name('legal.terms');
+Route::get('/cookie-preferences', fn () => view('legal.cookies'))->name('legal.cookies');
 
 Route::get('/contact', [InquiryController::class, 'showContact'])->name('contact');
 Route::post('/contact', [InquiryController::class, 'storeStrategyCall'])->name('contact.store');
@@ -470,10 +471,6 @@ Route::get('/insights', function () {
 // SEO Endpoints
 Route::get('/robots.txt', function () {
     return response(file_get_contents(public_path('robots.txt')), 200, ['Content-Type' => 'text/plain']);
-});
-
-Route::get('/sitemap.xml', function () {
-    return response(file_get_contents(public_path('sitemap.xml')), 200, ['Content-Type' => 'application/xml']);
 });
 
 // Fallback Route (404 Page)

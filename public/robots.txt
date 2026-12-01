@@ -2,7 +2,3 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /admin
-
-# Host & Sitemaps
-Host: https://famewoven.com
-Sitemap: https://famewoven.com/sitemap.xml
