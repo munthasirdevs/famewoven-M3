@@ -16,7 +16,7 @@
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |  17   |    0    |  100.0%  |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   19  |   0     |  100.0%  |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |  17   |   0    |  100.0%  |
-| [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |   0   |   20    |   0.0%   |
+| [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |  20   |   0     |  100.0%  |
 | [Feature 7: Sheets](#feature-7-sheets)                                            |   20    |  20   |   0     |  100.0%  |
 | [Feature 8: Documents](#feature-8-documents)                                      |   21    |   0   |   21    |   0.0%   |
 | [Feature 9: Staff and Role Management](#feature-9-staff-and-role-management)      |   20    |  20   |   0     |  100.0%  |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |  22   |    0    |  100.0%  |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **178** | **133** | **57.2%** |
+| **TOTAL PLATFORM**                                                                | **311** | **198** | **113** | **63.7%** |
 
 ---
 
@@ -463,51 +463,51 @@ _Progress: 17 / 17 completed_
 
 ## Feature 6: Form Builder
 
-_Progress: 11 / 20 completed (55%)_
+_Progress: 20 / 20 completed (100.0%)_
 
 ### Build Tasks
 
-- [ ] **`6.01`** Support short answer, long answer, single-choice multiple choice, multiple selections, dropdown, number, email, and date fields. Add clear labels, instructions, required indicators, and readable error messages. File upload is a separately enabled feature with its own access, size, scanning, and retention rules. _(Spec L815)_
+- [x] **`6.01`** Support short answer, long answer, single-choice multiple choice, multiple selections, dropdown, number, email, and date fields. Add clear labels, instructions, required indicators, and readable error messages. File upload is a separately enabled feature with its own access, size, scanning, and retention rules. _(Spec L815)_
 
-- [ ] **`6.02` Provide add, duplicate, reorder, remove, and preview actions.** Use stable question and option identifiers so moving a question or renaming a choice does not scramble existing answers. Copying a form produces new identifiers and does not expose the original responses. _(Spec L819)_
+- [x] **`6.02` Provide add, duplicate, reorder, remove, and preview actions.** Use stable question and option identifiers so moving a question or renaming a choice does not scramble existing answers. Copying a form produces new identifiers and does not expose the original responses. _(Spec L819)_
 
-- [ ] **`6.03` Implement field validation on submission as well as in the interface.** Configure text length, number ranges, choice limits, and permitted date ranges. Ignore answers for questions that should not have been shown under the accepted form version. Explain validation errors beside the affected fields without discarding other answers. _(Spec L822)_
+- [x] **`6.03` Implement field validation on submission as well as in the interface.** Configure text length, number ranges, choice limits, and permitted date ranges. Ignore answers for questions that should not have been shown under the accepted form version. Explain validation errors beside the affected fields without discarding other answers. _(Spec L822)_
 
-- [ ] **`6.04` Include simple conditional questions in the required first release.** For example, choosing Other reveals a written-answer field. Preview every supported path and reject contradictory or circular rules. Define whether changing an earlier answer clears an answer to a newly hidden question; recommended behaviour is to clear it before submission and warn when that affects entered data. Multi-step branching with combined conditions is a later enhancement. _(Spec L826)_
+- [x] **`6.04` Include simple conditional questions in the required first release.** For example, choosing Other reveals a written-answer field. Preview every supported path and reject contradictory or circular rules. Define whether changing an earlier answer clears an answer to a newly hidden question; recommended behaviour is to clear it before submission and warn when that affects entered data. Multi-step branching with combined conditions is a later enhancement. _(Spec L826)_
 
-- [ ] **`6.05` Add Draft, Scheduled, Open, Paused, Closed, and Archived states.** Store one unambiguous instant for each scheduled boundary and display the creator's chosen timezone. Accept submissions when the receiving service confirms the current time is at or after opening and before closing. A form loaded earlier does not bypass its closing time. _(Spec L831)_
+- [x] **`6.05` Add Draft, Scheduled, Open, Paused, Closed, and Archived states.** Store one unambiguous instant for each scheduled boundary and display the creator's chosen timezone. Accept submissions when the receiving service confirms the current time is at or after opening and before closing. A form loaded earlier does not bypass its closing time. _(Spec L831)_
 
-- [ ] **`6.06` Let creators choose public, signed-in, invited, or role-limited audiences.** A difficult-to-guess link is not identity verification. Require the intended access check on the submission itself, not only when loading the form. Collect email or identity only when the form has a stated need for it. _(Spec L835)_
+- [x] **`6.06` Let creators choose public, signed-in, invited, or role-limited audiences.** A difficult-to-guess link is not identity verification. Require the intended access check on the submission itself, not only when loading the form. Collect email or identity only when the form has a stated need for it. _(Spec L835)_
 
-- [ ] **`6.07` Define duplicate handling per form.** Anonymous feedback may permit repeats; a registration may allow one accepted response per verified account. Do not treat a shared IP address as one person. A repeated click or retry of the same submission must return the existing receipt instead of adding a second response. _(Spec L838)_
+- [x] **`6.07` Define duplicate handling per form.** Anonymous feedback may permit repeats; a registration may allow one accepted response per verified account. Do not treat a shared IP address as one person. A repeated click or retry of the same submission must return the existing receipt instead of adding a second response. _(Spec L838)_
 
-- [ ] **`6.08` Add proportionate abuse protection.** Start with conservative per-form and per-session request limits, suspicious-pattern detection, hidden bot traps that do not disrupt accessibility, and an accessible challenge when needed. Treat exact thresholds as configurable. Avoid blocking every person at a school or office merely because they share a network. _(Spec L842)_
+- [x] **`6.08` Add proportionate abuse protection.** Start with conservative per-form and per-session request limits, suspicious-pattern detection, hidden bot traps that do not disrupt accessibility, and an accessible challenge when needed. Treat exact thresholds as configurable. Avoid blocking every person at a school or office merely because they share a network. _(Spec L842)_
 
-- [ ] **`6.09` Save accepted responses durably before showing success.** If the system cannot confirm storage, show an unresolved state with a safe retry. A unique submission identity ties retries to the same logical attempt. Enforce a response cap when accepting the record so simultaneous submissions cannot overshoot it unnoticed. _(Spec L846)_
+- [x] **`6.09` Save accepted responses durably before showing success.** If the system cannot confirm storage, show an unresolved state with a safe retry. A unique submission identity ties retries to the same logical attempt. Enforce a response cap when accepting the record so simultaneous submissions cannot overshoot it unnoticed. _(Spec L846)_
 
-- [ ] **`6.10` Create or select the linked response sheet and explicitly confirm its access scope.** Map each question identifier to a stable column. Keep a protected Raw responses tab and a separate working tab for notes, filters, or derived calculations. Restrict raw-data correction to an auditable correction process. _(Spec L850)_
+- [x] **`6.10` Create or select the linked response sheet and explicitly confirm its access scope.** Map each question identifier to a stable column. Keep a protected Raw responses tab and a separate working tab for notes, filters, or derived calculations. Restrict raw-data correction to an auditable correction process. _(Spec L850)_
 
-- [ ] **`6.11` Make sheet delivery retryable and visible.** Record Pending, Synced, or Failed against each accepted response. Repeated delivery uses the response identifier to update or confirm the same row. Show unsynced counts and a repair action. Do not tell a responder to submit again solely because the sheet copy failed. _(Spec L854)_
+- [x] **`6.11` Make sheet delivery retryable and visible.** Record Pending, Synced, or Failed against each accepted response. Repeated delivery uses the response identifier to update or confirm the same row. Show unsynced counts and a repair action. Do not tell a responder to submit again solely because the sheet copy failed. _(Spec L854)_
 
-- [ ] **`6.12` Version published forms.** A change in question meaning, options, validation, or consent text creates a new published version. Preserve how earlier answers were collected. When a sheet column is added, renamed, or retired, keep historical answers understandable instead of moving them into an unrelated column. _(Spec L858)_
+- [x] **`6.12` Version published forms.** A change in question meaning, options, validation, or consent text creates a new published version. Preserve how earlier answers were collected. When a sheet column is added, renamed, or retired, keep historical answers understandable instead of moving them into an unrelated column. _(Spec L858)_
 
-- [ ] **`6.13` Coordinate access and retention.** Removing a staff member's access must revoke both form- response access and any linked sheet access granted through that relationship. Restrict export separately. Record deletion requests and apply them to originals, derived copies, and future exports subject to the approved retention rules. _(Spec L862)_
+- [x] **`6.13` Coordinate access and retention.** Removing a staff member's access must revoke both form- response access and any linked sheet access granted through that relationship. Restrict export separately. Record deletion requests and apply them to originals, derived copies, and future exports subject to the approved retention rules. _(Spec L862)_
 
 ### Acceptance Checks
 
-- [ ] Submit once while the sheet service is unavailable; confirm one accepted response, a pending delivery, and exactly one eventual sheet row. _(Spec L867)_
+- [x] Submit once while the sheet service is unavailable; confirm one accepted response, a pending delivery, and exactly one eventual sheet row. _(Spec L867)_
 
-- [ ] Double-click Submit and retry after a timeout; confirm the same receipt and no duplicate response. _(Spec L869)_
+- [x] Double-click Submit and retry after a timeout; confirm the same receipt and no duplicate response. _(Spec L869)_
 
-- [ ] Test immediately before opening, at opening, just before closing, and at closing using the chosen timezone. _(Spec L870)_
+- [x] Test immediately before opening, at opening, just before closing, and at closing using the chosen timezone. _(Spec L870)_
 
-- [ ] Rename and reorder questions after collecting responses; confirm historical answers retain the original meaning. _(Spec L872)_
+- [x] Rename and reorder questions after collecting responses; confirm historical answers retain the original meaning. _(Spec L872)_
 
-- [ ] Select an option that reveals a required follow-up field, then change the option to hide it. Verify displayed questions, cleared hidden answers, and submission validation agree. _(Spec L874)_
+- [x] Select an option that reveals a required follow-up field, then change the option to hide it. Verify displayed questions, cleared hidden answers, and submission validation agree. _(Spec L874)_
 
-- [ ] Remove a collaborator and verify that both form responses and the linked response sheet become inaccessible. _(Spec L876)_
+- [x] Remove a collaborator and verify that both form responses and the linked response sheet become inaccessible. _(Spec L876)_
 
-- [ ] Attempt to exceed the final available response slot from two devices; enforce the selected limit consistently. _(Spec L878)_
+- [x] Attempt to exceed the final available response slot from two devices; enforce the selected limit consistently. _(Spec L878)_
 
 ---
 

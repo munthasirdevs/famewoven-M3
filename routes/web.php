@@ -7,6 +7,7 @@ use App\Http\Controllers\AnalyticsRightsController;
 use App\Http\Controllers\TrafficCollectorController;
 use App\Http\Controllers\ClientWorkController;
 use App\Http\Controllers\InquiryController;
+use App\Http\Controllers\PublicFormController;
 use App\Http\Controllers\InvoiceDraftController;
 use App\Http\Controllers\InvoiceLifecycleController;
 use App\Http\Controllers\InvoiceWorkspaceController;
@@ -25,6 +26,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\TrafficController;
 use App\Http\Controllers\Admin\StaffController;
 use App\Http\Controllers\Admin\SheetController;
+use App\Http\Controllers\Admin\FormController;
 use App\Http\Controllers\Admin\GeneralSettingsController;
 use App\Http\Controllers\Admin\GodSettingsController;
 use App\Http\Controllers\Auth\AccountSecurityController;
@@ -234,6 +236,21 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
         Route::post('/{workbook}/versions/{version}/restore', [SheetController::class, 'restoreVersion'])->whereUuid('workbook')->name('versions.restore');
     });
 
+    // Feature 6: Form Builder
+    Route::middleware('can:view-work')->prefix('forms')->name('forms.')->group(function () {
+        Route::get('/', [FormController::class, 'index'])->name('index');
+        Route::post('/', [FormController::class, 'store'])->name('store');
+        Route::get('/{form}/edit', [FormController::class, 'edit'])->whereUuid('form')->name('edit');
+        Route::post('/{form}/publish', [FormController::class, 'publish'])->whereUuid('form')->name('publish');
+        Route::post('/{form}/clone', [FormController::class, 'clone'])->whereUuid('form')->name('clone');
+        Route::get('/{form}/responses', [FormController::class, 'responses'])->whereUuid('form')->name('responses');
+        Route::get('/{form}/export', [FormController::class, 'exportCsv'])->whereUuid('form')->name('export');
+        Route::post('/{form}/responses/{response}/retry-sync', [FormController::class, 'retrySync'])->whereUuid(['form', 'response'])->name('responses.retry-sync');
+        Route::delete('/{form}/responses/{response}', [FormController::class, 'deleteResponse'])->whereUuid(['form', 'response'])->name('responses.destroy');
+        Route::post('/{form}/shares', [FormController::class, 'share'])->whereUuid('form')->name('shares.store');
+        Route::post('/{form}/shares/{user}/revoke', [FormController::class, 'revokeShare'])->whereUuid('form')->name('shares.revoke');
+    });
+
     Route::get('/security', [AccountSecurityController::class, 'show'])->name('security');
     Route::post('/security/sessions/end-all', [AccountSecurityController::class, 'revokeAll'])->name('security.revoke-all');
     Route::post('/security/sessions/{sessionRecord}', [AccountSecurityController::class, 'revoke'])
@@ -353,6 +370,11 @@ Route::post('/subscribe', [NewsletterController::class, 'store'])->name('newslet
 Route::get('/invoices/shared/{token}', [InvoiceLifecycleController::class, 'showShared'])
     ->where('token', '[A-Za-z0-9]{32,64}')
     ->name('invoices.shared');
+
+Route::get('/forms/{slug}', [PublicFormController::class, 'show'])->name('forms.public.show');
+Route::post('/forms/{slug}/submit', [PublicFormController::class, 'submit'])
+    ->middleware('throttle:20,1,form-submit:')
+    ->name('forms.public.submit');
 Route::post('/privacy/analytics-preference', AnalyticsPreferenceController::class)
     ->withoutMiddleware(TrackVisitorTraffic::class)
     ->name('privacy.analytics-preference');

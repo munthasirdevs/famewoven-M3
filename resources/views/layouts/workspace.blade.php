@@ -15,6 +15,7 @@
       ...($sessionPortalMatches && $workspaceUser->can('view-work') ? [
         ['title' => 'Projects & tasks', 'route' => 'admin.work.index', 'match' => 'admin.work.*'],
         ['title' => 'Sheets', 'route' => 'admin.sheets.index', 'match' => 'admin.sheets.*'],
+        ['title' => 'Forms', 'route' => 'admin.forms.index', 'match' => 'admin.forms.*'],
       ] : []),
     ]],
     ...($sessionPortalMatches && $workspaceUser->can('view-staff-invoices') ? [['title' => 'Billing', 'links' => [
