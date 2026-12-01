@@ -14,6 +14,7 @@
   $oldPriority = old('priority', 'normal');
   $oldAssignee = old('assignee_id', '');
   $oldAssignee = is_scalar($oldAssignee) ? (string) $oldAssignee : '';
+  $oldReviewer = old('reviewer_id', '');
   $oldDeadline = old('deadline_kind', 'none');
   $dateValue = static fn (string $name): string => is_string(old($name)) ? old($name) : '';
   $deadlineTypes = ['none' => 'None', 'date' => 'Date only', 'time' => 'Date and time'];
@@ -70,6 +71,21 @@
           </select>
           @error('assignee_id')
             <p class="work-error" id="work-assignee-error">{{ $message }}</p>
+          @enderror
+        </div>
+        <div>
+          <label class="workspace-label" for="work-reviewer">Reviewer (optional)</label>
+          <select class="workspace-field" id="work-reviewer" name="reviewer_id"
+            aria-describedby="work-reviewer-help{{ $errors->has('reviewer_id') ? ' work-reviewer-error' : '' }}"
+            @error('reviewer_id') aria-invalid="true" @enderror>
+            <option value="">No reviewer</option>
+            @foreach ($reviewers as $id => $name)
+              <option value="{{ $id }}" @selected(is_scalar($oldReviewer) && (string) $oldReviewer === (string) $id)>{{ $name }}</option>
+            @endforeach
+          </select>
+          <p class="work-muted" id="work-reviewer-help">Selecting a reviewer requires approval before completion.</p>
+          @error('reviewer_id')
+            <p class="work-error" id="work-reviewer-error">{{ $message }}</p>
           @enderror
         </div>
         <div>

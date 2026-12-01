@@ -9,9 +9,13 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\PortalSession;
 use App\Support\WorkTaskFilters;
+use App\Support\WorkTaskWorkflow;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
@@ -29,8 +33,6 @@ use Symfony\Component\HttpFoundation\Response;
 class WorkController extends Controller
 {
     private const HEADERS = ['Cache-Control' => 'private, no-store', 'Referrer-Policy' => 'strict-origin'];
-
-    private const STATUSES = ['backlog' => 'Backlog', 'todo' => 'To do', 'in_progress' => 'In progress'];
 
     private const DETAILS = [
         'title' => ['required', 'string', 'max:160'],
@@ -61,7 +63,7 @@ class WorkController extends Controller
             if ($view === 'mine') {
                 $query->where('work_tasks.assignee_user_id', $actor->getKey());
             }
-            WorkTaskFilters::apply($query, $filters, $asOf, array_keys(self::STATUSES));
+            WorkTaskFilters::apply($query, $filters, $asOf, array_keys(WorkTaskWorkflow::ACTIVE_STATES));
 
             $month = null;
             if ($view === 'calendar') {
@@ -78,7 +80,7 @@ class WorkController extends Controller
                 'tasks' => $tasks,
                 'projects' => $projects,
                 'assignees' => $assignees,
-                'statuses' => self::STATUSES,
+                'statuses' => WorkTaskWorkflow::STATUSES,
                 'priorities' => WorkTaskFilters::PRIORITIES,
                 'calendarMonth' => $month?->format('Y-m'),
                 'previousMonth' => $month !== null && ($month->year > 0 || $month->month > 1) ? $month->subMonth()->format('Y-m') : null,
@@ -114,30 +116,67 @@ class WorkController extends Controller
             $body = $this->body($request);
             $context = $request->query();
             [$filters, $changed] = $this->write($actor, function (User $current, string $currentRole) use ($workspace, $task, $body, $context): array {
-                $projects = $this->projects($current, $currentRole, $workspace, managed: true)->select('work_projects.id');
-                $record = $this->requiredRow(DB::table('work_tasks')->where('id', strtolower($task))
-                    ->whereIn('project_id', $projects)->lockForUpdate()->select(['id', 'status', 'revision']));
+                [$record] = $this->lockTask($current, $currentRole, $workspace, $task, managed: true);
                 $filters = $this->moveContext($current, $currentRole, $workspace, $context);
                 $data = $this->validateInput($body, [
-                    'status' => ['required', 'string', Rule::in(array_keys(self::STATUSES))],
+                    'status' => ['required', 'string', Rule::in(array_keys(WorkTaskWorkflow::STARTER_STATES))],
                     'revision' => ['required', 'integer', 'min:1', 'max:4294967295'],
                 ], route('admin.work.tasks.index', $filters));
 
-                $revision = (int) $data['revision'];
-                $this->assertCurrentRevision((int) $record->revision === $revision);
-                abort_unless(isset(self::STATUSES[$record->status]), 409, 'This task cannot be moved from its current status.', self::HEADERS);
+                $this->assertCurrentRevision((int) $record->revision === (int) $data['revision']);
+                abort_unless(isset(WorkTaskWorkflow::STARTER_STATES[$record->status]), 409, 'This task cannot be moved from its current status.', self::HEADERS);
                 $changed = $record->status !== $data['status'];
                 if ($changed) {
-                    $saved = DB::table('work_tasks')->where('id', $record->id)->where('revision', $revision)->where('status', $record->status)
-                        ->update(['status' => $data['status'], 'revision' => $revision + 1, 'updated_at' => now()]);
-                    $this->assertCurrentRevision($saved === 1);
+                    $this->assertCurrentRevision(WorkTaskWorkflow::record($record, $current, 'move', $data['status']));
                 }
 
                 return [$filters, $changed];
-            });
+            }, workspace: $workspace);
 
             return redirect()->route('admin.work.tasks.index', $filters, 303)->withHeaders(self::HEADERS)
                 ->with('workStatus', $changed ? 'Task moved.' : 'Task status is unchanged.');
+        });
+    }
+
+    public function transitionTask(Request $request, string $task): Response
+    {
+        return $this->inAdmin($request, function (User $actor, string $role, int $workspace) use ($request, $task): Response {
+            $body = $this->body($request);
+            $returnUrl = route('admin.work.tasks.show', ['task' => strtolower($task)]);
+            $this->write($actor, function (User $current, string $currentRole) use ($workspace, $task, $body, $returnUrl): void {
+                [$record, $project] = $this->lockTask($current, $currentRole, $workspace, $task);
+                $action = is_string($body['action'] ?? null) ? WorkTaskWorkflow::ACTIONS[$body['action']] ?? [] : [];
+                $data = $this->validateInput($body, [
+                    'action' => ['required', 'string', Rule::in(array_keys(WorkTaskWorkflow::ACTIONS))],
+                    'revision' => ['required', 'integer', 'min:1', 'max:4294967295'],
+                    'reason' => [Rule::requiredIf($action['requires_reason'] ?? false), 'nullable', 'string', 'max:1000'],
+                    'blocker_user_id' => ['exclude_unless:action,block', 'required', 'integer', 'min:1'],
+                ], $returnUrl);
+
+                $manager = $this->managesProject($current, $currentRole, $project);
+                $reviewOverride = Gate::forUser($current)->allows('approve-any-task-review');
+                abort_unless(WorkTaskWorkflow::allowsActor($record, $current, $action, $manager, $reviewOverride), 403, '', self::HEADERS);
+                $this->assertCurrentRevision((int) $record->revision === (int) $data['revision']);
+                abort_unless(WorkTaskWorkflow::allowsState($record, $action), 409, 'This action is unavailable for the current task status.', self::HEADERS);
+
+                $reason = $data['reason'] ?? null;
+                $fields = match ($data['action']) {
+                    'block' => ['blocker_user_id' => (int) $data['blocker_user_id'], 'block_reason' => $reason],
+                    'unblock' => ['blocker_user_id' => null, 'block_reason' => null],
+                    default => [],
+                };
+                if ($data['action'] === 'block') {
+                    $this->assertActiveStaff($workspace, $fields['blocker_user_id'], 'blocker_user_id', $returnUrl);
+                }
+                if ($action['to'] === 'done') {
+                    $problem = WorkTaskWorkflow::completionProblem($record, $workspace);
+                    abort_if($problem !== null, 409, $problem ?? '', self::HEADERS);
+                }
+
+                $this->assertCurrentRevision(WorkTaskWorkflow::record($record, $current, $data['action'], $action['to'], $reason, $fields));
+            }, ability: 'view-work', workspace: $workspace);
+
+            return redirect()->to($returnUrl, 303, self::HEADERS)->with('workStatus', 'Task status updated.');
         });
     }
 
@@ -196,11 +235,13 @@ class WorkController extends Controller
     {
         return $this->inAdmin($request, function (User $actor, string $role, int $workspace) use ($project): Response {
             $record = $this->project($actor, $role, $workspace, $project, managed: true);
+            $staff = $this->activeStaffChoices($workspace);
 
             return $this->view('tasks.create', [
                 'project' => $record,
-                'assignees' => User::query()->staff()->where('status', AccountStatus::Active->value)->orderBy('name')->orderBy('id')->pluck('name', 'id')->all(),
-                'statuses' => self::STATUSES,
+                'assignees' => $staff,
+                'reviewers' => $staff,
+                'statuses' => WorkTaskWorkflow::STARTER_STATES,
                 'priorities' => WorkTaskFilters::PRIORITIES,
                 'submissionId' => (string) Str::uuid(),
             ]);
@@ -223,8 +264,12 @@ class WorkController extends Controller
 
                 $data = $this->validateInput($input, $this->taskRules($input), $returnUrl);
                 $assignee = isset($data['assignee_id']) ? (int) $data['assignee_id'] : null;
+                $reviewer = isset($data['reviewer_id']) ? (int) $data['reviewer_id'] : null;
                 if ($assignee !== null) {
-                    $this->assertAssignee($workspace, $assignee, $returnUrl);
+                    $this->assertActiveStaff($workspace, $assignee, 'assignee_id', $returnUrl);
+                }
+                if ($reviewer !== null && $reviewer !== $assignee) {
+                    $this->assertActiveStaff($workspace, $reviewer, 'reviewer_id', $returnUrl);
                 }
                 $kind = $data['deadline_kind'];
 
@@ -232,6 +277,8 @@ class WorkController extends Controller
                     'title' => $data['title'],
                     'description' => $data['description'] ?? null,
                     'assignee_user_id' => $assignee,
+                    'review_required' => $reviewer !== null,
+                    'reviewer_user_id' => $reviewer,
                     'status' => $data['status'],
                     'priority' => $data['priority'] ?? 'normal',
                     'start_date' => $data['start_date'] ?? null,
@@ -241,7 +288,7 @@ class WorkController extends Controller
                     'due_timezone' => $kind === 'time' ? 'UTC' : null,
                     'request_hash' => $hash,
                 ]);
-            });
+            }, workspace: $workspace);
 
             return redirect()->route('admin.work.tasks.show', ['task' => $id], 303)->withHeaders(self::HEADERS);
         });
@@ -250,15 +297,43 @@ class WorkController extends Controller
     public function showTask(Request $request, string $task): Response
     {
         return $this->inAdmin($request, function (User $actor, string $role, int $workspace) use ($task): Response {
-            $item = $this->requiredRow($this->tasks($actor, $role, $workspace)->where('work_tasks.id', strtolower($task)));
+            $item = $this->requiredRow($this->tasks($actor, $role, $workspace)->where('work_tasks.id', strtolower($task))
+                ->leftJoin('users as reviewers', 'reviewers.id', '=', 'work_tasks.reviewer_user_id')
+                ->leftJoin('users as blockers', 'blockers.id', '=', 'work_tasks.blocker_user_id')
+                ->addSelect([
+                    'work_tasks.review_required', 'work_tasks.reviewer_user_id', 'reviewers.name as reviewer_name',
+                    'work_tasks.blocker_user_id', 'blockers.name as blocker_name', 'work_tasks.block_reason',
+                ]));
             $record = $this->project($actor, $role, $workspace, $item->project_id);
+            $item->review_required = (bool) $item->review_required;
+            $item->available_actions = WorkTaskWorkflow::availableActions(
+                $item, $actor, $this->managesProject($actor, $role, $record), $actor->can('approve-any-task-review'),
+            );
 
             return $this->view('tasks.show', [
                 'project' => $record,
                 'task' => $this->schedule($item, $actor, $role, Date::now('UTC')->toDateTimeString()),
+                'statuses' => WorkTaskWorkflow::STATUSES,
                 'priorities' => WorkTaskFilters::PRIORITIES,
+                'blockers' => isset($item->available_actions['block']) ? $this->activeStaffChoices($workspace) : [],
+                'transitions' => $this->taskTransitions($item->id, $workspace),
             ]);
         });
+    }
+
+    private function taskTransitions(string $task, int $workspace): LengthAwarePaginator
+    {
+        $currentStaff = DB::table('workspace_memberships')->select('user_id')->distinct()
+            ->where('workspace_id', $workspace)->whereIn('role', array_keys(User::roles()));
+
+        return DB::table('work_task_transitions as transitions')->where('transitions.task_id', $task)
+            ->leftJoinSub($currentStaff, 'staff', 'staff.user_id', '=', 'transitions.actor_user_id')
+            ->leftJoin('users as actors', function (JoinClause $join): void {
+                $join->on('actors.id', '=', 'staff.user_id')->where('actors.status', AccountStatus::Active->value);
+            })->orderByDesc('transitions.revision')->paginate(15, [
+                'transitions.revision', 'transitions.actor_user_id', 'transitions.action', 'transitions.old_status',
+                'transitions.new_status', 'transitions.reason', 'transitions.created_at', 'actors.name as actor_name',
+            ], 'history_page');
     }
 
     private function filterChoices(User $actor, string $role, int $workspace): array
@@ -275,7 +350,7 @@ class WorkController extends Controller
     private function checkedFilters(array $input, array $projects, array $assignees): array
     {
         try {
-            $filters = WorkTaskFilters::normalize($input, array_keys(self::STATUSES));
+            $filters = WorkTaskFilters::normalize($input, array_keys(WorkTaskWorkflow::STATUSES));
             if (isset($filters['project']) && ! array_key_exists($filters['project'], $projects)) {
                 throw ValidationException::withMessages(['project' => 'Choose a project from the task list.']);
             }
@@ -325,6 +400,19 @@ class WorkController extends Controller
         abort_unless($current, 409, 'This task changed. Reload the task view to try again.', self::HEADERS);
     }
 
+    private function lockTask(User $actor, string $role, int $workspace, string $id, bool $managed = false): array
+    {
+        $id = strtolower($id);
+        $reference = $this->requiredRow($this->tasks($actor, $role, $workspace)->where('work_tasks.id', $id)->select('work_tasks.project_id'));
+        $project = $this->requiredRow($this->projects($actor, $role, $workspace, $managed)->where('work_projects.id', $reference->project_id)
+            ->lockForUpdate()->select(['work_projects.id', 'work_projects.owner_user_id']));
+        $task = $this->requiredRow(DB::table('work_tasks')->where('id', $id)->where('project_id', $project->id)->lockForUpdate());
+        abort_unless($this->managesProject($actor, $role, $project) || (int) $task->assignee_user_id === (int) $actor->getKey()
+            || ($task->review_required && (int) $task->reviewer_user_id === (int) $actor->getKey()), 404, '', self::HEADERS);
+
+        return [$task, $project];
+    }
+
     private function projects(User $actor, string $role, int $workspace, bool $managed = false): Builder
     {
         $query = DB::table('work_projects')->where('work_projects.workspace_id', $workspace);
@@ -336,8 +424,9 @@ class WorkController extends Controller
         }
 
         return $query->where(function (Builder $visible) use ($actor, $role): void {
-            $visible->whereExists(fn (Builder $assigned) => $assigned->selectRaw('1')->from('work_tasks')
-                ->whereColumn('work_tasks.project_id', 'work_projects.id')->where('work_tasks.assignee_user_id', $actor->getKey()));
+            $visible->whereExists(fn (Builder $task) => $this->assignedOrReviewing(
+                $task->selectRaw('1')->from('work_tasks')->whereColumn('work_tasks.project_id', 'work_projects.id'), $actor,
+            ));
             if ($role === User::ROLE_EDITOR) {
                 $visible->orWhere('work_projects.owner_user_id', $actor->getKey());
             }
@@ -381,11 +470,18 @@ class WorkController extends Controller
         }
 
         return $query->where(function (Builder $visible) use ($actor, $role): void {
-            $visible->where('work_tasks.assignee_user_id', $actor->getKey());
+            $this->assignedOrReviewing($visible, $actor);
             if ($role === User::ROLE_EDITOR) {
                 $visible->orWhere('projects.owner_user_id', $actor->getKey());
             }
         });
+    }
+
+    private function assignedOrReviewing(Builder $query, User $actor): Builder
+    {
+        return $query->where(fn (Builder $involved) => $involved->where('work_tasks.assignee_user_id', $actor->getKey())
+            ->orWhere(fn (Builder $review) => $review->where('work_tasks.review_required', true)
+                ->where('work_tasks.reviewer_user_id', $actor->getKey())));
     }
 
     private function schedule(stdClass $task, User $actor, string $role, string $asOf): stdClass
@@ -395,14 +491,16 @@ class WorkController extends Controller
             'time' => $task->due_at !== null ? substr($task->due_at, 0, 10) : null,
             default => null,
         };
-        $known = isset(self::STATUSES[$task->status]);
+        $active = isset(WorkTaskWorkflow::ACTIVE_STATES[$task->status]);
         $task->due_calendar_date = $deadlineDate;
-        $task->overdue = $known && $deadlineDate !== null && ($task->deadline_kind === 'date' ? $deadlineDate < substr($asOf, 0, 10) : $task->due_at < $asOf);
+        $task->overdue = $active && $deadlineDate !== null && ($task->deadline_kind === 'date' ? $deadlineDate < substr($asOf, 0, 10) : $task->due_at < $asOf);
         $task->schedule_warning = $task->start_date !== null && $deadlineDate !== null && $deadlineDate < $task->start_date;
-        $task->unassigned_active = $task->assignee_user_id === null && in_array($task->status, ['todo', 'in_progress'], true);
+        $task->unassigned_active = $task->assignee_user_id === null && $active && $task->status !== 'backlog';
         $task->revision = (int) $task->revision;
-        $task->can_move = $known && ($this->administrator($role)
+        $canMove = isset(WorkTaskWorkflow::STARTER_STATES[$task->status]) && ($this->administrator($role)
             || ($role === User::ROLE_EDITOR && (int) $task->project_owner_user_id === (int) $actor->getKey()));
+        $task->board_moves = $canMove ? array_diff_key(WorkTaskWorkflow::STARTER_STATES, [$task->status => true]) : [];
+        $task->can_move = $task->board_moves !== [];
         unset($task->project_owner_user_id);
 
         return $task;
@@ -419,22 +517,29 @@ class WorkController extends Controller
         return in_array($role, [User::ROLE_ADMIN, User::ROLE_SUPER_ADMIN], true);
     }
 
-    private function assertAssignee(int $workspace, int $id, string $returnUrl): void
+    private function activeStaffChoices(int $workspace): array
     {
-        $account = User::query()->staff()->where('status', AccountStatus::Active->value)
-            ->lockForUpdate()->find($id, ['id', 'status']);
+        return User::query()->where('status', AccountStatus::Active->value)
+            ->whereHas('memberships', fn (EloquentBuilder $membership) => $membership->where('workspace_id', $workspace)->whereIn('role', array_keys(User::roles())))
+            ->orderBy('name')->orderBy('id')->pluck('name', 'id')->all();
+    }
+
+    private function assertActiveStaff(int $workspace, int $id, string $field, string $returnUrl): void
+    {
+        $account = User::query()->lockForUpdate()->find($id, ['id', 'status']);
         $roles = $account?->memberships()->where('workspace_id', $workspace)->lockForUpdate()->pluck('role')->all() ?? [];
         if (! $account?->isActive() || array_intersect(array_keys(User::roles()), $roles) === []) {
-            throw ValidationException::withMessages(['assignee_id' => 'Choose an active staff member in this workspace.'])->redirectTo($returnUrl);
+            throw ValidationException::withMessages([$field => 'Choose an active staff member in this workspace.'])->redirectTo($returnUrl);
         }
     }
 
     private function taskRules(array $input): array
     {
         return self::DETAILS + [
-            'status' => ['required', 'string', Rule::in(array_keys(self::STATUSES))],
+            'status' => ['required', 'string', Rule::in(array_keys(WorkTaskWorkflow::STARTER_STATES))],
             'priority' => ['nullable', 'string', Rule::in(array_keys(WorkTaskFilters::PRIORITIES))],
             'assignee_id' => ['nullable', 'integer', 'min:1'],
+            'reviewer_id' => ['nullable', 'integer', 'min:1'],
             'start_date' => ['nullable', 'string', 'date_format:Y-m-d'],
             'deadline_kind' => ['required', 'string', Rule::in(['none', 'date', 'time'])],
             'due_date' => [Rule::excludeIf(! in_array($input['deadline_kind'] ?? null, ['date', 'time'], true)), 'required', 'string', 'date_format:Y-m-d'],
@@ -460,9 +565,13 @@ class WorkController extends Controller
         }
     }
 
-    private function write(User $actor, Closure $action, string $ability = 'create-work'): mixed
+    private function write(User $actor, Closure $action, string $ability = 'create-work', ?int $workspace = null): mixed
     {
-        return DB::transaction(function () use ($actor, $action, $ability): mixed {
+        return DB::transaction(function () use ($actor, $action, $ability, $workspace): mixed {
+            if ($workspace !== null) {
+                // Changes to tasks and their relationships share this lock, including prerequisites across projects.
+                $this->requiredRow(DB::table('workspaces')->where('id', $workspace)->lockForUpdate()->select('id'));
+            }
             $fresh = User::query()->lockForUpdate()->find($actor->getKey());
             $role = $fresh?->staffRole();
             abort_unless($role !== null && $fresh->isActive() && $fresh->auth_epoch === $actor->auth_epoch

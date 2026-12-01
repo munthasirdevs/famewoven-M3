@@ -107,6 +107,7 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
             Route::get('/', 'index')->name('index');
             Route::get('/tasks', 'browse')->name('tasks.index');
             Route::post('/task-filters', 'saveFilters')->name('tasks.filters');
+            Route::patch('/tasks/{task}/transition', 'transitionTask')->whereUuid('task')->name('tasks.transition');
             Route::middleware('can:create-work')->group(function () {
                 Route::get('/projects/create', 'createProject')->name('projects.create');
                 Route::post('/projects', 'storeProject')->name('projects.store');

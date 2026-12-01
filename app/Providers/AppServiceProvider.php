@@ -43,6 +43,8 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('create-work', static fn (User $user): bool => $user->can('view-work')
             && in_array($user->staffRole(), [User::ROLE_SUPER_ADMIN, User::ROLE_ADMIN, User::ROLE_EDITOR], true));
 
+        Gate::define('approve-any-task-review', static fn (User $user): bool => $user->can('view-work') && $user->isSuperAdmin());
+
         $forceHttps = app()->isProduction() || config('app.force_https', false);
         if ($forceHttps) {
             URL::forceScheme('https');

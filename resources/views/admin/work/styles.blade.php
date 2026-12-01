@@ -35,6 +35,9 @@
       .work-calendar-picker .workspace-field { font-size: .875rem; }
       .work-calendar-picker-form { align-items: end; }
       .work-calendar-day { padding-block: .5rem; }
+      .work-transition-details { border-block-start: 1px solid var(--workspace-line); }
+      .work-transition-details summary { cursor: pointer; padding-block: .75rem; font-weight: 700; overflow-wrap: anywhere; }
+      .work-transition-details form { padding-block-end: .5rem; }
       .work-error { color: var(--workspace-error); font-size: .875rem; }
       .work-errors { padding: .75rem; border: 1px solid var(--workspace-error); border-radius: .5rem; }
       .work-errors ul { margin: .375rem 0 0; padding-inline-start: 1.25rem; list-style: disc; overflow-wrap: anywhere; }

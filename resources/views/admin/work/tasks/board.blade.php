@@ -15,7 +15,7 @@
                 <p class="work-muted">{{ $task->project_title }}</p>
               </div>
               @include('admin.work.tasks.browse-facts')
-              @if ($task->can_move)
+              @if ($task->board_moves !== [])
                 <form class="work-stack" method="POST" action="{{ route('admin.work.tasks.status', ['task' => $task->id] + $taskFilters) }}" data-work-status-form>
                   @csrf
                   @method('PATCH')
@@ -24,10 +24,8 @@
                     <label class="workspace-label" for="work-move-{{ $task->id }}">Move to</label>
                     <select class="workspace-field" id="work-move-{{ $task->id }}" name="status" required>
                       <option value="">Select</option>
-                      @foreach ($statuses as $choice => $name)
-                        @if ($choice !== $task->status)
-                          <option value="{{ $choice }}">{{ $name }}</option>
-                        @endif
+                      @foreach ($task->board_moves as $choice => $name)
+                        <option value="{{ $choice }}">{{ $name }}</option>
                       @endforeach
                     </select>
                   </div>

@@ -14,7 +14,7 @@
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  22   |   0    |  100.0%  |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  13   |   5    |  72.2%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   3   |   14    |  17.6%   |
-| [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   2   |   17    |  10.5%   |
+| [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   3   |   16    |  15.8%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   6   |   11    |  35.3%   |
 | [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |   0   |   20    |   0.0%   |
 | [Feature 7: Sheets](#feature-7-sheets)                                            |   20    |   0   |   20    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **47** | **264** | **15.1%** |
+| **TOTAL PLATFORM**                                                                | **311** | **48** | **263** | **15.4%** |
 
 ---
 
@@ -295,7 +295,7 @@ _Progress: 3 / 17 completed_
 
 ## Feature 4: Enterprise Task Management
 
-_Progress: 2 / 19 completed_
+_Progress: 3 / 19 completed_
 
 ### Build Tasks
 
@@ -307,7 +307,9 @@ _Progress: 2 / 19 completed_
 
   **Verified.** List, board, deadline calendar, and My work use the same scoped task records and filters for assignee, project, status, priority, overdue, and due date. Timed deadlines display in UTC and date-only tasks become overdue after their calendar day ends. Sorting changes the current view. Saved filters belong to the individual staff account and apply through an explicit link. Board moves recheck editing permission and reject stale revisions. The clean integration suite passed 24 tests with 780 assertions. Chromium verified keyboard navigation, filter saving, board moves, and the month control at 320 CSS pixels with 200% text.
 
-- [ ] **`4.03` Define allowed status transitions.** Completing review-required work needs the assigned reviewer or another explicitly authorized person. Rejection returns it with a reason. Completing a task must not quietly complete unfinished required subtasks or remove a blocker. _(Spec L637)_
+- [x] **`4.03` Define allowed status transitions.** Completing review-required work needs the assigned reviewer or another explicitly authorized person. Rejection returns it with a reason. Completing a task must not quietly complete unfinished required subtasks or remove a blocker. _(Spec L637)_
+
+  **Verified.** Status changes and actor history commit together with a task revision check. The assigned active reviewer or a super administrator can decide review-required work. Requests for changes and reopening require reasons. Completion checks actual required subtasks, prerequisites, and manual blockers without changing them. The clean invoice and Work integration suite passed 90 tests with 1,894 assertions. Chromium verified keyboard creation, submission, and reasoned rejection at 320 CSS pixels with 200% text.
 
 - [ ] **`4.04` Implement subtasks and checklists separately.** Subtasks are independently assignable work; checklist items are lightweight completion steps. Make the chosen progress calculation visible and avoid counting both a parent task and all its subtasks as separate completed deliverables. _(Spec L640)_
 

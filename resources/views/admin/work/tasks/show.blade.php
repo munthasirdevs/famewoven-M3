@@ -6,10 +6,13 @@
 @include('admin.work.styles')
 
 @section('content')
-  <div class="work-page" data-work-task data-portal-session-private>
+  <div class="work-page" data-work-task data-work-task-revision="{{ $task->revision }}" data-portal-session-private>
     <div class="work-actions">
       <a class="work-link" href="{{ route('admin.work.projects.show', ['project' => $project->id]) }}">Back to project</a>
     </div>
+    @if (session()->has('workStatus'))
+      <p class="workspace-panel" role="status" data-work-feedback>{{ session('workStatus') }}</p>
+    @endif
     <section class="workspace-panel work-stack" aria-labelledby="work-task-details">
       <h2 id="work-task-details">{{ $task->title }}</h2>
       <dl class="work-facts">
@@ -30,6 +33,10 @@
           <dd>{{ $task->assignee_name ?? 'Unassigned' }}</dd>
         </div>
         <div>
+          <dt>Reviewer</dt>
+          <dd data-work-task-reviewer>{{ $task->review_required ? ($task->reviewer_name ?? 'Unavailable') : 'No review required' }}</dd>
+        </div>
+        <div>
           <dt>Created by</dt>
           <dd>{{ $task->creator_name ?? 'Unavailable' }}</dd>
         </div>
@@ -48,6 +55,18 @@
           <dd data-work-task-deadline>@include('admin.work.tasks.deadline')</dd>
         </div>
       </dl>
+      @if ($task->status === 'blocked')
+        <dl class="work-facts">
+          <div>
+            <dt>Blocker owner</dt>
+            <dd data-work-task-blocker>{{ $task->blocker_name ?? 'Unavailable' }}</dd>
+          </div>
+          <div>
+            <dt>Block reason</dt>
+            <dd class="work-text" data-work-task-block-reason>{{ $task->block_reason ?? 'Unavailable' }}</dd>
+          </div>
+        </dl>
+      @endif
       @if ($task->overdue)
         <p class="work-warning" data-work-overdue>Overdue</p>
       @endif
@@ -61,5 +80,10 @@
         <p class="work-text">{{ $task->description }}</p>
       @endif
     </section>
+
+    @if ($task->available_actions !== [])
+      @include('admin.work.tasks.transition-actions')
+    @endif
+    @include('admin.work.tasks.history')
   </div>
 @endsection
