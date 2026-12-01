@@ -11,7 +11,7 @@
 | Section / Module                                                                  |  Total  | Done  | Pending | Progress |
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
-| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  17   |   5    |  77.3%   |
+| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  18   |   4    |  81.8%   |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   0   |   18    |   0.0%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **21** | **290** | **6.8%** |
+| **TOTAL PLATFORM**                                                                | **311** | **22** | **289** | **7.1%** |
 
 ---
 
@@ -63,7 +63,7 @@ _Progress: 1 / 11 completed_
 
 ## Feature 1: Separate Role Logins
 
-_Progress: 17 / 22 completed_
+_Progress: 18 / 22 completed_
 
 ### Build Tasks
 
@@ -137,7 +137,9 @@ _Progress: 17 / 22 completed_
 
   **Verified.** After failures from 20 different sources, the previously established session still opened its workspace. In a disposable HTTP check, the same user signed out and signed in through a fresh browser from the established source during the restriction. The unfamiliar source stayed restricted until the deadline.
 
-- [ ] Recovery links expire, work once and do not reset roles or remove multifactor protection. _(Spec L410)_
+- [x] Recovery links expire, work once and do not reset roles or remove multifactor protection. _(Spec L410)_
+
+  **Verified.** The HTTP recovery tests covered the 15-minute deadline and single use. A successful reset left the user signed out and preserved their role and enrolled security method. Signing in with the new password still required the MFA challenge.
 
 - [ ] Logging out and suspending an account revoke the affected access; a copied old session cannot continue private work. _(Spec L411)_
 
