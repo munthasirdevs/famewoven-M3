@@ -839,6 +839,8 @@ _Progress: 0 / 26 completed_
 
 - [ ] Define the expected result before running each test. Record whether the observed result is Pass, Fail, or Blocked, with evidence. An unrun or blocked test is not a pass. _(Spec L1908)_
 
+  **Clean-checkout verification.** The first tracked-only snapshot could not start PHPUnit because the configured Unit directory was missing. After restoring that directory, the clean SQLite run passed 203 tests with 3,742 assertions. The directory marker is tracked so fresh checkouts retain it.
+
 ### QA Verification Scenarios (QA01 – QA16)
 
 - [ ] **`QA01` Access boundaries.** Attempt every sensitive action as an authorized and unauthorized user. Try direct record addresses, search, previews, exports, pending jobs, and changed identifiers. Confirm no confidential information leaks through counts or error messages. _(Spec L1911)_
