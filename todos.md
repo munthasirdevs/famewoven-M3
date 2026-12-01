@@ -12,7 +12,7 @@
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  21   |   1    |  95.5%   |
-| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   8   |   10    |  44.4%   |
+| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   9   |   9    |  50.0%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   2   |   15    |  11.8%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **32** | **279** | **10.3%** |
+| **TOTAL PLATFORM**                                                                | **311** | **33** | **278** | **10.6%** |
 
 ---
 
@@ -159,7 +159,7 @@ _Progress: 21 / 22 completed_
 
 ## Feature 2: Enterprise Dashboard
 
-_Progress: 8 / 18 completed_
+_Progress: 9 / 18 completed_
 
 ### Build Tasks
 
@@ -221,7 +221,9 @@ _Progress: 8 / 18 completed_
 
   **Verified.** The date-range test exercised all four selections around midnight in Asia/Dhaka, checking records on both sides of midnight and at the inclusive final-day boundary. An empty period returned zero for date-scoped cards and showed “No comparable period.” The focused check passed 73 assertions.
 
-- [ ] Complete the main navigation and card actions with a keyboard and at increased text size. _(Spec L490)_
+- [x] Complete the main navigation and card actions with a keyboard and at increased text size. _(Spec L490)_
+
+  **Verified.** At an 820 × 820 CSS-pixel Chromium viewport with 200% text-size emulation, Tab, Shift+Tab, Enter, and Escape exercised the skip link, navigation drawer, date filter, matching strategy card, and return to the same date and count. Focus remained visible. The record table scrolled inside its own region, and the page and tested navigation controls fit the viewport.
 
 ---
 
