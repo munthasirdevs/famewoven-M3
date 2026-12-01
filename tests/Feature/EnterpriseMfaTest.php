@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\OnboardingStatus;
+use App\Models\OnboardingRequest;
 use App\Models\SecurityMethod;
 use App\Models\User;
 use App\Models\Workspace;
@@ -9,8 +11,11 @@ use App\Notifications\MultiFactorSetupCode;
 use App\Services\MultiFactorRecoveryCodes;
 use App\Services\MultiFactorSetupCodes;
 use App\Services\PasskeyVerifier;
+use DOMDocument;
+use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Testing\TestResponse;
@@ -59,6 +64,7 @@ class EnterpriseMfaTest extends TestCase
 
         $this->submitPassword($account)->assertRedirect('/admin/dashboard')->assertSessionMissing('mfa.pending');
         $this->assertAuthenticatedAs($account);
+        $this->assertPermittedDashboard($role);
     }
 
     public function test_legacy_privileged_session_without_mfa_is_denied_by_both_portals(): void
@@ -157,7 +163,7 @@ class EnterpriseMfaTest extends TestCase
 
         $this->assertAuthenticatedAs($account);
         $this->assertNotNull($method->refresh()->verified_at);
-        $this->get('/admin/dashboard')->assertOk();
+        $this->assertPermittedDashboard('administrator');
     }
 
     public function test_a_recovery_code_completes_one_sign_in_and_cannot_be_reused(): void
@@ -178,13 +184,62 @@ class EnterpriseMfaTest extends TestCase
         $this->post(route('mfa.recovery'), ['recovery_code' => $recoveryCode])
             ->assertRedirect(route('admin.dashboard'));
         $this->assertAuthenticatedAs($account);
-        $this->get('/admin/dashboard')->assertOk();
+        $this->assertPermittedDashboard('administrator');
 
         $this->post('/admin/logout')->assertRedirect(route('admin.login'));
         $this->submitPassword($account)->assertRedirect(route('mfa.show'));
         $this->from(route('mfa.show'))->post(route('mfa.recovery'), ['recovery_code' => $recoveryCode])
             ->assertRedirect(route('mfa.show'))->assertSessionHasErrors('recovery_code');
         $this->assertGuest();
+    }
+
+    private function assertPermittedDashboard(string $mode): void
+    {
+        OnboardingRequest::query()->create([
+            'workspace_id' => Workspace::defaultId(),
+            'name' => 'Private dashboard access request fixture',
+            'email' => 'private-dashboard-request@example.test',
+            'purpose' => 'client',
+            'role' => 'client',
+            'status' => OnboardingStatus::PendingApproval,
+            'verified_at' => now()->subHour(),
+            'expires_at' => now()->addHour(),
+        ]);
+        $expectedCards = match ($mode) {
+            'administrator' => ['access-requests', 'strategy-review', 'creator-review', 'active-staff', 'traffic-today'],
+            'editor' => ['strategy-review', 'creator-review'],
+            'viewer' => ['strategy-total', 'creator-total', 'subscriber-active', 'traffic-today'],
+        };
+
+        DB::enableQueryLog();
+        try {
+            $response = $this->get(route('admin.dashboard'));
+            $queries = array_column(DB::getQueryLog(), 'query');
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        $response->assertOk()->assertViewHas('dashboardMode', $mode)
+            ->assertViewMissing('systemInfo')->assertViewMissing('recentActivities')
+            ->assertDontSee('Private dashboard access request fixture')
+            ->assertDontSee('private-dashboard-request@example.test');
+        $cards = $response->viewData('cards');
+        $this->assertEqualsCanonicalizing($expectedCards, array_column($cards, 'key'));
+        $governance = array_column($cards, 'value', 'key')['access-requests'] ?? null;
+        $this->assertSame($mode === 'administrator' ? 1 : null, $governance);
+
+        $document = new DOMDocument;
+        $document->loadHTML($response->getContent(), LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        $xpath = new DOMXPath($document);
+        $this->assertCount(1, $xpath->query('//*[@data-dashboard-mode="'.$mode.'"]'));
+        $renderedCards = $xpath->query('//*[@data-dashboard-card]/@data-dashboard-card');
+        $this->assertEqualsCanonicalizing($expectedCards, array_map(fn ($card) => $card->nodeValue, iterator_to_array($renderedCards)));
+
+        $readsAccessRequests = collect($queries)->contains(fn (string $query) => str_contains($query, 'onboarding_requests'));
+        $this->assertSame($mode === 'administrator', $readsAccessRequests);
+        $deniedQueries = array_filter($queries, fn (string $query) => preg_match('/\b(?:activity_logs|invoices|invoice_items|invoice_payments)\b/i', $query));
+        $this->assertSame([], $deniedQueries);
     }
 
     private function account(string $role): User

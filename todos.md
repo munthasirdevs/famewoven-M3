@@ -12,7 +12,7 @@
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  21   |   1    |  95.5%   |
-| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   5   |   13    |  27.8%   |
+| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   6   |   12    |  33.3%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   2   |   15    |  11.8%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **29** | **282** | **9.3%** |
+| **TOTAL PLATFORM**                                                                | **311** | **30** | **281** | **9.6%** |
 
 ---
 
@@ -159,7 +159,7 @@ _Progress: 21 / 22 completed_
 
 ## Feature 2: Enterprise Dashboard
 
-_Progress: 5 / 18 completed_
+_Progress: 6 / 18 completed_
 
 ### Build Tasks
 
@@ -201,7 +201,9 @@ _Progress: 5 / 18 completed_
 
 ### Acceptance Checks
 
-- [ ] Sign in as each role and confirm that the dashboard contains only that role's permitted information. _(Spec L483)_
+- [x] Sign in as each role and confirm that the dashboard contains only that role's permitted information. _(Spec L483)_
+
+  **Verified.** HTTP sign-in tests check the dashboard for all four staff roles and all three external roles. Editors and viewers bypass governance queries, administrators receive only the access-request aggregate, and external dashboards show only the signed-in user's verified requests for that portal. The focused suites passed 28 tests with 702 assertions.
 
 - [ ] Remove a user's finance access while the dashboard is open; existing finance cards and later requests must stop exposing values. _(Spec L484)_
 
