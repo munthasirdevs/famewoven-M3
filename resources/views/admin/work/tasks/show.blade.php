@@ -36,7 +36,7 @@
         </div>
         <div>
           <dt>Assignee</dt>
-          <dd>{{ $task->assignee_name ?? 'Unassigned' }}</dd>
+          <dd data-work-task-assignee>{{ $task->assignee_name ?? 'Unassigned' }}</dd>
         </div>
         <div>
           <dt>Reviewer</dt>
@@ -88,6 +88,9 @@
       @endif
     </section>
 
+    @if ($canManageAssignment)
+      @include('admin.work.tasks.assignment')
+    @endif
     @if ($task->available_actions !== [])
       @include('admin.work.tasks.transition-actions')
     @endif

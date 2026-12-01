@@ -101,6 +101,8 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
         ->controller(\App\Http\Controllers\Admin\WorkController::class)->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('/tasks', 'browse')->name('tasks.index');
+            Route::get('/notifications', 'notifications')->name('notifications.index');
+            Route::patch('/notifications/preferences', 'saveNoticePreferences')->name('notifications.preferences');
             Route::post('/task-filters', 'saveFilters')->name('tasks.filters');
             Route::patch('/tasks/{task}/transition', 'transitionTask')->whereUuid('task')->name('tasks.transition');
             Route::post('/tasks/{task}/checklist', 'storeChecklistItem')->whereUuid('task')->name('tasks.checklist.store');
@@ -115,6 +117,7 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
                 Route::post('/tasks/{task}/dependencies', 'storeDependency')->whereUuid('task')->name('tasks.dependencies.store');
                 Route::delete('/tasks/{task}/dependencies/{prerequisite}', 'destroyDependency')->whereUuid(['task', 'prerequisite'])->name('tasks.dependencies.destroy');
                 Route::patch('/tasks/{task}/status', 'moveTask')->whereUuid('task')->name('tasks.status');
+                Route::patch('/tasks/{task}/assignment', 'updateAssignment')->whereUuid('task')->name('tasks.assignment');
             });
             Route::get('/projects/{project}', 'showProject')->whereUuid('project')->name('projects.show');
             Route::get('/tasks/{task}', 'showTask')->whereUuid('task')->name('tasks.show');

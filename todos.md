@@ -14,7 +14,7 @@
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  22   |   0    |  100.0%  |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  13   |   5    |  72.2%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   3   |   14    |  17.6%   |
-| [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   6   |   13    |  31.6%   |
+| [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   7   |   12    |  36.8%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   6   |   11    |  35.3%   |
 | [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |   0   |   20    |   0.0%   |
 | [Feature 7: Sheets](#feature-7-sheets)                                            |   20    |   0   |   20    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **51** | **260** | **16.4%** |
+| **TOTAL PLATFORM**                                                                | **311** | **52** | **259** | **16.7%** |
 
 ---
 
@@ -297,7 +297,7 @@ _Progress: 3 / 17 completed_
 
 ## Feature 4: Enterprise Task Management
 
-_Progress: 6 / 19 completed_
+_Progress: 7 / 19 completed_
 
 ### Build Tasks
 
@@ -321,7 +321,9 @@ _Progress: 6 / 19 completed_
 
   **Verified.** Scoped prerequisite and dependent links show which task is waiting. Private prerequisite details stay hidden. The application rejects self-links and cycles including required subtask relationships. Link changes are revisioned and record the actor and relationship without changing dates, assignees, or status. The focused suite passed 15 tests with 584 assertions. Isolated Chromium verified keyboard add and remove, waiting indicators, planning conflicts, and private access at 320 CSS pixels with 200% text.
 
-- [ ] **`4.06`** Add due-date reminders and assignment notifications with deduplication and personal notification preferences. Reassigning a task notifies the new responsible person and records the change. Delivery failures appear in the notification log instead of being reported as successful. _(Spec L646)_
+- [x] **`4.06`** Add due-date reminders and assignment notifications with deduplication and personal notification preferences. Reassigning a task notifies the new responsible person and records the change. Delivery failures appear in the notification log instead of being reported as successful. _(Spec L646)_
+
+  **Verified.** Assignment and reassignment queue in-app notices for the responsible staff account. Date-only reminders run on the UTC due day, and timed reminders begin within 24 hours of the deadline. Personal preferences control each notice type. Repeated runs deduplicate events, and failed attempts remain visible in the recipient's delivery log. The focused suite passed 12 tests with 468 assertions, including a forced delivery failure and retry. Isolated Chromium verified keyboard reassignment, notice isolation and preference changes at 320 CSS pixels with 200% text.
 
 - [ ] **`4.07` Support comments attached to a task, mentions, and attachments if enabled.** These comments inherit the task's permission scope. A mention cannot grant access automatically. Keep internal comments separate from client-visible comments with an explicit visibility label. Do not build group chat. _(Spec L649)_
 

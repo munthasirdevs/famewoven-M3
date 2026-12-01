@@ -16,6 +16,7 @@
   <div class="work-page" data-work-task-index data-work-view="{{ $taskView }}" data-portal-session-private>
     <div class="work-actions">
       <a class="work-link" href="{{ route('admin.work.index') }}">Back to projects</a>
+      <a class="work-link" href="{{ route('admin.work.notifications.index') }}" data-work-notifications-link>Work notifications</a>
     </div>
 
     <nav aria-label="Task views" data-work-views>

@@ -10,6 +10,7 @@ use App\Models\Workspace;
 use App\Services\PortalSession;
 use App\Support\WorkTaskDependencies;
 use App\Support\WorkTaskFilters;
+use App\Support\WorkTaskNotices;
 use App\Support\WorkTaskWorkflow;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -178,6 +179,91 @@ class WorkController extends Controller
             }, ability: 'view-work', workspace: $workspace);
 
             return redirect()->to($returnUrl, 303, self::HEADERS)->with('workStatus', 'Task status updated.');
+        });
+    }
+
+    public function updateAssignment(Request $request, string $task): Response
+    {
+        return $this->inAdmin($request, function (User $actor, string $role, int $workspace) use ($request, $task): Response {
+            $input = $this->body($request);
+            $returnUrl = route('admin.work.tasks.show', ['task' => strtolower($task)]);
+            $changed = $this->write($actor, function (User $current, string $currentRole) use ($workspace, $task, $input, $returnUrl): bool {
+                [$record] = $this->lockTask($current, $currentRole, $workspace, $task, managed: true);
+                $data = $this->validateInput($input, [
+                    'revision' => ['required', 'integer', 'min:1', 'max:4294967295'],
+                    'assignee_id' => ['present', 'nullable', 'integer', 'min:1'],
+                ], $returnUrl);
+                $revision = (int) $data['revision'];
+                $this->assertCurrentRevision((int) $record->revision === $revision);
+                $previous = isset($record->assignee_user_id) ? (int) $record->assignee_user_id : null;
+                $assignee = isset($data['assignee_id']) ? (int) $data['assignee_id'] : null;
+                if ($previous === $assignee) {
+                    return false;
+                }
+
+                abort_unless(isset(WorkTaskWorkflow::ACTIVE_STATES[$record->status]), 409, 'This task must be reopened before its assignment can change.', self::HEADERS);
+                if ($assignee !== null) {
+                    $this->assertActiveStaff($workspace, $assignee, 'assignee_id', $returnUrl);
+                }
+
+                $this->assertCurrentRevision($revision < 4294967295);
+                $nextRevision = $revision + 1;
+                $at = Date::now('UTC')->toDateTimeString();
+                $updated = DB::table('work_tasks')->where('id', $record->id)->where('revision', $revision)
+                    ->update(['assignee_user_id' => $assignee, 'revision' => $nextRevision, 'updated_at' => $at]);
+                $this->assertCurrentRevision($updated === 1);
+                DB::table('work_task_activity')->insert([
+                    'task_id' => $record->id,
+                    'actor_user_id' => $current->getKey(),
+                    'revision' => $nextRevision,
+                    'action' => 'assignment_changed',
+                    'changes' => json_encode(['assignee_user_id' => ['old' => $previous, 'new' => $assignee]], JSON_THROW_ON_ERROR),
+                    'created_at' => $at,
+                ]);
+                if ($assignee !== null) {
+                    WorkTaskNotices::recordAssignment($record->id, $assignee, $nextRevision, $workspace);
+                }
+
+                return true;
+            }, workspace: $workspace);
+
+            return redirect()->to($returnUrl, 303, self::HEADERS)
+                ->with('workStatus', $changed ? 'Assignment updated.' : 'Assignment is unchanged.');
+        });
+    }
+
+    public function notifications(Request $request): Response
+    {
+        return $this->inAdmin($request, function (User $actor, string $role, int $workspace): Response {
+            $visible = $this->tasks($actor, $role, $workspace)->select(['work_tasks.id', 'work_tasks.title']);
+            $notices = DB::table('work_task_notices as notices')->joinSub($visible, 'notice_tasks', 'notice_tasks.id', '=', 'notices.task_id')
+                ->where('notices.workspace_id', $workspace)->where('notices.recipient_user_id', $actor->getKey())
+                ->orderByDesc('notices.id')->paginate(20, [
+                    'notices.task_id', 'notice_tasks.title as task_title', 'notices.kind', 'notices.status', 'notices.attempts',
+                    'notices.failure_reason', 'notices.created_at', 'notices.delivered_at',
+                ]);
+
+            return $this->view('notifications.index', [
+                'notices' => $notices,
+                'noticePreferences' => WorkTaskNotices::preferences($workspace, (int) $actor->getKey()),
+            ]);
+        });
+    }
+
+    public function saveNoticePreferences(Request $request): Response
+    {
+        return $this->inAdmin($request, function (User $actor, string $role, int $workspace) use ($request): Response {
+            $returnUrl = route('admin.work.notifications.index');
+            $preferences = $this->validateInput($this->body($request), [
+                'assignment_enabled' => ['required', 'boolean'],
+                'reminder_enabled' => ['required', 'boolean'],
+            ], $returnUrl);
+            $this->write($actor, function (User $current) use ($workspace, $preferences): void {
+                DB::table('work_task_notice_preferences')
+                    ->updateOrInsert(['workspace_id' => $workspace, 'user_id' => $current->getKey()], $preferences);
+            }, ability: 'view-work', workspace: $workspace);
+
+            return redirect()->to($returnUrl, 303, self::HEADERS)->with('workStatus', 'Notification preferences saved.');
         });
     }
 
@@ -422,6 +508,9 @@ class WorkController extends Controller
         if ($parent !== null) {
             DB::table('work_task_subtasks')->insert(['parent_task_id' => $parent->id, 'child_task_id' => $id, 'is_required' => $required]);
         }
+        if ($assignee !== null) {
+            WorkTaskNotices::recordAssignment($id, $assignee, 1, $workspace);
+        }
 
         return $id;
     }
@@ -506,14 +595,18 @@ class WorkController extends Controller
             $editable = isset(WorkTaskWorkflow::ACTIVE_STATES[$item->status]);
             $asOf = Date::now('UTC')->toDateTimeString();
             $item = $this->schedule($item, $actor, $role, $asOf);
+            $canManageAssignment = $editable && $manager;
+            $staffChoices = $canManageAssignment ? $this->activeStaffChoices($workspace) : [];
 
             return $this->view('tasks.show', [
                 'project' => $record,
                 'task' => $item,
                 'statuses' => WorkTaskWorkflow::STATUSES,
                 'priorities' => WorkTaskFilters::PRIORITIES,
-                'blockers' => isset($item->available_actions['block']) ? $this->activeStaffChoices($workspace) : [],
+                'blockers' => isset($item->available_actions['block']) ? $staffChoices : [],
                 'transitions' => $this->taskTransitions($item->id, $workspace),
+                'canManageAssignment' => $canManageAssignment,
+                'assignmentChoices' => $staffChoices,
                 'canCreateSubtask' => $editable && $manager,
                 'canEditChecklist' => $editable && $this->managesChecklist($actor, $role, $record, $item),
                 'checklistSubmissionId' => (string) Str::uuid(),

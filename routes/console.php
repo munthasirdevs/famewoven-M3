@@ -1,8 +1,10 @@
 <?php
 
+use App\Models\Workspace;
 use App\Services\AuthThrottleStore;
 use App\Services\OnboardingService;
 use App\Services\PortalSessionRegistry;
+use App\Support\WorkTaskNotices;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -35,3 +37,12 @@ Schedule::call(fn (): int => app(AuthThrottleStore::class)->purgeExpired())
 Schedule::call(fn (): int => app(PortalSessionRegistry::class)->purgeExpired(now()->timestamp))
     ->name('purge-expired-portal-sessions')
     ->hourly();
+
+Artisan::command('work:deliver-notices', function (): int {
+    $counts = WorkTaskNotices::run(Workspace::defaultId());
+    $this->info(sprintf('%d delivered, %d suppressed, %d failed.', $counts['delivered'], $counts['suppressed'], $counts['failed']));
+
+    return $counts['failed'] === 0 ? 0 : 1;
+})->purpose('Queue due reminders and deliver pending in-app Work notifications');
+
+Schedule::command('work:deliver-notices')->everyMinute();
