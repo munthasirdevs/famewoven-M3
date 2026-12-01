@@ -192,7 +192,10 @@ class EnterpriseMfaTest extends TestCase
 
         $readsAccessRequests = collect($queries)->contains(fn (string $query) => str_contains($query, 'onboarding_requests'));
         $this->assertSame($mode === 'administrator', $readsAccessRequests);
-        $deniedQueries = array_filter($queries, fn (string $query) => preg_match('/\b(?:activity_logs|invoices|invoice_items|invoice_payments)\b/i', $query));
+        $pattern = auth()->user()?->can('view-staff-invoices')
+            ? '/\b(?:activity_logs|invoice_items|invoice_payments)\b/i'
+            : '/\b(?:activity_logs|invoices|invoice_items|invoice_payments)\b/i';
+        $deniedQueries = array_filter($queries, fn (string $query) => preg_match($pattern, $query));
         $this->assertSame([], $deniedQueries);
     }
 

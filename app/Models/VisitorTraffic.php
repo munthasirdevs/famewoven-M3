@@ -238,7 +238,7 @@ class VisitorTraffic extends Model
 
     public function scopeVerifiedHumans($query)
     {
-        return $query->where('traffic_classification', self::CLASS_HUMAN);
+        return $query->where('is_bot', false)->where('traffic_classification', self::CLASS_HUMAN);
     }
 
     public static function classifyTraffic(?string $userAgent, bool $isInternal = false): string
