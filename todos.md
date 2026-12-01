@@ -11,7 +11,7 @@
 | Section / Module                                                                  |  Total  | Done  | Pending | Progress |
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
-| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |   6   |   16    |  27.3%   |
+| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |   7   |   15    |  31.8%   |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   0   |   18    |   0.0%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **10** | **301** | **3.2%** |
+| **TOTAL PLATFORM**                                                                | **311** | **11** | **300** | **3.5%** |
 
 ---
 
@@ -63,7 +63,7 @@ _Progress: 1 / 11 completed_
 
 ## Feature 1: Separate Role Logins
 
-_Progress: 6 / 22 completed_
+_Progress: 7 / 22 completed_
 
 ### Build Tasks
 
@@ -83,7 +83,9 @@ _Progress: 6 / 22 completed_
 
   **Verified.** Staff access requires an emailed invitation. External accounts receive their requested portal role after email verification and admin approval. Tests cover expired, replaced, and reused links, role boundaries, and preservation of the last active super administrator. The isolated suite passed 112 tests with 1,657 assertions. The integrated main checkout passed 27 onboarding and admin tests with 224 assertions. Live invitation mail delivery remains unverified.
 
-- [ ] **`1.5`** Require multifactor authentication for administrators, staff with finance access and anyone permitted to use God Settings. Offer passkeys and a supported recovery method. Enrollment is not complete until the user successfully demonstrates the new method. _(Spec L283)_
+- [x] **`1.5`** Require multifactor authentication for administrators, staff with finance access and anyone permitted to use God Settings. Offer passkeys and a supported recovery method. Enrollment is not complete until the user successfully demonstrates the new method. _(Spec L283)_
+
+  **Verified.** Privileged sign-in stays pending until a WebAuthn assertion or a single-use recovery code succeeds. The Finance and God Settings access grants use the same gate. Tests covered the email and operator setup paths, recovery-code reuse rejection, and a signed P-256 credential that remained provisional until a fresh user-verified assertion. The main checkout passed 122 tests with 1,774 assertions. Interactive browser and live delivery checks remain open.
 
 - [ ] **`1.6` Use the proposed throttling policy below.** Counters must be shared across all login pages and all running service instances; moving between login pages must not reset them. Check limits before performing expensive verification work. _(Spec L286)_
 

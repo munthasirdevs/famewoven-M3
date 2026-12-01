@@ -76,7 +76,7 @@ class EnterpriseOnboardingTest extends TestCase
         $invitation = OnboardingRequest::query()->where('email', $email)->sole();
         $tokenDigest = $invitation->getRawOriginal('token_digest');
 
-        $this->actingAs($administrator)->post('/admin/users', [
+        $this->actingAsWithMfa($administrator)->post('/admin/users', [
             'name' => 'Replacement invitee',
             'email' => $email,
             'role' => User::ROLE_EDITOR,
@@ -104,7 +104,7 @@ class EnterpriseOnboardingTest extends TestCase
         $superAdmin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
         $directory = route('admin.users.index');
 
-        $this->actingAs($superAdmin)->from($directory)->patch(route('admin.users.update', $superAdmin), [
+        $this->actingAsWithMfa($superAdmin)->from($directory)->patch(route('admin.users.update', $superAdmin), [
             'role' => User::ROLE_EDITOR,
             'status' => 'active',
         ])->assertRedirect($directory)->assertSessionHasErrors('role');
@@ -171,7 +171,7 @@ class EnterpriseOnboardingTest extends TestCase
         $this->assertGuest();
 
         $administrator = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
-        $this->actingAs($administrator)->post("/admin/onboarding/{$request->id}/approve")
+        $this->actingAsWithMfa($administrator)->post("/admin/onboarding/{$request->id}/approve")
             ->assertRedirect()->assertSessionDoesntHaveErrors();
 
         $this->assertSame(OnboardingStatus::Accepted, $request->refresh()->status);
@@ -224,7 +224,7 @@ class EnterpriseOnboardingTest extends TestCase
 
     private function inviteStaff(User $administrator, string $email, string $role = User::ROLE_EDITOR): string
     {
-        $this->actingAs($administrator)->from('/admin/users')->post('/admin/users', [
+        $this->actingAsWithMfa($administrator)->from('/admin/users')->post('/admin/users', [
             'name' => 'Invited staff member',
             'email' => $email,
             'role' => $role,

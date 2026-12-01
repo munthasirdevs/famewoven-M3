@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\User;
+use App\Services\MultiFactorSession;
+use App\Services\MultiFactorSetupCodes;
 use App\Services\OnboardingService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -24,3 +27,19 @@ Artisan::command('workspace:invite-first-administrator {email}', function (Onboa
 
     return 0;
 })->purpose('Send a verified invitation for the first workspace administrator');
+
+Artisan::command('workspace:mfa-setup-code {email}', function (MultiFactorSession $state, MultiFactorSetupCodes $codes): int {
+    $email = strtolower(trim((string) $this->argument('email')));
+    $users = User::query()->whereRaw('LOWER(email) = ?', [$email])->limit(2)->get();
+    $user = $users->count() === 1 ? $users->first() : null;
+    if (! $user?->isActive() || ! $user->requiresMultiFactor() || $state->hasEnrollment($user)) {
+        $this->error('An active privileged account that has never enrolled is required.');
+
+        return 1;
+    }
+
+    $this->info('Give this one-time code to the account holder through a private channel. It expires in 10 minutes.');
+    $this->line($codes->issueOperatorCode($user));
+
+    return 0;
+})->purpose('Issue a one-time code for the first MFA enrollment of a verified account holder');

@@ -108,8 +108,8 @@ class TrackVisitorTraffic
     protected function shouldSkipTracking(Request $request): bool
     {
         // Portal and recovery URLs can contain identifiers or recovery tokens.
-        if ($request->is('admin', 'admin/*', 'forgot-password', 'reset-password', 'reset-password/*', 'onboarding/*')
-            || $request->routeIs('portal.*', 'password.*', 'onboarding.*')) {
+        if ($request->is('admin', 'admin/*', 'forgot-password', 'reset-password', 'reset-password/*', 'onboarding/*', 'auth/mfa', 'auth/mfa/*')
+            || $request->routeIs('portal.*', 'password.*', 'onboarding.*', 'mfa.*')) {
             return true;
         }
 

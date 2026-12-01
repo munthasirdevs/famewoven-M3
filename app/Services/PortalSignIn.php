@@ -1,0 +1,48 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\Portal;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class PortalSignIn
+{
+    public function complete(
+        Request $request,
+        User $user,
+        Portal $portal,
+        bool $remember = false,
+        bool $verified = false,
+    ): RedirectResponse {
+        abort_unless($user->isActive() && $user->hasRole($portal->roles()), 403);
+        abort_if($user->requiresMultiFactor() && ! $verified, 403);
+
+        Auth::login($user, $remember && ! $verified);
+        $request->session()->regenerate();
+        $request->session()->forget('mfa');
+        if ($verified) {
+            $request->session()->put('mfa.verified', [
+                'user_id' => $user->getKey(),
+                'password_fingerprint' => MultiFactorSession::passwordFingerprint($user),
+            ]);
+        }
+
+        $user->update(['last_login_at' => now(), 'last_login_ip' => $request->ip()]);
+        ActivityLogger::log('auth.login', 'User authenticated successfully', [
+            'portal' => $portal->value,
+            'role' => $portal === Portal::Admin ? $user->staffRole() : $portal->roles()[0],
+            'mfa' => $verified,
+        ], $user);
+
+        $destination = $request->session()->pull('url.intended');
+        $portalUrl = url($portal->value);
+        if (! is_string($destination) || ($destination !== $portalUrl && ! str_starts_with($destination, $portalUrl.'/'))) {
+            $destination = route($portal->homeRoute());
+        }
+
+        return redirect()->to($destination)->with('success', "Welcome back, {$user->name}.");
+    }
+}

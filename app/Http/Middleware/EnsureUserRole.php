@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Enums\Portal;
+use App\Services\MultiFactorSession;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -38,6 +39,18 @@ class EnsureUserRole
                 return response()->json(['message' => 'Unauthenticated.'], 401);
             }
             return redirect()->route($login)->with('error', 'Your account is unavailable. Please contact your administrator.');
+        }
+
+        if ($user->requiresMultiFactor() && ! app(MultiFactorSession::class)->isVerified($request, $user)) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Sign in again to complete verification.'], 401);
+            }
+
+            return redirect()->guest(route($login))->with('error', 'Sign in again to complete verification.');
         }
 
         if (!$user->hasRole($roles ?: $portal->roles())) {

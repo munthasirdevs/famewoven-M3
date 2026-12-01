@@ -21,13 +21,13 @@ class AdminAuthTest extends TestCase
         $response->assertSee('Staff & Admin Access', false);
     }
 
-    public function test_admin_can_login_with_valid_credentials(): void
+    public function test_staff_can_login_with_valid_credentials(): void
     {
         $admin = User::create([
             'name' => 'Test Administrator',
             'email' => 'admin.login@example.test',
             'password' => Hash::make(self::PASSWORD),
-            'role' => User::ROLE_SUPER_ADMIN,
+            'role' => User::ROLE_EDITOR,
             'status' => 'active',
         ]);
 

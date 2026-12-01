@@ -9,14 +9,17 @@ use UnexpectedValueException;
 
 class SecurityMethod extends Model
 {
+    public const TYPE_PASSKEY = 'passkey';
+
     protected $fillable = ['user_id', 'credential_id', 'public_key', 'sign_count'];
 
-    protected $hidden = ['credential_digest', 'credential_id', 'public_key', 'sign_count'];
+    protected $hidden = ['credential_digest', 'credential_id', 'public_key', 'sign_count', 'credential_record'];
 
     protected function casts(): array
     {
         return [
             'sign_count' => 'integer',
+            'credential_record' => 'array',
             'verified_at' => 'datetime',
             'revoked_at' => 'datetime',
         ];

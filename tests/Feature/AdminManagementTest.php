@@ -72,7 +72,7 @@ class AdminManagementTest extends TestCase
 
     public function test_authenticated_user_can_access_dashboard(): void
     {
-        $response = $this->actingAs($this->admin)->get(route('admin.dashboard'));
+        $response = $this->actingAsWithMfa($this->admin)->get(route('admin.dashboard'));
 
         $response->assertStatus(200);
         $response->assertSee('Command Center');
@@ -143,7 +143,7 @@ class AdminManagementTest extends TestCase
         ]);
 
         // Admin gets CSV
-        $adminResponse = $this->actingAs($this->admin)->get(route('admin.strategy-calls.export'));
+        $adminResponse = $this->actingAsWithMfa($this->admin)->get(route('admin.strategy-calls.export'));
         $adminResponse->assertStatus(200);
         $this->assertStringContainsString('text/csv', $adminResponse->headers->get('Content-Type') ?? '');
 
@@ -164,12 +164,12 @@ class AdminManagementTest extends TestCase
             'status' => 'pending',
         ]);
 
-        $listResponse = $this->actingAs($this->admin)->get(route('admin.creators.index'));
+        $listResponse = $this->actingAsWithMfa($this->admin)->get(route('admin.creators.index'));
         $listResponse->assertStatus(200);
         $listResponse->assertSee('Peter Parker');
         $listResponse->assertSee('@spidey_daily');
 
-        $updateResponse = $this->actingAs($this->admin)->patch(route('admin.creators.update', $creator), [
+        $updateResponse = $this->actingAsWithMfa($this->admin)->patch(route('admin.creators.update', $creator), [
             'status' => 'accepted',
             'notes' => 'Verified engagement rate at 6.8%. Onboarding packet dispatched.',
         ]);
@@ -194,7 +194,7 @@ class AdminManagementTest extends TestCase
             'status' => 'accepted',
         ]);
 
-        $response = $this->actingAs($this->superAdmin)->get(route('admin.creators.export'));
+        $response = $this->actingAsWithMfa($this->superAdmin)->get(route('admin.creators.export'));
         $response->assertStatus(200);
         $this->assertStringContainsString('text/csv', $response->headers->get('Content-Type') ?? '');
     }
@@ -208,7 +208,7 @@ class AdminManagementTest extends TestCase
             'ip_address' => '127.0.0.1',
         ]);
 
-        $listResponse = $this->actingAs($this->admin)->get(route('admin.subscribers.index'));
+        $listResponse = $this->actingAsWithMfa($this->admin)->get(route('admin.subscribers.index'));
         $listResponse->assertStatus(200);
         $listResponse->assertSee('subscriber@enterprise.com');
 
@@ -221,12 +221,12 @@ class AdminManagementTest extends TestCase
         ]);
 
         // Admin can export subscribers
-        $exportResponse = $this->actingAs($this->admin)->get(route('admin.subscribers.export'));
+        $exportResponse = $this->actingAsWithMfa($this->admin)->get(route('admin.subscribers.export'));
         $exportResponse->assertStatus(200);
         $this->assertStringContainsString('text/csv', $exportResponse->headers->get('Content-Type') ?? '');
 
         // Admin can delete subscriber
-        $deleteResponse = $this->actingAs($this->admin)->delete(route('admin.subscribers.destroy', $subscriber));
+        $deleteResponse = $this->actingAsWithMfa($this->admin)->delete(route('admin.subscribers.destroy', $subscriber));
         $deleteResponse->assertRedirect();
         $this->assertDatabaseMissing('newsletter_subscriptions', [
             'id' => $subscriber->id,
@@ -243,7 +243,7 @@ class AdminManagementTest extends TestCase
             'user_agent' => 'PHPUnit Browser',
         ]);
 
-        $response = $this->actingAs($this->admin)->get(route('admin.logs.activity'));
+        $response = $this->actingAsWithMfa($this->admin)->get(route('admin.logs.activity'));
         $response->assertStatus(200);
         $response->assertSee('Activity Audit Trail');
         $response->assertSee('admin.test_action');
@@ -251,7 +251,7 @@ class AdminManagementTest extends TestCase
 
     public function test_system_logs_accessible_to_admin_and_forbidden_to_viewer(): void
     {
-        $adminResponse = $this->actingAs($this->admin)->get(route('admin.logs.system'));
+        $adminResponse = $this->actingAsWithMfa($this->admin)->get(route('admin.logs.system'));
         $adminResponse->assertStatus(200);
         $adminResponse->assertSee('Laravel Log Stream');
 
@@ -270,7 +270,7 @@ class AdminManagementTest extends TestCase
         $viewerResponse->assertStatus(403);
 
         // Super Admin gets 200
-        $superResponse = $this->actingAs($this->superAdmin)->get(route('admin.users.index'));
+        $superResponse = $this->actingAsWithMfa($this->superAdmin)->get(route('admin.users.index'));
         $superResponse->assertStatus(200);
         $superResponse->assertSee('Staff Governance & Roles');
     }
@@ -279,7 +279,7 @@ class AdminManagementTest extends TestCase
     {
         $staff = $this->editor;
 
-        $updateResponse = $this->actingAs($this->superAdmin)->patch(route('admin.users.update', $staff), [
+        $updateResponse = $this->actingAsWithMfa($this->superAdmin)->patch(route('admin.users.update', $staff), [
             'name' => $staff->name,
             'role' => 'admin',
             'status' => 'suspended',
@@ -292,7 +292,7 @@ class AdminManagementTest extends TestCase
             'status' => 'suspended',
         ]);
 
-        $deleteResponse = $this->actingAs($this->superAdmin)->delete(route('admin.users.destroy', $staff));
+        $deleteResponse = $this->actingAsWithMfa($this->superAdmin)->delete(route('admin.users.destroy', $staff));
         $deleteResponse->assertRedirect();
         $this->assertDatabaseMissing('users', [
             'id' => $staff->id,
@@ -301,7 +301,7 @@ class AdminManagementTest extends TestCase
 
     public function test_admin_cannot_delete_their_own_account(): void
     {
-        $response = $this->actingAs($this->superAdmin)->delete(route('admin.users.destroy', $this->superAdmin));
+        $response = $this->actingAsWithMfa($this->superAdmin)->delete(route('admin.users.destroy', $this->superAdmin));
 
         $response->assertRedirect();
         $response->assertSessionHas('error', 'You cannot delete your own administrative account.');

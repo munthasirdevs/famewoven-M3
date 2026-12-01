@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\ProfileController;
 use App\Http\Controllers\Admin\TrafficController;
 use App\Http\Controllers\Admin\OnboardingReviewController;
 use App\Http\Controllers\Auth\OnboardingController;
+use App\Http\Controllers\Auth\MultiFactorController;
 use App\Http\Controllers\Auth\PasswordRecoveryController;
 
 // Admin Authentication Routes (Guest accessible)
@@ -30,6 +31,24 @@ Route::get('/reset-password/{token}', [PasswordRecoveryController::class, 'showR
 Route::post('/reset-password', [PasswordRecoveryController::class, 'reset'])->name('password.update');
 Route::get('/onboarding/{token}', [OnboardingController::class, 'showClaim'])->name('onboarding.show');
 Route::post('/onboarding/{token}', [OnboardingController::class, 'claim'])->middleware('throttle:12,1')->name('onboarding.claim');
+
+Route::prefix('auth/mfa')->name('mfa.')->group(function () {
+    Route::get('/', [MultiFactorController::class, 'show'])->name('show');
+
+    Route::middleware('throttle:24,1')->group(function () {
+        Route::post('/email', [MultiFactorController::class, 'email'])->block(10, 10)->name('email');
+        Route::post('/setup', [MultiFactorController::class, 'verifySetup'])->block(10, 10)->name('setup.verify');
+        Route::post('/passkey/registration-options', [MultiFactorController::class, 'registrationOptions'])
+            ->block(10, 10)->name('passkey.registration');
+        Route::post('/passkey/register', [MultiFactorController::class, 'register'])->block(10, 10)->name('passkey.register');
+        Route::post('/passkey/assertion-options', [MultiFactorController::class, 'assertionOptions'])
+            ->block(10, 10)->name('passkey.assertion');
+        Route::post('/passkey/verify', [MultiFactorController::class, 'verify'])->block(10, 10)->name('passkey.verify');
+        Route::post('/recovery', [MultiFactorController::class, 'recover'])->block(10, 10)->name('recovery');
+    });
+
+    Route::post('/cancel', [MultiFactorController::class, 'cancel'])->block(10, 10)->name('cancel');
+});
 
 foreach ([Portal::Influencer, Portal::Partner, Portal::Client] as $portal) {
     Route::prefix($portal->value)->name($portal->routeName(''))->group(function () use ($portal) {

@@ -83,7 +83,7 @@ class EnterpriseAccountStatesTest extends TestCase
         ]);
         $updateRoute = route('admin.users.update', $staff);
 
-        $this->actingAs($administrator)->from(route('admin.users.index'))->patch($updateRoute, [
+        $this->actingAsWithMfa($administrator)->from(route('admin.users.index'))->patch($updateRoute, [
             'role' => User::ROLE_EDITOR,
             'status' => 'suspended',
         ])->assertRedirect(route('admin.users.index'))->assertSessionDoesntHaveErrors();
@@ -108,7 +108,7 @@ class EnterpriseAccountStatesTest extends TestCase
             'status' => $status,
         ]);
 
-        $this->actingAs($administrator)->from(route('admin.users.index'))->patch(route('admin.users.update', $staff), [
+        $this->actingAsWithMfa($administrator)->from(route('admin.users.index'))->patch(route('admin.users.update', $staff), [
             'role' => User::ROLE_EDITOR,
             'status' => 'active',
         ])->assertRedirect(route('admin.users.index'))->assertSessionHasErrors('status');
@@ -128,7 +128,7 @@ class EnterpriseAccountStatesTest extends TestCase
             'status' => $status,
         ]);
 
-        $this->actingAs($administrator)->from(route('admin.users.index'))->patch(route('admin.users.update', $staff), [
+        $this->actingAsWithMfa($administrator)->from(route('admin.users.index'))->patch(route('admin.users.update', $staff), [
             'name' => 'Updated Staff Name',
             'role' => User::ROLE_VIEWER,
             'status' => $status,

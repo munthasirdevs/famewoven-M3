@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Gate;
 
 class User extends Authenticatable
 {
@@ -115,6 +116,11 @@ class User extends Authenticatable
     public function canManageUsers(): bool
     {
         return $this->isAdmin();
+    }
+
+    public function requiresMultiFactor(): bool
+    {
+        return $this->isAdmin() || Gate::forUser($this)->any(['access-finance', 'access-god-settings']);
     }
 
     public function canManageSubmissions(): bool

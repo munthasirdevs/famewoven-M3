@@ -91,7 +91,7 @@ class EnterpriseIdentityStorageTest extends TestCase
         $staff->memberships()->create($otherGrant);
         $directory = route('admin.users.index');
 
-        $this->actingAs($administrator)->from($directory)->patch(route('admin.users.update', $staff), [
+        $this->actingAsWithMfa($administrator)->from($directory)->patch(route('admin.users.update', $staff), [
             'role' => User::ROLE_VIEWER,
             'status' => 'active',
         ])->assertRedirect($directory)->assertSessionDoesntHaveErrors();

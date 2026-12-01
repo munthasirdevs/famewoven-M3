@@ -6,17 +6,20 @@ use App\Enums\Portal;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\ActivityLogger;
+use App\Services\MultiFactorSession;
+use App\Services\PortalSignIn;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class AuthController extends Controller
 {
-    public function showLogin(Request $request)
+    public function showLogin(Request $request, MultiFactorSession $state)
     {
         $portal = Portal::forRequest($request);
         $user = $request->user();
 
-        if ($user && $user->isActive() && $user->hasRole($portal->roles())) {
+        if ($user && $user->isActive() && $user->hasRole($portal->roles())
+            && (! $user->requiresMultiFactor() || $state->isVerified($request, $user))) {
             return redirect()->route($portal->homeRoute());
         }
 
@@ -28,7 +31,7 @@ class AuthController extends Controller
         return view('portals.home', ['portal' => Portal::forRequest($request)->viewData()]);
     }
 
-    public function login(Request $request)
+    public function login(Request $request, MultiFactorSession $state, PortalSignIn $signIn)
     {
         $portal = Portal::forRequest($request);
         $credentials = $request->validate([
@@ -36,33 +39,24 @@ class AuthController extends Controller
             'password' => 'required|string|max:1024',
         ]);
 
-        $remember = $portal === Portal::Admin && $request->boolean('remember');
-        $allowsPortal = fn (User $user): bool => $user->isActive() && $user->hasRole($portal->roles());
+        $guard = Auth::guard('web');
+        if ($guard->validate($credentials)) {
+            $user = $guard->getLastAttempted();
+            if ($user instanceof User && $user->isActive() && $user->hasRole($portal->roles())) {
+                if (config('hashing.rehash_on_login', true)) {
+                    $guard->getProvider()->rehashPasswordIfRequired($user, $credentials);
+                }
 
-        if (Auth::attemptWhen($credentials, $allowsPortal, $remember)) {
-            $user = Auth::user();
+                if ($user->requiresMultiFactor()) {
+                    $state->begin($request, $user, $portal);
 
-            $user->update([
-                'last_login_at' => now(),
-                'last_login_ip' => $request->ip(),
-            ]);
+                    return redirect()->route('mfa.show');
+                }
 
-            $request->session()->regenerate();
+                $remember = $portal === Portal::Admin && $request->boolean('remember');
 
-            ActivityLogger::log(
-                'auth.login',
-                'User authenticated successfully',
-                ['portal' => $portal->value, 'role' => $portal === Portal::Admin ? $user->staffRole() : $portal->roles()[0]],
-                $user
-            );
-
-            $destination = $request->session()->pull('url.intended');
-            $portalUrl = url($portal->value);
-            if (! is_string($destination) || ($destination !== $portalUrl && ! str_starts_with($destination, $portalUrl.'/'))) {
-                $destination = route($portal->homeRoute());
+                return $signIn->complete($request, $user, $portal, $remember);
             }
-
-            return redirect()->to($destination)->with('success', "Welcome back, {$user->name}.");
         }
 
         ActivityLogger::log('auth.failed', 'Sign-in attempt rejected', ['portal' => $portal->value]);
