@@ -4,6 +4,7 @@ use App\Enums\Portal;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AnalyticsPreferenceController;
 use App\Http\Controllers\InquiryController;
+use App\Http\Controllers\InvoiceWorkspaceController;
 use App\Http\Controllers\NewsletterController;
 use App\Http\Controllers\Admin\AuthController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -68,6 +69,14 @@ foreach ([Portal::Influencer, Portal::Partner, Portal::Client] as $portal) {
         Route::post('/logout', [AuthController::class, 'logout'])->defaults('portal', $portal->value)->name('logout');
         Route::get('/', [AuthController::class, 'showPortal'])->defaults('portal', $portal->value)
             ->middleware('role')->name('home');
+        if ($portal === Portal::Client) {
+            Route::middleware('role')->prefix('invoices')->name('invoices.')->group(function () use ($portal) {
+                Route::get('/', [InvoiceWorkspaceController::class, 'clientIndex'])
+                    ->defaults('portal', $portal->value)->name('index');
+                Route::get('/{invoice}', [InvoiceWorkspaceController::class, 'clientShow'])
+                    ->whereNumber('invoice')->defaults('portal', $portal->value)->name('show');
+            });
+        }
         Route::prefix('security')->name('security')->middleware('role')->group(function () use ($portal) {
             Route::get('/', [AccountSecurityController::class, 'show'])->defaults('portal', $portal->value)->name('');
             Route::post('/sessions/end-all', [AccountSecurityController::class, 'revokeAll'])
@@ -90,6 +99,11 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
     Route::post('/dashboard/preferences', [DashboardController::class, 'preferences'])->name('dashboard.preferences');
     Route::post('/dashboard/search', [DashboardController::class, 'search'])
         ->middleware('throttle:30,1,dashboard-search:')->name('dashboard.search');
+
+    Route::middleware('can:view-staff-invoices')->prefix('invoices')->name('invoices.')->group(function () {
+        Route::get('/', [InvoiceWorkspaceController::class, 'staffIndex'])->name('index');
+        Route::get('/{invoice}', [InvoiceWorkspaceController::class, 'staffShow'])->whereNumber('invoice')->name('show');
+    });
 
     Route::get('/security', [AccountSecurityController::class, 'show'])->name('security');
     Route::post('/security/sessions/end-all', [AccountSecurityController::class, 'revokeAll'])->name('security.revoke-all');

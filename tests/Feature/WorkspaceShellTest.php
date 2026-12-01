@@ -42,6 +42,7 @@ class WorkspaceShellTest extends TestCase
         foreach (['logs.system', 'users.index', 'onboarding.index'] as $action) {
             $this->assertCount($canManage ? 1 : 0, $xpath->query(self::NAV_LINKS.'[@href="'.route("admin.{$action}").'"]'), $action);
         }
+        $this->assertCount($role === User::ROLE_SUPER_ADMIN ? 1 : 0, $xpath->query(self::NAV_LINKS.'[@href="'.route('admin.invoices.index').'"]'));
 
         $this->assertCount(1, $xpath->query(self::NAV_LINKS.'[@href="'.route('admin.dashboard').'" and @aria-current="page"]'));
         $refreshControls = '//ul[li/button[@data-dashboard-refresh-metrics] and li/a[@data-dashboard-refresh] and li/a[@data-dashboard-sign-in]]';
@@ -64,11 +65,13 @@ class WorkspaceShellTest extends TestCase
         $member = User::factory()->create(['role' => $role, 'status' => 'active']);
         $this->actingAsInPortal($member, $portal);
         $links = [route($portal->homeRoute()), route($portal->routeName('security'))];
+        if ($portal === Portal::Client) {
+            $links[] = route($portal->routeName('invoices.index'));
+        }
 
         foreach ($links as $url) {
             $xpath = $this->assertWorkspaceShell($this->get($url), $portal);
             $navigation = $xpath->query(self::NAV_LINKS);
-            $this->assertCount(2, $navigation);
             $this->assertEqualsCanonicalizing($links, array_map(fn ($link) => $link->getAttribute('href'), iterator_to_array($navigation)));
             $this->assertCount(1, $xpath->query(self::NAV_LINKS.'[@href="'.$url.'" and @aria-current="page"]'));
             $this->assertCount(0, $xpath->query('//*[@data-workspace-shell]//a[starts-with(@href, "'.url('/admin').'/") or starts-with(@href, "/admin/")]'));

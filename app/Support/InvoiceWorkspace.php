@@ -1,0 +1,245 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Workspace;
+use Brick\Math\BigDecimal;
+use Brick\Math\Exception\MathException;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use stdClass;
+
+class InvoiceWorkspace
+{
+    private const ISSUED_STATUSES = ['issued', 'partially_paid', 'paid'];
+
+    public static function scope(?int $clientId, string $asOf): Builder
+    {
+        $query = DB::table('invoices')->where('workspace_id', Workspace::defaultId());
+        if ($clientId === null) {
+            return $query;
+        }
+
+        return self::issued($query, $asOf)
+            ->where('client_id', $clientId)
+            ->where('shared_with_client_at', '<=', $asOf);
+    }
+
+    public static function filter(Builder $scope, array $filters, string $asOf): Builder
+    {
+        $query = clone $scope;
+        if (isset($filters['q'])) {
+            $pattern = '%'.strtr($filters['q'], ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $query->where(fn (Builder $search) => $search
+                ->whereRaw("invoice_number LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereRaw("client_name LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereRaw("project_reference LIKE ? ESCAPE '!'", [$pattern]));
+        }
+        if (isset($filters['from'])) {
+            $query->where('issue_date', '>=', $filters['from']);
+        }
+        if (isset($filters['to'])) {
+            $query->where('issue_date', '<=', $filters['to']);
+        }
+        if (isset($filters['client'])) {
+            $query->where('client_id', $filters['client']);
+        }
+        if (isset($filters['project'])) {
+            $query->where('project_reference', $filters['project']);
+        }
+        if (($filters['state'] ?? null) === 'issued') {
+            return self::issued($query, $asOf);
+        }
+        if (isset($filters['state'])) {
+            self::whereStatus($query, [$filters['state']]);
+        }
+
+        return $query;
+    }
+
+    public static function page(Builder $filter, array $filters, string $asOf): LengthAwarePaginator
+    {
+        $invoices = self::rows($filter)->orderByDesc('issue_date')->orderByDesc('id')
+            ->paginate(25)->appends($filters);
+        $invoices->setCollection(self::project($invoices->getCollection(), $asOf));
+
+        return $invoices;
+    }
+
+    public static function find(Builder $scope, string $id, string $asOf): stdClass
+    {
+        $id = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        abort_if($id === false, 404, '', ['Cache-Control' => 'private, no-store']);
+        $invoice = self::rows($scope)->where('id', $id)->first();
+        abort_if($invoice === null, 404, '', ['Cache-Control' => 'private, no-store']);
+
+        return self::project(collect([$invoice]), $asOf)->first();
+    }
+
+    public static function clientOptions(Builder $scope): array
+    {
+        return (clone $scope)->whereNotNull('client_id')
+            ->select('client_id')->selectRaw('MIN(client_name) AS option_name')->groupBy('client_id')
+            ->orderBy('option_name')->orderBy('client_id')->pluck('option_name', 'client_id')->all();
+    }
+
+    public static function currencyTotals(Builder $filter, string $asOf): array
+    {
+        $totals = [];
+        self::issued(self::rows($filter), $asOf)->chunkById(200, function (Collection $rows) use (&$totals, $asOf): void {
+            foreach (self::project($rows, $asOf) as $invoice) {
+                if ($invoice->currency === null) {
+                    continue;
+                }
+                $currency = $invoice->currency;
+                $totals[$currency] ??= ['issued_total' => BigDecimal::of('0.00'), 'outstanding' => BigDecimal::of('0.00'), 'unverified_count' => 0];
+
+                $issued = self::money($invoice->total);
+                if ($issued === null || $issued->isNegative()) {
+                    $totals[$currency]['issued_total'] = null;
+                } else {
+                    $totals[$currency]['issued_total'] = $totals[$currency]['issued_total']?->plus($issued);
+                }
+                if ($invoice->outstanding === null) {
+                    $totals[$currency]['outstanding'] = null;
+                    $totals[$currency]['unverified_count']++;
+                } else {
+                    $totals[$currency]['outstanding'] = $totals[$currency]['outstanding']?->plus($invoice->outstanding);
+                }
+            }
+        });
+        ksort($totals);
+
+        return array_map(static fn (array $total): array => [
+            'issued_total' => $total['issued_total']?->__toString(),
+            'outstanding' => $total['outstanding']?->__toString(),
+            'unverified_count' => $total['unverified_count'],
+        ], $totals);
+    }
+
+    private static function rows(Builder $query): Builder
+    {
+        $type = self::textCast($query);
+
+        return (clone $query)->select(['id', 'invoice_number', 'client_name', 'issue_date', 'due_date', 'currency', 'status', 'issued_at', 'project_reference'])
+            ->selectRaw("CAST(total AS {$type}) AS total, CAST(paid_amount AS {$type}) AS paid_amount");
+    }
+
+    private static function issued(Builder $query, string $asOf): Builder
+    {
+        return self::whereStatus($query, self::ISSUED_STATUSES)->where('issued_at', '<=', $asOf);
+    }
+
+    private static function whereStatus(Builder $query, array $statuses): Builder
+    {
+        // MySQL's default collation can compare mixed-case strings as the same state.
+        $column = self::usesMySql($query) ? DB::raw('CAST(status AS BINARY)') : 'status';
+
+        return $query->whereIn($column, $statuses);
+    }
+
+    private static function textCast(Builder $query): string
+    {
+        return self::usesMySql($query) ? 'CHAR' : 'VARCHAR(64)';
+    }
+
+    private static function usesMySql(Builder $query): bool
+    {
+        return in_array($query->getConnection()->getDriverName(), ['mysql', 'mariadb'], true);
+    }
+
+    private static function documentState(stdClass $invoice, string $asOf): string
+    {
+        if (in_array($invoice->status, ['draft', 'voided'], true)) {
+            return $invoice->status;
+        }
+
+        return $invoice->issued_at !== null && $invoice->issued_at <= $asOf && in_array($invoice->status, self::ISSUED_STATUSES, true)
+            ? 'issued' : 'verification_required';
+    }
+
+    private static function project(Collection $invoices, string $asOf): Collection
+    {
+        $issuedIds = $invoices->filter(static fn (stdClass $row): bool => self::documentState($row, $asOf) === 'issued')->pluck('id');
+        $query = DB::table('invoice_payments');
+        $type = self::textCast($query);
+        $payments = $issuedIds->isEmpty() ? collect() : $query->whereIn('invoice_id', $issuedIds)
+            ->get(['invoice_id', 'currency', 'confirmed_at', DB::raw("CAST(amount AS {$type}) AS amount")])->groupBy('invoice_id');
+
+        return $invoices->map(static function (stdClass $row) use ($payments, $asOf): stdClass {
+            $documentState = self::documentState($row, $asOf);
+            $total = self::money($row->total);
+            $currency = self::currency($row->currency);
+            [$paymentState, $outstanding] = $documentState === 'issued'
+                ? self::paymentState($row, $total, $currency, $payments->get($row->id, collect()), $asOf) : [null, null];
+
+            return (object) [
+                'id' => $row->id,
+                'invoice_number' => $row->invoice_number,
+                'client_name' => $row->client_name,
+                'issue_date' => $row->issue_date,
+                'due_date' => $row->due_date,
+                'currency' => $currency,
+                'total' => $total?->__toString(),
+                'outstanding' => $outstanding?->__toString(),
+                'payment_state' => $paymentState,
+                'document_state' => $documentState,
+                'project_reference' => $row->project_reference,
+            ];
+        });
+    }
+
+    private static function paymentState(stdClass $invoice, ?BigDecimal $total, ?string $currency, Collection $payments, string $asOf): array
+    {
+        $legacyPaid = self::money($invoice->paid_amount);
+        if ($total === null || $total->isNegative() || $currency === null || $legacyPaid === null || $legacyPaid->isNegative()) {
+            return ['verification_required', null];
+        }
+
+        $confirmed = BigDecimal::of('0.00');
+        foreach ($payments as $payment) {
+            $paymentCurrency = self::currency($payment->currency);
+            $confirmedAsOf = $payment->confirmed_at !== null && $payment->confirmed_at <= $asOf;
+            if (! $confirmedAsOf && $paymentCurrency !== null) {
+                continue;
+            }
+            $amount = self::money($payment->amount);
+            if (! $confirmedAsOf || $currency !== $paymentCurrency || $amount === null || ! $amount->isPositive()) {
+                return ['verification_required', null];
+            }
+            $confirmed = $confirmed->plus($amount);
+        }
+
+        $outstanding = $total->minus($confirmed);
+        if ($outstanding->isNegative() || $legacyPaid->isGreaterThan($confirmed)
+            || ($invoice->status === 'paid' && $outstanding->isPositive())
+            || ($invoice->status === 'partially_paid' && $confirmed->isZero())) {
+            return ['verification_required', null];
+        }
+
+        return [match (true) {
+            $total->isZero() => 'no_balance_due',
+            $confirmed->isZero() => 'unpaid',
+            $outstanding->isZero() => 'paid',
+            default => 'partially_paid',
+        }, $outstanding];
+    }
+
+    private static function currency(?string $value): ?string
+    {
+        $code = strtoupper(trim($value ?? ''));
+
+        return preg_match('/\A[A-Z]{3}\z/', $code) === 1 ? $code : null;
+    }
+
+    private static function money(?string $value): ?BigDecimal
+    {
+        try {
+            return $value === null ? null : BigDecimal::of($value)->toScale(2);
+        } catch (MathException) {
+            return null;
+        }
+    }
+}

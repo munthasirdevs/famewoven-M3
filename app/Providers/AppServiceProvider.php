@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Enums\Portal;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Passkeys\Passkeys;
@@ -27,6 +28,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::define('view-staff-invoices', static fn (User $user): bool => $user->isActive()
+            && $user->staffRole() !== null
+            && ($user->isSuperAdmin() || $user->can('access-finance')));
+
         $forceHttps = app()->isProduction() || config('app.force_https', false);
         if ($forceHttps) {
             URL::forceScheme('https');

@@ -13,7 +13,7 @@
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  21   |   1    |  95.5%   |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  13   |   5    |  72.2%   |
-| [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
+| [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   1   |   16    |   5.9%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   2   |   15    |  11.8%   |
 | [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |   0   |   20    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **37** | **274** | **11.9%** |
+| **TOTAL PLATFORM**                                                                | **311** | **38** | **273** | **12.2%** |
 
 ---
 
@@ -237,11 +237,13 @@ _Progress: 13 / 18 completed_
 
 ## Feature 3: Invoice System
 
-_Progress: 0 / 17 completed_
+_Progress: 1 / 17 completed_
 
 ### Build Tasks
 
-- [ ] **`INV01` Build the invoice workspace.** Provide a searchable list with customer, number, issue date, due date, currency, total, outstanding amount, and payment state. Filter by date, client, project, and state. Keep totals separated by currency unless a clearly labeled conversion has been applied. Make private invoices invisible to unrelated clients in both lists and direct links. _(Spec L523)_
+- [x] **`INV01` Build the invoice workspace.** Provide a searchable list with customer, number, issue date, due date, currency, total, outstanding amount, and payment state. Filter by date, client, project, and state. Keep totals separated by currency unless a clearly labeled conversion has been applied. Make private invoices invisible to unrelated clients in both lists and direct links. _(Spec L523)_
+
+  **Verified.** The read-only register supports literal search and issue-date, client, project, and document-state filters. The client list and private record links require the exact assigned account and an effective issue and share. Issued totals stay separate by currency. Only confirmed same-currency receipts reduce outstanding amounts, and inconclusive historical balances show that verification is required. The full SQLite suite passed 248 tests with 5,049 assertions. A staged-only copy without the local invoice models passed six invoice tests with 169 assertions. Chromium verified the client list, search, pagination, and detail controls at narrow width and 200% text size.
 
 - [ ] **`INV02` Provide three templates.** Start with Standard, Detailed Services, and Compact. Use the user's supplied layout when it becomes available. Allow authorized editors to change labels, spacing, terms, and optional fields. Store template revisions and provide a realistic sample preview before publishing a revision. Changing the design must never change financial calculations or remove required business fields. _(Spec L527)_
 
