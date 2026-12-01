@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\AccountStatus;
 use App\Enums\Portal;
+use Closure;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 
 class User extends Authenticatable
 {
@@ -40,6 +42,7 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'auth_epoch',
     ];
 
     /**
@@ -58,6 +61,12 @@ class User extends Authenticatable
 
     protected static function booted(): void
     {
+        static::updating(function (User $user): void {
+            if ($user->isDirty(['password', 'email', 'email_verified_at', 'status']) && ! $user->isDirty('auth_epoch')) {
+                $user->auth_epoch = Str::random(48);
+            }
+        });
+
         static::created(function (User $user): void {
             // Legacy provisioning sets an explicit role. The SQL default grants no access.
             $role = $user->getAttributes()['role'] ?? null;
@@ -71,8 +80,11 @@ class User extends Authenticatable
      * Role definitions
      */
     public const ROLE_SUPER_ADMIN = 'super_admin';
+
     public const ROLE_ADMIN = 'admin';
+
     public const ROLE_EDITOR = 'editor';
+
     public const ROLE_VIEWER = 'viewer';
 
     public static function roles(): array
@@ -140,16 +152,46 @@ class User extends Authenticatable
 
     public function grantWorkspaceRole(string $role): void
     {
-        $this->memberships()->firstOrCreate(['workspace_id' => Workspace::defaultId(), 'role' => $role]);
+        $this->changeWorkspaceRoles(fn (): bool => $this->addWorkspaceRole($role));
     }
 
     public function replaceStaffRole(string $role): void
     {
-        $this->grantWorkspaceRole($role);
-        $this->memberships()->inDefaultWorkspace()
-            ->whereIn('role', array_keys(self::roles()))
-            ->where('role', '!=', $role)
-            ->delete();
+        $this->changeWorkspaceRoles(function () use ($role): bool {
+            $granted = $this->addWorkspaceRole($role);
+            $removed = $this->memberships()->inDefaultWorkspace()
+                ->whereIn('role', array_keys(self::roles()))
+                ->where('role', '!=', $role)
+                ->delete();
+
+            return $granted || $removed > 0;
+        });
+    }
+
+    public function removeStaffRoles(): void
+    {
+        $this->changeWorkspaceRoles(fn (): bool => $this->memberships()->inDefaultWorkspace()
+            ->whereIn('role', array_keys(self::roles()))->delete() > 0);
+    }
+
+    private function addWorkspaceRole(string $role): bool
+    {
+        return $this->memberships()->firstOrCreate(['workspace_id' => Workspace::defaultId(), 'role' => $role])->wasRecentlyCreated;
+    }
+
+    private function changeWorkspaceRoles(Closure $change): void
+    {
+        $this->getConnection()->transaction(function () use ($change): void {
+            $user = $this->newModelQuery()->lockForUpdate()->findOrFail($this->getKey(), [$this->getKeyName(), 'auth_epoch']);
+            if (! $change()) {
+                return;
+            }
+
+            $user->auth_epoch = Str::random(48);
+            $user->save();
+            $this->auth_epoch = $user->auth_epoch;
+            $this->syncOriginalAttribute('auth_epoch');
+        });
     }
 
     public function scopeStaff(Builder $query): void

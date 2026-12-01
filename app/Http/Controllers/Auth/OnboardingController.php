@@ -6,6 +6,7 @@ use App\Enums\OnboardingStatus;
 use App\Enums\Portal;
 use App\Http\Controllers\Controller;
 use App\Services\OnboardingService;
+use App\Services\PortalSession;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -13,7 +14,10 @@ use Illuminate\Validation\Rules\Password;
 
 class OnboardingController extends Controller
 {
-    public function __construct(private readonly OnboardingService $onboarding) {}
+    public function __construct(
+        private readonly OnboardingService $onboarding,
+        private readonly PortalSession $sessions,
+    ) {}
 
     public function showSignup(Request $request): Response
     {
@@ -37,7 +41,7 @@ class OnboardingController extends Controller
     {
         $onboarding = $this->onboarding->liveRequest($token);
         $existing = $this->onboarding->matchingIdentity($onboarding->email);
-        $signedIn = $request->user();
+        $signedIn = $this->sessions->authenticatedUser($request);
         $requiresCurrentPassword = $existing && ! $signedIn && $this->onboarding->mayVerifyWithPassword($existing);
 
         return response()->view('onboarding.claim', [
@@ -53,7 +57,8 @@ class OnboardingController extends Controller
     {
         $onboarding = $this->onboarding->liveRequest($token);
         $existing = $this->onboarding->matchingIdentity($onboarding->email);
-        $details = $existing ? ($request->user() ? [] : $request->validate([
+        $signedIn = $this->sessions->authenticatedUser($request);
+        $details = $existing ? ($signedIn ? [] : $request->validate([
             'current_password' => ['required', 'string', 'max:1024'],
         ])) : $request->validate([
             'name' => ['required', 'string', 'max:255'],
@@ -65,9 +70,9 @@ class OnboardingController extends Controller
                 },
             ],
         ]);
-        $claimed = $this->onboarding->claim($token, $request->user(), $details);
-        if ($claimed->status === OnboardingStatus::Accepted && $request->user()) {
-            $request->session()->regenerate();
+        $claimed = $this->onboarding->claim($token, $signedIn, $details);
+        if ($claimed->status === OnboardingStatus::Accepted && $signedIn) {
+            $this->sessions->end($request);
         }
         $portal = Portal::tryFrom($claimed->purpose) ?? Portal::Admin;
         $notice = $claimed->status === OnboardingStatus::PendingApproval

@@ -99,7 +99,7 @@ class UserController extends Controller
             }
 
             $this->preserveAdministratorAccess($staff);
-            $staff->memberships()->inDefaultWorkspace()->whereIn('role', array_keys(User::roles()))->delete();
+            $staff->removeStaffRoles();
             if ($staff->memberships()->exists()) {
                 ActivityLogger::log('admin.staff_access_revoked', "Removed staff access for {$staff->name}", ['id' => $staff->id]);
 

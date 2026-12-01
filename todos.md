@@ -11,7 +11,7 @@
 | Section / Module                                                                  |  Total  | Done  | Pending | Progress |
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
-| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |   9   |   13    |  40.9%   |
+| [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  10   |   12    |  45.5%   |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   0   |   18    |   0.0%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **13** | **298** | **4.2%** |
+| **TOTAL PLATFORM**                                                                | **311** | **14** | **297** | **4.5%** |
 
 ---
 
@@ -63,7 +63,7 @@ _Progress: 1 / 11 completed_
 
 ## Feature 1: Separate Role Logins
 
-_Progress: 9 / 22 completed_
+_Progress: 10 / 22 completed_
 
 ### Build Tasks
 
@@ -95,7 +95,9 @@ _Progress: 9 / 22 completed_
 
   **Verified.** Admitted requests receive the same public response and enqueue encrypted work. Eligible recipients get 15-minute single-use links. A completed reset keeps membership and MFA in force and queues an encrypted confirmation. Tests verified queue persistence, replay rejection, expiry, and the pending MFA challenge after reset. The main checkout passed 133 tests with 2,228 assertions. Live mail delivery remains an open acceptance check.
 
-- [ ] **`1.8`** Create a session after successful authentication, replace its identifier after login and privilege changes, and end it on logout. Use encrypted connections and a narrowly scoped session cookie: Secure permits transmission only over encrypted connections, HttpOnly prevents page content from reading its value, and an explicitly selected SameSite policy limits when other sites can cause it to be sent. These protections do not replace permission checks or request-forgery protection. Proposed expiry is 30 minutes of inactivity for external users, 15 minutes for privileged users and eight hours overall; these are product defaults. Enforce expiry on the service, warn beforehand and preserve safe drafts. Passive presence heartbeats and dashboard refreshes must not keep a session alive indefinitely. [SEC4] _(Spec L293)_
+- [x] **`1.8`** Create a session after successful authentication, replace its identifier after login and privilege changes, and end it on logout. Use encrypted connections and a narrowly scoped session cookie: Secure permits transmission only over encrypted connections, HttpOnly prevents page content from reading its value, and an explicitly selected SameSite policy limits when other sites can cause it to be sent. These protections do not replace permission checks or request-forgery protection. Proposed expiry is 30 minutes of inactivity for external users, 15 minutes for privileged users and eight hours overall; these are product defaults. Enforce expiry on the service, warn beforehand and preserve safe drafts. Passive presence heartbeats and dashboard refreshes must not keep a session alive indefinitely. [SEC4] _(Spec L293)_
+
+  **Verified.** The server enforces the 15-minute and 30-minute idle limits and the eight-hour maximum. Login rotates the session ID. Logout and access changes invalidate prior sessions. Tests covered copied cookies, passive refreshes, CSRF, HTTPS cookie flags, and invitation acceptance after expiry. Chromium with simulated session responses verified the warning and safe draft recovery in the same tab after the same account signs in. The main checkout passed 146 tests with 2,424 assertions.
 
 - [ ] **`1.9`** Provide an account security page showing active sessions, approximate device descriptions and last activity. Allow the user to end another session or all sessions. Never promise precise physical location from an address or device description. _(Spec L302)_
 

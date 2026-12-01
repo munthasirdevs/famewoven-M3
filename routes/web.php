@@ -17,6 +17,7 @@ use App\Http\Controllers\Admin\OnboardingReviewController;
 use App\Http\Controllers\Auth\OnboardingController;
 use App\Http\Controllers\Auth\MultiFactorController;
 use App\Http\Controllers\Auth\PasswordRecoveryController;
+use App\Http\Controllers\Auth\PortalSessionController;
 
 // Admin Authentication Routes (Guest accessible)
 Route::prefix('admin')->name('admin.')->group(function () {
@@ -31,6 +32,9 @@ Route::get('/reset-password/{token}', [PasswordRecoveryController::class, 'showR
 Route::post('/reset-password', [PasswordRecoveryController::class, 'reset'])->name('password.update');
 Route::get('/onboarding/{token}', [OnboardingController::class, 'showClaim'])->name('onboarding.show');
 Route::post('/onboarding/{token}', [OnboardingController::class, 'claim'])->middleware('throttle:12,1')->name('onboarding.claim');
+
+Route::get('/auth/session', PortalSessionController::class)->name('portal.session.status');
+Route::post('/auth/session/activity', PortalSessionController::class)->name('portal.session.activity');
 
 Route::prefix('auth/mfa')->name('mfa.')->group(function () {
     Route::get('/', [MultiFactorController::class, 'show'])->name('show');

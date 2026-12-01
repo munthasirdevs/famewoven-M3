@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Portal;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -45,7 +46,7 @@ class EnterprisePortalLoginTest extends TestCase
         $this->from('/admin/login')->post('/admin/login', ['email' => $user->email, 'password' => 'password'])
             ->assertRedirect('/admin/login')->assertSessionHasErrors('email');
         $this->assertGuest();
-        $this->actingAs($user->fresh())->get("/{$portal}")->assertOk()->assertSee($label);
+        $this->actingAsInPortal($user->fresh(), Portal::from($portal))->get("/{$portal}")->assertOk()->assertSee($label);
         $this->get('/admin/dashboard')->assertForbidden();
         $this->getJson('/admin/traffic/visitors')->assertForbidden();
     }

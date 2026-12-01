@@ -87,7 +87,8 @@ class OnboardingService
 
             $user = $this->matchingIdentity($onboarding->email, lock: true);
             if ($user) {
-                abort_unless($user->isActive() && (! $authenticated || $authenticated->is($user)), 403);
+                abort_unless($user->isActive() && (! $authenticated
+                    || ($authenticated->is($user) && $authenticated->auth_epoch === $user->auth_epoch)), 403);
                 if (! $authenticated) {
                     abort_unless($this->mayVerifyWithPassword($user), 403);
                     if (! Hash::check($details['current_password'] ?? '', $user->password)) {

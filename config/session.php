@@ -32,7 +32,8 @@ return [
     |
     */
 
-    'lifetime' => (int) env('SESSION_LIFETIME', 120),
+    // The portal enforces its own idle deadline. Storage must allow an eight-hour session.
+    'lifetime' => max(480, (int) env('SESSION_LIFETIME', 480)),
 
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 
@@ -103,6 +104,11 @@ return [
 
     'store' => env('SESSION_STORE'),
 
+    // Serialize requests that share a session so a concurrent save cannot restore old state.
+    'block' => true,
+    'block_store' => env('APP_ENV') === 'testing' ? 'array' : 'database',
+    'block_lock_seconds' => 60,
+
     /*
     |--------------------------------------------------------------------------
     | Session Sweeping Lottery
@@ -156,7 +162,7 @@ return [
     |
     */
 
-    'domain' => env('SESSION_DOMAIN'),
+    'domain' => null,
 
     /*
     |--------------------------------------------------------------------------
@@ -169,7 +175,7 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    'secure' => env('APP_ENV') === 'production' || env('SESSION_SECURE_COOKIE', false),
 
     /*
     |--------------------------------------------------------------------------
@@ -182,7 +188,7 @@ return [
     |
     */
 
-    'http_only' => env('SESSION_HTTP_ONLY', true),
+    'http_only' => true,
 
     /*
     |--------------------------------------------------------------------------
@@ -199,7 +205,7 @@ return [
     |
     */
 
-    'same_site' => env('SESSION_SAME_SITE', 'lax'),
+    'same_site' => 'lax',
 
     /*
     |--------------------------------------------------------------------------

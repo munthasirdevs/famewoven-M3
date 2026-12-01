@@ -92,7 +92,7 @@ class AdminManagementTest extends TestCase
             'status' => 'pending',
         ]);
 
-        $response = $this->actingAs($this->editor)->get(route('admin.strategy-calls.index'));
+        $response = $this->actingAsInPortal($this->editor)->get(route('admin.strategy-calls.index'));
 
         $response->assertStatus(200);
         $response->assertSee('Bruce Wayne');
@@ -112,11 +112,11 @@ class AdminManagementTest extends TestCase
             'status' => 'pending',
         ]);
 
-        $detailResponse = $this->actingAs($this->editor)->get(route('admin.strategy-calls.show', $call));
+        $detailResponse = $this->actingAsInPortal($this->editor)->get(route('admin.strategy-calls.show', $call));
         $detailResponse->assertStatus(200);
         $detailResponse->assertSee('Diana Prince');
 
-        $updateResponse = $this->actingAs($this->editor)->patch(route('admin.strategy-calls.update', $call), [
+        $updateResponse = $this->actingAsInPortal($this->editor)->patch(route('admin.strategy-calls.update', $call), [
             'status' => 'reviewed',
             'notes' => 'Scheduled initial discovery call for next Tuesday.',
         ]);
@@ -148,7 +148,7 @@ class AdminManagementTest extends TestCase
         $this->assertStringContainsString('text/csv', $adminResponse->headers->get('Content-Type') ?? '');
 
         // Viewer is forbidden (403)
-        $viewerResponse = $this->actingAs($this->viewer)->get(route('admin.strategy-calls.export'));
+        $viewerResponse = $this->actingAsInPortal($this->viewer)->get(route('admin.strategy-calls.export'));
         $viewerResponse->assertStatus(403);
     }
 
@@ -213,7 +213,7 @@ class AdminManagementTest extends TestCase
         $listResponse->assertSee('subscriber@enterprise.com');
 
         // Toggle to unsubscribed
-        $toggleResponse = $this->actingAs($this->editor)->patch(route('admin.subscribers.toggle', $subscriber));
+        $toggleResponse = $this->actingAsInPortal($this->editor)->patch(route('admin.subscribers.toggle', $subscriber));
         $toggleResponse->assertRedirect();
         $this->assertDatabaseHas('newsletter_subscriptions', [
             'id' => $subscriber->id,
@@ -255,18 +255,18 @@ class AdminManagementTest extends TestCase
         $adminResponse->assertStatus(200);
         $adminResponse->assertSee('Laravel Log Stream');
 
-        $viewerResponse = $this->actingAs($this->viewer)->get(route('admin.logs.system'));
+        $viewerResponse = $this->actingAsInPortal($this->viewer)->get(route('admin.logs.system'));
         $viewerResponse->assertStatus(403);
     }
 
     public function test_user_management_restricted_to_admins(): void
     {
         // Editor gets 403
-        $editorResponse = $this->actingAs($this->editor)->get(route('admin.users.index'));
+        $editorResponse = $this->actingAsInPortal($this->editor)->get(route('admin.users.index'));
         $editorResponse->assertStatus(403);
 
         // Viewer gets 403
-        $viewerResponse = $this->actingAs($this->viewer)->get(route('admin.users.index'));
+        $viewerResponse = $this->actingAsInPortal($this->viewer)->get(route('admin.users.index'));
         $viewerResponse->assertStatus(403);
 
         // Super Admin gets 200
@@ -312,7 +312,7 @@ class AdminManagementTest extends TestCase
 
     public function test_user_can_update_profile_and_password(): void
     {
-        $profileResponse = $this->actingAs($this->editor)->patch(route('admin.profile.update'), [
+        $profileResponse = $this->actingAsInPortal($this->editor)->patch(route('admin.profile.update'), [
             'name' => 'Updated Operations Lead',
             'email' => 'operations.lead@example.test',
         ]);
@@ -324,7 +324,7 @@ class AdminManagementTest extends TestCase
             'email' => 'operations.lead@example.test',
         ]);
 
-        $passwordResponse = $this->actingAs($this->editor)->patch(route('admin.profile.password'), [
+        $passwordResponse = $this->actingAsInPortal($this->editor->fresh())->patch(route('admin.profile.password'), [
             'current_password' => self::PASSWORD,
             'password' => self::UPDATED_PASSWORD,
             'password_confirmation' => self::UPDATED_PASSWORD,

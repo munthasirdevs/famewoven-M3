@@ -11,13 +11,15 @@ use Throwable;
 
 class PortalSignIn
 {
-    public function __construct(private readonly LoginThrottle $throttle) {}
+    public function __construct(
+        private readonly LoginThrottle $throttle,
+        private readonly PortalSession $sessions,
+    ) {}
 
     public function complete(
         Request $request,
         User $user,
         Portal $portal,
-        bool $remember = false,
         bool $verified = false,
     ): RedirectResponse {
         abort_unless($user->isActive() && $user->hasRole($portal->roles()), 403);
@@ -30,8 +32,9 @@ class PortalSignIn
             abort(503, 'Sign-in is temporarily unavailable. Try again shortly.', ['Retry-After' => '60']);
         }
 
-        Auth::login($user, $remember && ! $verified);
+        Auth::login($user);
         $request->session()->regenerate();
+        $this->sessions->start($request, $user, $portal);
         $request->session()->forget('mfa');
         if ($verified) {
             $request->session()->put('mfa.verified', [

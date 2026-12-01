@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Middleware\EnforceHttps;
+use App\Http\Middleware\EnsureUserRole;
+use App\Http\Middleware\TrackVisitorTraffic;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -11,13 +14,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [
-            \App\Http\Middleware\TrackVisitorTraffic::class,
-            \App\Http\Middleware\EnforceHttps::class,
-        ]);
+        $middleware->web(
+            prepend: [EnforceHttps::class],
+            append: [TrackVisitorTraffic::class],
+        );
 
         $middleware->alias([
-            'role' => \App\Http\Middleware\EnsureUserRole::class,
+            'role' => EnsureUserRole::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

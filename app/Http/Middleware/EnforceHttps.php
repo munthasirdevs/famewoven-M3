@@ -23,6 +23,11 @@ class EnforceHttps
 
         if ($request->secure() || config('app.force_https', false)) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+            foreach ($response->headers->getCookies() as $cookie) {
+                if ($cookie->getName() === config('session.cookie')) {
+                    $response->headers->setCookie($cookie->withSecure(true));
+                }
+            }
         }
 
         return $response;

@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Enums\Portal;
 use App\Services\MultiFactorSession;
+use App\Services\PortalSession;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -11,6 +12,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class EnsureUserRole
 {
+    public function __construct(private readonly PortalSession $sessions) {}
+
     /**
      * Handle an incoming request.
      *
@@ -24,7 +27,7 @@ class EnsureUserRole
 
         if (!Auth::check()) {
             if ($request->expectsJson()) {
-                return response()->json(['message' => 'Unauthenticated.'], 401);
+                return $this->unauthenticated($login, 'Unauthenticated.');
             }
             return redirect()->guest(route($login))->with('error', 'Please sign in to access this workspace.');
         }
@@ -32,25 +35,31 @@ class EnsureUserRole
         $user = Auth::user();
 
         if (!$user->isActive()) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            $this->sessions->end($request);
             if ($request->expectsJson()) {
-                return response()->json(['message' => 'Unauthenticated.'], 401);
+                return $this->unauthenticated($login, 'Unauthenticated.');
             }
             return redirect()->route($login)->with('error', 'Your account is unavailable. Please contact your administrator.');
         }
 
         if ($user->requiresMultiFactor() && ! app(MultiFactorSession::class)->isVerified($request, $user)) {
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            $this->sessions->end($request);
 
             if ($request->expectsJson()) {
-                return response()->json(['message' => 'Sign in again to complete verification.'], 401);
+                return $this->unauthenticated($login, 'Sign in again to complete verification.');
             }
 
             return redirect()->guest(route($login))->with('error', 'Sign in again to complete verification.');
+        }
+
+        if ($this->sessions->state($request, $user) === null) {
+            $this->sessions->end($request);
+
+            if ($request->expectsJson()) {
+                return $this->unauthenticated($login, 'Sign in again to continue.');
+            }
+
+            return redirect()->guest(route($login))->with('error', 'Your session ended. Sign in again to continue.');
         }
 
         if (!$user->hasRole($roles ?: $portal->roles())) {
@@ -60,6 +69,20 @@ class EnsureUserRole
             abort(403, 'You do not have permission to access this workspace.');
         }
 
-        return $next($request);
+        // Browser navigations and form submissions initiated by the user count as activity.
+        if ($request->header('Sec-Fetch-Mode') === 'navigate' && $request->header('Sec-Fetch-User') === '?1') {
+            $this->sessions->state($request, $user, activity: true);
+        }
+
+        $response = $next($request);
+        $response->headers->set('Cache-Control', 'no-store, private');
+
+        return $response;
+    }
+
+    private function unauthenticated(string $login, string $message): Response
+    {
+        return response()->json(['message' => $message, 'sign_in' => route($login)], 401)
+            ->header('Cache-Control', 'no-store, private');
     }
 }

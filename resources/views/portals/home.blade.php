@@ -18,3 +18,7 @@
     </form>
   </div>
 @endsection
+
+@push('portal-dialogs')
+  @include('portals.session', ['sessionSignInUrl' => route($portal['login'])])
+@endpush

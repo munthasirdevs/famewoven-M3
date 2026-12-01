@@ -25,5 +25,6 @@
       <a class="portal-link" href="{{ route('home') }}">Return to the public website</a>
     </footer>
   </div>
+  @stack('portal-dialogs')
 </body>
 </html>

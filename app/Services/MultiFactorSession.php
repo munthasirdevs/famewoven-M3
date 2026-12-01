@@ -16,13 +16,14 @@ class MultiFactorSession
         }
 
         $request->session()->regenerate(true);
-        $request->session()->forget('mfa');
+        $request->session()->forget(['mfa', 'portal_session']);
         $request->session()->put('mfa.pending', [
             'user_id' => $user->getKey(),
             'portal' => $portal->value,
             'expires_at' => now()->addMinutes(10)->timestamp,
             'password_fingerprint' => self::passwordFingerprint($user),
             'email_fingerprint' => hash('sha256', $user->email),
+            'auth_epoch' => (string) $user->auth_epoch,
             'password_origin' => $passwordOrigin,
             'setup_nonce' => bin2hex(random_bytes(32)),
         ]);
@@ -45,6 +46,7 @@ class MultiFactorSession
         $user = User::query()->find($pending['user_id']);
         if (! $user?->isActive() || ! $user->requiresMultiFactor()
             || ! $user->hasRole($this->portal($request)->roles())
+            || ($pending['auth_epoch'] ?? null) !== (string) $user->auth_epoch
             || ($pending['email_fingerprint'] ?? null) !== hash('sha256', $user->email)
             || ! $this->hasMatchingPassword($pending, $user)) {
             return null;

@@ -185,7 +185,7 @@ class TrafficAndPrivacyTest extends TestCase
         $this->assertStringContainsString('text/csv', $adminResponse->headers->get('Content-Type') ?? '');
 
         // Viewer is forbidden (403)
-        $viewerResponse = $this->actingAs($this->viewer)->get(route('admin.traffic.export'));
+        $viewerResponse = $this->actingAsInPortal($this->viewer)->get(route('admin.traffic.export'));
         $viewerResponse->assertStatus(403);
     }
 

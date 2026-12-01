@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\ActivityLogger;
 use App\Services\LoginThrottle;
 use App\Services\MultiFactorSession;
+use App\Services\PortalSession;
 use App\Services\PortalSignIn;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,13 +19,10 @@ use Throwable;
 
 class AuthController extends Controller
 {
-    public function showLogin(Request $request, MultiFactorSession $state)
+    public function showLogin(Request $request, PortalSession $sessions)
     {
         $portal = Portal::forRequest($request);
-        $user = $request->user();
-
-        if ($user && $user->isActive() && $user->hasRole($portal->roles())
-            && (! $user->requiresMultiFactor() || $state->isVerified($request, $user))) {
+        if ($sessions->authenticatedUser($request)?->hasRole($portal->roles())) {
             return redirect()->route($portal->homeRoute());
         }
 
@@ -68,9 +66,7 @@ class AuthController extends Controller
                     return redirect()->route('mfa.show');
                 }
 
-                $remember = $portal === Portal::Admin && $request->boolean('remember');
-
-                return $signIn->complete($request, $user, $portal, $remember);
+                return $signIn->complete($request, $user, $portal);
             }
         }
 

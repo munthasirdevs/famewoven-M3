@@ -43,12 +43,6 @@
       </div>
 
       <div class="portal-meta">
-        @if ($portal['slug'] === 'admin')
-          <label class="portal-remember">
-            <input type="checkbox" name="remember" value="1">
-            <span>Remember session</span>
-          </label>
-        @endif
         <a class="portal-link" href="{{ route('password.request', ['portal' => $portal['slug']]) }}">Forgot your password?</a>
       </div>
 

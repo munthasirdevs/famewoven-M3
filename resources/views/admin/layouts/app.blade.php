@@ -319,6 +319,7 @@
       }
     });
   </script>
+  @include('portals.session', ['sessionSignInUrl' => route('admin.login')])
   @stack('scripts')
 </body>
 </html>
