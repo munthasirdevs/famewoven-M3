@@ -87,6 +87,7 @@ if (portalSessionDialog && typeof portalSessionDialog.showModal === 'function') 
   function markExpired() {
     if (phase !== 'expired') {
       document.dispatchEvent(new Event('portal-session-expired'));
+      for (const content of document.querySelectorAll('[data-portal-session-private]')) content.remove();
       for (const input of document.querySelectorAll('input[type="password"], input[autocomplete="current-password"], input[autocomplete="new-password"], input[autocomplete="one-time-code"]')) {
         input.value = '';
       }

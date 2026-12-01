@@ -84,6 +84,12 @@
       </form>
   </dialog>
 
+  @if (request()->query('action') === 'invite')
+    <script data-open-staff-invitation>
+      document.getElementById('invite-staff-dialog')?.showModal();
+    </script>
+  @endif
+
   <!-- Users Table -->
   <div class="glass rounded-3xl border border-white/10 overflow-hidden">
     <div class="overflow-x-auto" role="region" aria-label="Workspace users" tabindex="0">

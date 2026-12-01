@@ -182,6 +182,12 @@
       <p class="dashboard-read-only">You have read-only access to these workspace records.</p>
     @endif
 
+    @include('admin.partials.dashboard-search-form', [
+      'heading' => 'Search workspace records',
+      'inviteStaff' => $dashboardMode === 'administrator',
+      'protectedOnDashboard' => true,
+    ])
+
     <section class="dashboard-cards" aria-label="Workspace summaries" data-dashboard-protected>
       @foreach ($cards as $card)
         @php($checkedAt = $card['checkedAt']?->copy()->setTimezone($dashboardTimezone))

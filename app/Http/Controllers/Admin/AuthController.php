@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\OnboardingStatus;
 use App\Enums\Portal;
 use App\Exceptions\LoginRestricted;
 use App\Http\Controllers\Controller;
@@ -36,6 +37,9 @@ class AuthController extends Controller
     public function showPortal(Request $request)
     {
         $portal = Portal::forRequest($request);
+        $status = $request->query('status');
+        $accessStatus = is_string($status) ? OnboardingStatus::tryFrom($status) : null;
+
         try {
             $accessRequests = OnboardingRequest::query()
                 ->where('workspace_id', Workspace::defaultId())
@@ -43,6 +47,7 @@ class AuthController extends Controller
                 ->where('purpose', $portal->value)
                 ->whereIn('role', $portal->roles())
                 ->whereNotNull('verified_at')
+                ->when($accessStatus, fn ($query, OnboardingStatus $status) => $query->where('status', $status->value))
                 ->latest('verified_at')
                 ->latest('id')
                 ->limit(5)
@@ -58,6 +63,7 @@ class AuthController extends Controller
         return view('portals.home', [
             'portal' => $portal->viewData(),
             'accessRequests' => $accessRequests,
+            'accessStatus' => $accessStatus,
         ]);
     }
 

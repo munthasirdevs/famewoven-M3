@@ -12,7 +12,7 @@
 | :-------------------------------------------------------------------------------- | :-----: | :---: | :-----: | :------: |
 | [Foundations and Scope](#foundations-and-scope)                                   |   11    |   1   |   10    |   9.1%   |
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  21   |   1    |  95.5%   |
-| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   9   |   9    |  50.0%   |
+| [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  10   |   8    |  55.6%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   2   |   15    |  11.8%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **33** | **278** | **10.6%** |
+| **TOTAL PLATFORM**                                                                | **311** | **34** | **277** | **10.9%** |
 
 ---
 
@@ -159,7 +159,7 @@ _Progress: 21 / 22 completed_
 
 ## Feature 2: Enterprise Dashboard
 
-_Progress: 9 / 18 completed_
+_Progress: 10 / 18 completed_
 
 ### Build Tasks
 
@@ -195,7 +195,9 @@ _Progress: 9 / 18 completed_
 
   **Progress.** Staff previews distinguish an empty queue, a selected date range with no matches, and an unavailable source. Manual refresh announces loading, and permission loss, session expiry, and connection failure have distinct next actions. External workspaces retain navigation and offer a retry when access history is unavailable. All 222 tests passed with 4,411 assertions, and Chromium verified retry, keyboard focus, sign-in recovery, and permission-loss behavior. Setup-specific feedback remains open for modules that require configuration.
 
-- [ ] **`2.09` Add scoped search and quick actions.** Search should cover only permitted records and should not reveal restricted titles, snippets, owners, or counts. Creation actions open the relevant module with clear ownership and required fields rather than creating incomplete records silently. _(Spec L469)_
+- [x] **`2.09` Add scoped search and quick actions.** Search should cover only permitted records and should not reveal restricted titles, snippets, owners, or counts. Creation actions open the relevant module with clear ownership and required fields rather than creating incomplete records silently. _(Spec L469)_
+
+  **Verified.** Staff search applies role and date scope to strategy inquiries and creator applications. Editors search pending records. Results contain eligible names, companies, or handles and links to the existing protected detail pages. External users can filter their own verified access history. The administrator-only invitation shortcut opens the existing form and requires an explicit submission. All 232 tests passed with 4,503 assertions, including scope, literal matching, query privacy, CSRF, and source outages.
 
 - [ ] **`2.10` Add a notification centre.** Group repeated reminders, mark items read, and link to permitted records. A task assignment or failed export can notify its responsible user. Sensitive details stay out of notification previews when the recipient no longer has access. Group chat is excluded. _(Spec L472)_
 

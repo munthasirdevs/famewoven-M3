@@ -14,11 +14,17 @@ use App\Models\Workspace;
 use App\Support\DashboardDateRange;
 use Closure;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class DashboardController extends Controller
 {
@@ -47,21 +53,98 @@ class DashboardController extends Controller
         ])->header('Cache-Control', 'no-store, private');
     }
 
-    private function dashboardData(Request $request, bool $includeRecent): array
+    public function search(Request $request): Response|JsonResponse|RedirectResponse
     {
-        $dashboardMode = match ($request->user()?->staffRole()) {
+        $dashboardMode = $this->dashboardMode($request);
+        $dashboardDateRange = null;
+        try {
+            $dashboardDateRange = DashboardDateRange::fromRequest($request);
+            $validated = Validator::make([
+                'dashboard_query' => $request->isJson() ? $request->json('dashboard_query') : $request->post('dashboard_query'),
+            ], [
+                'dashboard_query' => ['bail', 'required', 'string', 'min:2', 'max:100'],
+            ], attributes: ['dashboard_query' => 'search term'])->validate();
+        } catch (ValidationException $error) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $error->getMessage(), 'errors' => $error->errors()], 422);
+            }
+
+            return redirect()->route('admin.dashboard', $dashboardDateRange?->destinationParameters() ?? [])
+                ->withErrors($error->errors());
+        }
+
+        [$strategyCalls, $creators] = $this->submissionQueries($dashboardDateRange);
+        $parameters = $dashboardDateRange?->destinationParameters() ?? [];
+        if ($dashboardMode === 'editor') {
+            $strategyCalls->where('status', 'pending');
+            $creators->where('status', 'pending');
+            $parameters['list_status'] = 'pending';
+        }
+
+        $literal = strtr($validated['dashboard_query'], ['!' => '!!', '%' => '!%', '_' => '!_']);
+        $pattern = '%'.$literal.'%';
+        $dashboardSearchResults = [
+            $this->searchGroup('Strategy inquiries', $strategyCalls, 'admin.strategy-calls.show', ['company_name', 'name'], $pattern, $parameters),
+            $this->searchGroup('Creator applications', $creators, 'admin.creators.show', ['name', 'handle'], $pattern, $parameters),
+        ];
+
+        if ($request->expectsJson()) {
+            return response()->json(['groups' => $dashboardSearchResults]);
+        }
+
+        return response()->view('admin.dashboard-search', compact('dashboardMode', 'dashboardDateRange', 'dashboardSearchResults'))
+            ->header('Referrer-Policy', 'no-referrer');
+    }
+
+    private function searchGroup(string $label, Builder $query, string $route, array $columns, string $pattern, array $parameters): array
+    {
+        [$title, $context] = $columns;
+        $data = $this->readSource($query->getModel()->getTable().'-search', function () use ($query, $title, $context, $pattern): array {
+            $records = $query->where(function (Builder $matches) use ($title, $context, $pattern): void {
+                $matches->whereRaw("{$title} LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("{$context} LIKE ? ESCAPE '!'", [$pattern]);
+            })->latest()->orderByDesc('id')->limit(5)->get(['id', $title, $context]);
+
+            return ['records' => $records];
+        });
+
+        return [
+            'label' => $label,
+            'records' => ($data['records'] ?? collect())->map(fn ($record): array => [
+                'title' => Str::limit($record->{$title}, 100),
+                'context' => Str::limit($record->{$context}, 100),
+                'href' => route($route, [$record, ...$parameters]),
+            ])->all(),
+            'available' => isset($data['records']),
+        ];
+    }
+
+    private function dashboardMode(Request $request): string
+    {
+        return match ($request->user()?->staffRole()) {
             User::ROLE_SUPER_ADMIN, User::ROLE_ADMIN => 'administrator',
             User::ROLE_EDITOR => 'editor',
             User::ROLE_VIEWER => 'viewer',
             default => abort(403),
         };
+    }
 
-        $dashboardDateRange = DashboardDateRange::fromRequest($request);
-        $dates = $dashboardDateRange?->destinationParameters() ?? [];
+    private function submissionQueries(?DashboardDateRange $range): array
+    {
         $strategyCalls = StrategyCall::query();
         $creators = CreatorApplication::query();
-        $dashboardDateRange?->apply($strategyCalls);
-        $dashboardDateRange?->apply($creators);
+        $range?->apply($strategyCalls);
+        $range?->apply($creators);
+
+        return [$strategyCalls, $creators];
+    }
+
+    private function dashboardData(Request $request, bool $includeRecent): array
+    {
+        $dashboardMode = $this->dashboardMode($request);
+        $dashboardDateRange = DashboardDateRange::fromRequest($request);
+        $dates = $dashboardDateRange?->destinationParameters() ?? [];
+        [$strategyCalls, $creators] = $this->submissionQueries($dashboardDateRange);
         $pendingCalls = (clone $strategyCalls)->where('status', 'pending');
         $pendingCreators = (clone $creators)->where('status', 'pending');
         $pending = ['status' => 'pending', ...$dates];

@@ -6,11 +6,11 @@
   $canManageWorkspace = in_array($staffRole, [\App\Models\User::ROLE_SUPER_ADMIN, \App\Models\User::ROLE_ADMIN], true);
   $workspaceRole = $workspaceIsAdmin ? (\App\Models\User::roles()[$staffRole] ?? 'Staff') : $workspaceLabel;
   $workspaceTitle = $workspaceIsAdmin ? 'Command Center' : $workspaceLabel.' workspace';
-  $showNavigationCounts = !request()->routeIs('admin.dashboard');
+  $showNavigationCounts = !request()->routeIs('admin.dashboard', 'admin.dashboard.search');
 
   $navGroups = $workspaceIsAdmin ? [
     ['links' => [
-      ['title' => 'Dashboard', 'route' => 'admin.dashboard'],
+      ['title' => 'Dashboard', 'route' => 'admin.dashboard', 'match' => 'admin.dashboard*'],
     ]],
     ['title' => 'Forms & Telemetry', 'links' => [
       ['title' => 'Strategy Inquiries', 'route' => 'admin.strategy-calls.index', 'match' => 'admin.strategy-calls.*',
