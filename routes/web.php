@@ -103,11 +103,15 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
             Route::get('/tasks', 'browse')->name('tasks.index');
             Route::post('/task-filters', 'saveFilters')->name('tasks.filters');
             Route::patch('/tasks/{task}/transition', 'transitionTask')->whereUuid('task')->name('tasks.transition');
+            Route::post('/tasks/{task}/checklist', 'storeChecklistItem')->whereUuid('task')->name('tasks.checklist.store');
+            Route::patch('/tasks/{task}/checklist/{item}', 'updateChecklistItem')->whereUuid(['task', 'item'])->name('tasks.checklist.update');
             Route::middleware('can:create-work')->group(function () {
                 Route::get('/projects/create', 'createProject')->name('projects.create');
                 Route::post('/projects', 'storeProject')->name('projects.store');
                 Route::get('/projects/{project}/tasks/create', 'createTask')->whereUuid('project')->name('tasks.create');
                 Route::post('/projects/{project}/tasks', 'storeTask')->whereUuid('project')->name('tasks.store');
+                Route::get('/tasks/{task}/subtasks/create', 'createSubtask')->whereUuid('task')->name('tasks.subtasks.create');
+                Route::post('/tasks/{task}/subtasks', 'storeSubtask')->whereUuid('task')->name('tasks.subtasks.store');
                 Route::patch('/tasks/{task}/status', 'moveTask')->whereUuid('task')->name('tasks.status');
             });
             Route::get('/projects/{project}', 'showProject')->whereUuid('project')->name('projects.show');

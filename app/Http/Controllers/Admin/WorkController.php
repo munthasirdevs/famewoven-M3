@@ -218,13 +218,18 @@ class WorkController extends Controller
         return $this->inAdmin($request, function (User $actor, string $role, int $workspace) use ($project): Response {
             $record = $this->project($actor, $role, $workspace, $project);
             $asOf = Date::now('UTC')->toDateTimeString();
-            $tasks = $this->tasks($actor, $role, $workspace)->where('work_tasks.project_id', $record->id)
+            $visibleTasks = $this->tasks($actor, $role, $workspace)->where('work_tasks.project_id', $record->id);
+            $topLevel = (clone $visibleTasks)->where('work_tasks.status', '<>', 'cancelled')
+                ->whereNotExists(fn (Builder $parent) => $parent->selectRaw('1')->from('work_task_subtasks')
+                    ->whereColumn('work_task_subtasks.child_task_id', 'work_tasks.id'));
+            $tasks = $visibleTasks
                 ->orderByDesc('work_tasks.created_at')->orderByDesc('work_tasks.id')
                 ->paginate(25)->through(fn (stdClass $task): stdClass => $this->schedule($task, $actor, $role, $asOf));
 
             return $this->view('projects.show', [
                 'project' => $record,
                 'tasks' => $tasks,
+                'taskProgress' => $this->progress($topLevel, 'work_tasks.status', 'done'),
                 'priorities' => WorkTaskFilters::PRIORITIES,
                 'canCreateTask' => $this->managesProject($actor, $role, $record),
             ]);
@@ -235,17 +240,37 @@ class WorkController extends Controller
     {
         return $this->inAdmin($request, function (User $actor, string $role, int $workspace) use ($project): Response {
             $record = $this->project($actor, $role, $workspace, $project, managed: true);
-            $staff = $this->activeStaffChoices($workspace);
 
-            return $this->view('tasks.create', [
-                'project' => $record,
-                'assignees' => $staff,
-                'reviewers' => $staff,
-                'statuses' => WorkTaskWorkflow::STARTER_STATES,
-                'priorities' => WorkTaskFilters::PRIORITIES,
-                'submissionId' => (string) Str::uuid(),
-            ]);
+            return $this->taskCreationView($record, $workspace);
         });
+    }
+
+    public function createSubtask(Request $request, string $task): Response
+    {
+        return $this->inAdmin($request, function (User $actor, string $role, int $workspace) use ($task): Response {
+            $parent = $this->requiredRow($this->tasks($actor, $role, $workspace)->where('work_tasks.id', strtolower($task))
+                ->select(['work_tasks.id', 'work_tasks.title', 'work_tasks.project_id', 'work_tasks.status']));
+            $project = $this->project($actor, $role, $workspace, $parent->project_id, managed: true);
+            $this->assertBreakdownEditable($parent);
+
+            return $this->taskCreationView($project, $workspace, $parent);
+        });
+    }
+
+    private function taskCreationView(stdClass $project, int $workspace, ?stdClass $parent = null): Response
+    {
+        $staff = $this->activeStaffChoices($workspace);
+
+        return $this->view('tasks.create', [
+            'project' => $project,
+            'parentTask' => $parent,
+            'canRequireSubtask' => $parent?->status !== 'in_review',
+            'assignees' => $staff,
+            'reviewers' => $staff,
+            'statuses' => WorkTaskWorkflow::STARTER_STATES,
+            'priorities' => WorkTaskFilters::PRIORITIES,
+            'submissionId' => (string) Str::uuid(),
+        ]);
     }
 
     public function storeTask(Request $request, string $project): Response
@@ -256,41 +281,136 @@ class WorkController extends Controller
             $id = $this->write($actor, function (User $current, string $currentRole) use ($workspace, $project, $input, $submission, $hash, $returnUrl): string {
                 $record = $this->requiredRow($this->projects($current, $currentRole, $workspace, managed: true)
                     ->where('work_projects.id', strtolower($project))->lockForUpdate());
-                $identity = ['project_id' => $record->id, 'created_by' => $current->getKey(), 'submission_id' => $submission];
-                $existing = DB::table('work_tasks')->where($identity)->lockForUpdate()->first(['id', 'request_hash']);
-                if ($existing !== null) {
-                    return $this->replay($existing, $hash);
-                }
 
-                $data = $this->validateInput($input, $this->taskRules($input), $returnUrl);
-                $assignee = isset($data['assignee_id']) ? (int) $data['assignee_id'] : null;
-                $reviewer = isset($data['reviewer_id']) ? (int) $data['reviewer_id'] : null;
-                if ($assignee !== null) {
-                    $this->assertActiveStaff($workspace, $assignee, 'assignee_id', $returnUrl);
-                }
-                if ($reviewer !== null && $reviewer !== $assignee) {
-                    $this->assertActiveStaff($workspace, $reviewer, 'reviewer_id', $returnUrl);
-                }
-                $kind = $data['deadline_kind'];
-
-                return $this->insert('work_tasks', $identity + [
-                    'title' => $data['title'],
-                    'description' => $data['description'] ?? null,
-                    'assignee_user_id' => $assignee,
-                    'review_required' => $reviewer !== null,
-                    'reviewer_user_id' => $reviewer,
-                    'status' => $data['status'],
-                    'priority' => $data['priority'] ?? 'normal',
-                    'start_date' => $data['start_date'] ?? null,
-                    'deadline_kind' => $kind,
-                    'due_on' => $kind === 'date' ? $data['due_date'] : null,
-                    'due_at' => $kind === 'time' ? $data['due_date'].' '.$data['due_time'].':00' : null,
-                    'due_timezone' => $kind === 'time' ? 'UTC' : null,
-                    'request_hash' => $hash,
-                ]);
+                return $this->persistTask($current, $workspace, $record->id, $input, $submission, $hash, $returnUrl);
             }, workspace: $workspace);
 
             return redirect()->route('admin.work.tasks.show', ['task' => $id], 303)->withHeaders(self::HEADERS);
+        });
+    }
+
+    public function storeSubtask(Request $request, string $task): Response
+    {
+        return $this->inAdmin($request, function (User $actor, string $role, int $workspace) use ($request, $task): Response {
+            $task = strtolower($task);
+            $returnUrl = route('admin.work.tasks.subtasks.create', ['task' => $task]);
+            [$input, $submission, $hash] = $this->submission($request, $returnUrl, context: "subtask\0".$task."\0");
+            $id = $this->write($actor, function (User $current, string $currentRole) use ($workspace, $task, $input, $submission, $hash, $returnUrl): string {
+                [$parent] = $this->lockTask($current, $currentRole, $workspace, $task, managed: true);
+
+                return $this->persistTask($current, $workspace, $parent->project_id, $input, $submission, $hash, $returnUrl, $parent);
+            }, workspace: $workspace);
+
+            return redirect()->route('admin.work.tasks.show', ['task' => $id], 303)->withHeaders(self::HEADERS);
+        });
+    }
+
+    private function persistTask(User $actor, int $workspace, string $project, array $input, string $submission, string $hash, string $returnUrl, ?stdClass $parent = null): string
+    {
+        $identity = ['project_id' => $project, 'created_by' => $actor->getKey(), 'submission_id' => $submission];
+        $existing = DB::table('work_tasks')->where($identity)->lockForUpdate()->first(['id', 'request_hash']);
+        if ($existing !== null) {
+            return $this->replay($existing, $hash);
+        }
+
+        $rules = $this->taskRules($input);
+        if ($parent !== null) {
+            $this->assertBreakdownEditable($parent);
+            $rules['is_required'] = ['sometimes', 'required', 'boolean'];
+        }
+        $data = $this->validateInput($input, $rules, $returnUrl);
+        $required = (bool) ($data['is_required'] ?? true);
+        abort_if($parent?->status === 'in_review' && $required, 409, 'A task in review can only accept optional subtasks.', self::HEADERS);
+        $assignee = isset($data['assignee_id']) ? (int) $data['assignee_id'] : null;
+        $reviewer = isset($data['reviewer_id']) ? (int) $data['reviewer_id'] : null;
+        if ($assignee !== null) {
+            $this->assertActiveStaff($workspace, $assignee, 'assignee_id', $returnUrl);
+        }
+        if ($reviewer !== null && $reviewer !== $assignee) {
+            $this->assertActiveStaff($workspace, $reviewer, 'reviewer_id', $returnUrl);
+        }
+        $kind = $data['deadline_kind'];
+
+        $id = $this->insert('work_tasks', $identity + [
+            'title' => $data['title'],
+            'description' => $data['description'] ?? null,
+            'assignee_user_id' => $assignee,
+            'review_required' => $reviewer !== null,
+            'reviewer_user_id' => $reviewer,
+            'status' => $data['status'],
+            'priority' => $data['priority'] ?? 'normal',
+            'start_date' => $data['start_date'] ?? null,
+            'deadline_kind' => $kind,
+            'due_on' => $kind === 'date' ? $data['due_date'] : null,
+            'due_at' => $kind === 'time' ? $data['due_date'].' '.$data['due_time'].':00' : null,
+            'due_timezone' => $kind === 'time' ? 'UTC' : null,
+            'request_hash' => $hash,
+        ]);
+        if ($parent !== null) {
+            DB::table('work_task_subtasks')->insert(['parent_task_id' => $parent->id, 'child_task_id' => $id, 'is_required' => $required]);
+        }
+
+        return $id;
+    }
+
+    public function storeChecklistItem(Request $request, string $task): Response
+    {
+        return $this->inAdmin($request, function (User $actor, string $role, int $workspace) use ($request, $task): Response {
+            $returnUrl = route('admin.work.tasks.show', ['task' => strtolower($task)]);
+            [$input, $submission, $hash] = $this->submission($request, $returnUrl);
+            $this->write($actor, function (User $current, string $currentRole) use ($workspace, $task, $input, $submission, $hash, $returnUrl): void {
+                [$record, $project] = $this->lockTask($current, $currentRole, $workspace, $task);
+                abort_unless($this->managesChecklist($current, $currentRole, $project, $record), 403, '', self::HEADERS);
+                $identity = ['task_id' => $record->id, 'created_by' => $current->getKey(), 'submission_id' => $submission];
+                $existing = DB::table('work_task_checklist_items')->where($identity)->lockForUpdate()->first(['id', 'request_hash']);
+                if ($existing !== null) {
+                    $this->replay($existing, $hash);
+
+                    return;
+                }
+
+                $this->assertBreakdownEditable($record);
+                $data = $this->validateInput($input, ['title' => self::DETAILS['title']], $returnUrl);
+                $this->insert('work_task_checklist_items', $identity + ['title' => $data['title'], 'request_hash' => $hash]);
+            }, ability: 'view-work', workspace: $workspace);
+
+            return redirect()->to($returnUrl, 303, self::HEADERS)->with('workStatus', 'Checklist item saved.');
+        });
+    }
+
+    public function updateChecklistItem(Request $request, string $task, string $item): Response
+    {
+        return $this->inAdmin($request, function (User $actor, string $role, int $workspace) use ($request, $task, $item): Response {
+            $input = $this->body($request);
+            $returnUrl = route('admin.work.tasks.show', ['task' => strtolower($task)]);
+            $changed = $this->write($actor, function (User $current, string $currentRole) use ($workspace, $task, $item, $input, $returnUrl): bool {
+                [$record, $project] = $this->lockTask($current, $currentRole, $workspace, $task);
+                abort_unless($this->managesChecklist($current, $currentRole, $project, $record), 403, '', self::HEADERS);
+                $query = DB::table('work_task_checklist_items')->where('task_id', $record->id)->where('id', strtolower($item));
+                $checklistItem = $this->requiredRow((clone $query)->lockForUpdate()->select(['is_checked', 'revision']));
+                $this->assertBreakdownEditable($record);
+                $data = $this->validateInput($input, [
+                    'checked' => ['required', 'boolean'],
+                    'revision' => ['required', 'integer', 'min:1', 'max:4294967295'],
+                ], $returnUrl);
+                $revision = (int) $data['revision'];
+                $this->assertCurrentRevision((int) $checklistItem->revision === $revision, 'checklist item');
+                $checked = (bool) $data['checked'];
+                if ((bool) $checklistItem->is_checked === $checked) {
+                    return false;
+                }
+
+                $this->assertCurrentRevision($revision < 4294967295, 'checklist item');
+                $saved = $query->where('revision', $revision)->update([
+                    'is_checked' => $checked, 'revision' => $revision + 1, 'updated_at' => Date::now('UTC')->toDateTimeString(),
+                ]);
+                $this->assertCurrentRevision($saved === 1, 'checklist item');
+
+                return true;
+            }, ability: 'view-work', workspace: $workspace);
+
+            return redirect()->to($returnUrl, 303, self::HEADERS)
+                ->with('workStatus', $changed ? 'Checklist item updated.' : 'Checklist item is unchanged.');
         });
     }
 
@@ -306,9 +426,11 @@ class WorkController extends Controller
                 ]));
             $record = $this->project($actor, $role, $workspace, $item->project_id);
             $item->review_required = (bool) $item->review_required;
+            $manager = $this->managesProject($actor, $role, $record);
             $item->available_actions = WorkTaskWorkflow::availableActions(
-                $item, $actor, $this->managesProject($actor, $role, $record), $actor->can('approve-any-task-review'),
+                $item, $actor, $manager, $actor->can('approve-any-task-review'),
             );
+            $editable = isset(WorkTaskWorkflow::ACTIVE_STATES[$item->status]);
 
             return $this->view('tasks.show', [
                 'project' => $record,
@@ -317,8 +439,52 @@ class WorkController extends Controller
                 'priorities' => WorkTaskFilters::PRIORITIES,
                 'blockers' => isset($item->available_actions['block']) ? $this->activeStaffChoices($workspace) : [],
                 'transitions' => $this->taskTransitions($item->id, $workspace),
-            ]);
+                'canCreateSubtask' => $editable && $manager,
+                'canEditChecklist' => $editable && $this->managesChecklist($actor, $role, $record, $item),
+                'checklistSubmissionId' => (string) Str::uuid(),
+            ] + $this->taskBreakdown($actor, $role, $workspace, $item));
         });
+    }
+
+    private function taskBreakdown(User $actor, string $role, int $workspace, stdClass $task): array
+    {
+        $scope = $this->tasks($actor, $role, $workspace)->where('work_tasks.project_id', $task->project_id);
+        $parent = (clone $scope)->join('work_task_subtasks as links', 'links.parent_task_id', '=', 'work_tasks.id')
+            ->where('links.child_task_id', $task->id)->select(['work_tasks.id', 'work_tasks.title', 'work_tasks.status'])->first();
+        $children = $scope->join('work_task_subtasks as links', 'links.child_task_id', '=', 'work_tasks.id')
+            ->where('links.parent_task_id', $task->id);
+        $required = (clone $children)->where('links.is_required', true);
+        $checklist = DB::table('work_task_checklist_items')->where('task_id', $task->id);
+
+        return [
+            'parentTask' => $parent,
+            'subtasks' => $children->select([
+                'work_tasks.id', 'work_tasks.title', 'work_tasks.status', 'assignees.name as assignee_name', 'links.is_required',
+            ])->orderBy('work_tasks.created_at')->orderBy('work_tasks.id')->paginate(15, pageName: 'subtask_page'),
+            'subtaskProgress' => $this->progress($required, 'work_tasks.status', 'done'),
+            'checklist' => (clone $checklist)->orderBy('created_at')->orderBy('id')->paginate(15, [
+                'id', 'title', 'is_checked', 'revision',
+            ], 'checklist_page'),
+            'checklistProgress' => $this->progress($checklist, 'is_checked', true),
+        ];
+    }
+
+    private function progress(Builder $query, string $column, string|bool $completed): array
+    {
+        $field = $query->getGrammar()->wrap($column);
+        $counts = $query->select([])->selectRaw('COUNT(*) AS total, SUM(CASE WHEN '.$field.' = ? THEN 1 ELSE 0 END) AS done', [$completed])->first();
+
+        return ['done' => (int) $counts->done, 'total' => (int) $counts->total];
+    }
+
+    private function managesChecklist(User $actor, string $role, stdClass $project, stdClass $task): bool
+    {
+        return $this->managesProject($actor, $role, $project) || (int) $task->assignee_user_id === (int) $actor->getKey();
+    }
+
+    private function assertBreakdownEditable(stdClass $task): void
+    {
+        abort_unless(isset(WorkTaskWorkflow::ACTIVE_STATES[$task->status]), 409, 'This task must be reopened before its subtasks or checklist can change.', self::HEADERS);
     }
 
     private function taskTransitions(string $task, int $workspace): LengthAwarePaginator
@@ -395,9 +561,9 @@ class WorkController extends Controller
         }
     }
 
-    private function assertCurrentRevision(bool $current): void
+    private function assertCurrentRevision(bool $current, string $record = 'task'): void
     {
-        abort_unless($current, 409, 'This task changed. Reload the task view to try again.', self::HEADERS);
+        abort_unless($current, 409, 'This '.$record.' changed. Reload the task view to try again.', self::HEADERS);
     }
 
     private function lockTask(User $actor, string $role, int $workspace, string $id, bool $managed = false): array
@@ -581,14 +747,14 @@ class WorkController extends Controller
         }, attempts: 3);
     }
 
-    private function submission(Request $request, string $returnUrl): array
+    private function submission(Request $request, string $returnUrl, string $context = ''): array
     {
         $input = $this->body($request);
         $validated = $this->validateInput($input, ['submission_id' => ['required', 'string', 'uuid']], $returnUrl);
         unset($input['submission_id']);
         ksort($input);
 
-        return [$input, strtolower($validated['submission_id']), hash('sha256', json_encode($input, JSON_THROW_ON_ERROR))];
+        return [$input, strtolower($validated['submission_id']), hash('sha256', $context.json_encode($input, JSON_THROW_ON_ERROR))];
     }
 
     private function body(Request $request): array

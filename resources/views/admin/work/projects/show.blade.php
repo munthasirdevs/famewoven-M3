@@ -30,6 +30,10 @@
           <a class="workspace-action workspace-action--primary" href="{{ route('admin.work.tasks.create', ['project' => $project->id]) }}">New task</a>
         @endif
       </div>
+      <div data-work-project-progress>
+        <p>{{ $taskProgress['done'] }} of {{ $taskProgress['total'] }} top-level tasks complete</p>
+        <p class="work-muted">Progress counts visible top-level tasks and excludes cancelled tasks.</p>
+      </div>
       @if ($tasks->isEmpty())
         @if ($tasks->total() > 0)
           <div class="workspace-empty">

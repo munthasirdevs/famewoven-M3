@@ -20,6 +20,12 @@
           <dt>Project</dt>
           <dd>{{ $project->title }}</dd>
         </div>
+        @if (isset($parentTask))
+          <div>
+            <dt>Parent task</dt>
+            <dd><a class="work-link" href="{{ route('admin.work.tasks.show', ['task' => $parentTask->id]) }}" data-work-task-parent>{{ $parentTask->title }}</a></dd>
+          </div>
+        @endif
         <div>
           <dt>Status</dt>
           <dd data-work-task-status>@include('admin.work.tasks.status')</dd>
@@ -84,6 +90,8 @@
     @if ($task->available_actions !== [])
       @include('admin.work.tasks.transition-actions')
     @endif
+    @include('admin.work.tasks.subtasks')
+    @include('admin.work.tasks.checklist')
     @include('admin.work.tasks.history')
   </div>
 @endsection

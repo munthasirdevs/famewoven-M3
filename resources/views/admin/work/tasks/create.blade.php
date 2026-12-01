@@ -1,7 +1,12 @@
 @extends('layouts.workspace', ['workspacePortal' => $portal])
 
-@section('title', 'New task')
-@section('header_title', 'New task')
+@php
+  $isSubtask = isset($parentTask);
+  $formTitle = $isSubtask ? 'New subtask' : 'New task';
+@endphp
+
+@section('title', $formTitle)
+@section('header_title', $formTitle)
 
 @include('admin.work.styles')
 
@@ -15,6 +20,7 @@
   $oldAssignee = old('assignee_id', '');
   $oldAssignee = is_scalar($oldAssignee) ? (string) $oldAssignee : '';
   $oldReviewer = old('reviewer_id', '');
+  $oldRequirement = old('is_required', true);
   $oldDeadline = old('deadline_kind', 'none');
   $dateValue = static fn (string $name): string => is_string(old($name)) ? old($name) : '';
   $deadlineTypes = ['none' => 'None', 'date' => 'Date only', 'time' => 'Date and time'];
@@ -24,18 +30,51 @@
 @section('content')
   <div class="work-page" data-portal-session-private>
     <div class="work-actions">
-      <a class="work-link" href="{{ route('admin.work.projects.show', ['project' => $project->id]) }}">Back to project</a>
+      @if ($isSubtask)
+        <a class="work-link" href="{{ route('admin.work.tasks.show', ['task' => $parentTask->id]) }}">Back to parent task</a>
+      @else
+        <a class="work-link" href="{{ route('admin.work.projects.show', ['project' => $project->id]) }}">Back to project</a>
+      @endif
     </div>
-    <form class="workspace-panel work-stack" method="POST" action="{{ route('admin.work.tasks.store', ['project' => $project->id]) }}"
-      aria-labelledby="work-task-form-heading" data-work-task-form>
+    <form class="workspace-panel work-stack" method="POST" action="{{ $isSubtask
+      ? route('admin.work.tasks.subtasks.store', ['task' => $parentTask->id])
+      : route('admin.work.tasks.store', ['project' => $project->id]) }}"
+      aria-labelledby="work-task-form-heading" data-work-task-form @if ($isSubtask) data-work-subtask-form @endif>
       @csrf
       <input type="hidden" name="submission_id" value="{{ $submissionId }}">
       <div>
-        <h2 id="work-task-form-heading">Task details</h2>
-        <p class="work-muted">Project {{ $project->title }}</p>
+        <h2 id="work-task-form-heading">{{ $isSubtask ? 'Subtask details' : 'Task details' }}</h2>
+        <p class="work-muted work-text">Project {{ $project->title }}</p>
+        @if ($isSubtask)
+          <p class="work-muted work-text">Parent task {{ $parentTask->title }}</p>
+        @endif
       </div>
       @include('admin.work.fields')
       <div class="work-grid">
+        @if ($isSubtask && $canRequireSubtask)
+          <div>
+            <label class="workspace-label" for="work-subtask-required">Subtask requirement</label>
+            <select class="workspace-field" id="work-subtask-required" name="is_required" required
+              aria-describedby="work-subtask-required-help{{ $errors->has('is_required') ? ' work-subtask-required-error' : '' }}"
+              @error('is_required') aria-invalid="true" @enderror>
+              <option value="1" @selected(in_array($oldRequirement, [true, 1, '1'], true))>Required</option>
+              <option value="0" @selected(in_array($oldRequirement, [false, 0, '0'], true))>Optional</option>
+            </select>
+            <p class="work-muted" id="work-subtask-required-help">Required subtasks must be completed before the parent task can be completed.</p>
+            @error('is_required')
+              <p class="work-error" id="work-subtask-required-error">{{ $message }}</p>
+            @enderror
+          </div>
+        @elseif ($isSubtask)
+          <div>
+            <input type="hidden" name="is_required" value="0">
+            <p>Optional subtask</p>
+            <p class="work-muted">The parent task’s current status allows optional subtasks only.</p>
+            @error('is_required')
+              <p class="work-error" role="alert">{{ $message }}</p>
+            @enderror
+          </div>
+        @endif
         <div>
           <label class="workspace-label" for="work-status">Status</label>
           <select class="workspace-field" id="work-status" name="status" required
@@ -132,7 +171,7 @@
         <p class="work-warning" role="status" aria-atomic="true" data-work-assignment-warning>@if (in_array($oldStatus, ['todo', 'in_progress'], true) && $oldAssignee === '')This active task is unassigned.@endif</p>
       </div>
       <div class="work-actions">
-        <button class="workspace-action workspace-action--primary" type="submit">Create task</button>
+        <button class="workspace-action workspace-action--primary" type="submit">{{ $isSubtask ? 'Create subtask' : 'Create task' }}</button>
       </div>
     </form>
   </div>
