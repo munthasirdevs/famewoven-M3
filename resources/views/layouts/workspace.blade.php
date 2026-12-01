@@ -14,6 +14,7 @@
       ['title' => 'Dashboard', 'route' => 'admin.dashboard', 'match' => 'admin.dashboard*'],
       ...($sessionPortalMatches && $workspaceUser->can('view-work') ? [
         ['title' => 'Projects & tasks', 'route' => 'admin.work.index', 'match' => 'admin.work.*'],
+        ['title' => 'Sheets', 'route' => 'admin.sheets.index', 'match' => 'admin.sheets.*'],
       ] : []),
     ]],
     ...($sessionPortalMatches && $workspaceUser->can('view-staff-invoices') ? [['title' => 'Billing', 'links' => [

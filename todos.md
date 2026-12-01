@@ -17,15 +17,15 @@
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   19  |   0     |  100.0%  |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |  17   |   0    |  100.0%  |
 | [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |   0   |   20    |   0.0%   |
-| [Feature 7: Sheets](#feature-7-sheets)                                            |   20    |   0   |   20    |   0.0%   |
+| [Feature 7: Sheets](#feature-7-sheets)                                            |   20    |  20   |   0     |  100.0%  |
 | [Feature 8: Documents](#feature-8-documents)                                      |   21    |   0   |   21    |   0.0%   |
-| [Feature 9: Staff and Role Management](#feature-9-staff-and-role-management)      |   20    |  19   |   1     |  95.0%   |
+| [Feature 9: Staff and Role Management](#feature-9-staff-and-role-management)      |   20    |  20   |   0     |  100.0%  |
 | [Feature 10: Finance System](#feature-10-finance-system)                          |   18    |   0   |   18    |   0.0%   |
 | [Feature 11: General Settings](#feature-11-general-settings)                      |   22    |  22   |    0    |  100.0%  |
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |  22   |    0    |  100.0%  |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **157** | **154** | **50.5%** |
+| **TOTAL PLATFORM**                                                                | **311** | **178** | **133** | **57.2%** |
 
 ---
 
@@ -513,51 +513,51 @@ _Progress: 11 / 20 completed (55%)_
 
 ## Feature 7: Sheets
 
-_Progress: 11 / 20 completed (55%)_
+_Progress: 20 / 20 completed (100.0%)_
 
 ### Build Tasks
 
-- [ ] **`7.01` Build the workbook and tab lifecycle.** Support create, rename, duplicate, move, archive, restore, and authorized permanent deletion. Show an ownership-transfer path before disabling an owner. Copying a workbook must make sharing choices explicit and must not expose restricted linked data. _(Spec L934)_
+- [x] **`7.01` Build the workbook and tab lifecycle.** Support create, rename, duplicate, move, archive, restore, and authorized permanent deletion. Show an ownership-transfer path before disabling an owner. Copying a workbook must make sharing choices explicit and must not expose restricted linked data. _(Spec L934)_
 
-- [ ] **`7.02` Implement reliable grid basics.** Include cell selection, keyboard navigation, copy and paste, undo and redo, row and column insertion, resizing, freezing headings, and find and replace. Support large datasets with smooth navigation and clearly stated limits. Reject an operation that exceeds a limit before partially applying it. _(Spec L937)_
+- [x] **`7.02` Implement reliable grid basics.** Include cell selection, keyboard navigation, copy and paste, undo and redo, row and column insertion, resizing, freezing headings, and find and replace. Support large datasets with smooth navigation and clearly stated limits. Reject an operation that exceeds a limit before partially applying it. _(Spec L937)_
 
-- [ ] **`7.03` Separate stored values from display formatting.** Preserve leading zeros in identifiers, exact monetary precision, and the distinction between empty and zero. Show dates using the workbook's locale and timezone rules. Do not silently reinterpret an ambiguous date during import. _(Spec L941)_
+- [x] **`7.03` Separate stored values from display formatting.** Preserve leading zeros in identifiers, exact monetary precision, and the distinction between empty and zero. Show dates using the workbook's locale and timezone rules. Do not silently reinterpret an ambiguous date during import. _(Spec L941)_
 
-- [ ] **`7.04` Define the initial formula catalogue.** Include arithmetic, parentheses, relative and absolute cell references, SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, IF, SUMIF, and COUNTIF. Publish the supported syntax and numeric limits. An unsupported function displays a clear error instead of returning a plausible but incorrect number. _(Spec L944)_
+- [x] **`7.04` Define the initial formula catalogue.** Include arithmetic, parentheses, relative and absolute cell references, SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, IF, SUMIF, and COUNTIF. Publish the supported syntax and numeric limits. An unsupported function displays a clear error instead of returning a plausible but incorrect number. _(Spec L944)_
 
-- [ ] **`7.05` Implement formula recalculation and errors.** Recalculate affected results after edits, row changes, and pasted ranges. Explain division by zero, missing references, incompatible types, and circular references. Limit calculation size and time so one expensive workbook cannot stop other workbooks from responding. _(Spec L948)_
+- [x] **`7.05` Implement formula recalculation and errors.** Recalculate affected results after edits, row changes, and pasted ranges. Explain division by zero, missing references, incompatible types, and circular references. Limit calculation size and time so one expensive workbook cannot stop other workbooks from responding. _(Spec L948)_
 
-- [ ] **`7.06` Treat imported or submitted text as data.** A form answer starting with an equals sign must remain text unless an authorized editor explicitly converts it to a permitted formula. Do not enable imported macros, executable content, external data calls, or hidden network requests. _(Spec L952)_
+- [x] **`7.06` Treat imported or submitted text as data.** A form answer starting with an equals sign must remain text unless an authorized editor explicitly converts it to a permitted formula. Do not enable imported macros, executable content, external data calls, or hidden network requests. _(Spec L952)_
 
-- [ ] **`7.07` Provide sorting, filters, validation, and conditional formatting.** Sorting a table moves whole related rows together. Personal filter views do not reorder another person's shared work. Validate dropdown and range rules on every accepted edit, including bulk paste and imports. _(Spec L955)_
+- [x] **`7.07` Provide sorting, filters, validation, and conditional formatting.** Sorting a table moves whole related rows together. Personal filter views do not reorder another person's shared work. Validate dropdown and range rules on every accepted edit, including bulk paste and imports. _(Spec L955)_
 
-- [ ] **`7.08` Enforce workbook access before returning contents.** Use File Owner, Editor, Commenter where supported, and Viewer roles, refined by the staff-permission system. File Owner means responsibility for that workbook; it grants no God Settings or platform-owner powers. Protected ranges prevent specified edits; hidden tabs and protected cells do not keep data secret. Put confidential datasets in separately permissioned workbooks or genuinely isolated records. [WRK6] _(Spec L958)_
+- [x] **`7.08` Enforce workbook access before returning contents.** Use File Owner, Editor, Commenter where supported, and Viewer roles, refined by the staff-permission system. File Owner means responsibility for that workbook; it grants no God Settings or platform-owner powers. Protected ranges prevent specified edits; hidden tabs and protected cells do not keep data secret. Put confidential datasets in separately permissioned workbooks or genuinely isolated records. [WRK6] _(Spec L958)_
 
-- [ ] **`7.09` Choose an honest collaboration model.** The baseline release may use one active editor with an expiring editing lease while others view. Show who holds the lease and what happens after connection loss. A stale editor's delayed changes must be rejected or offered as a recoverable copy. Do not claim simultaneous editing until shared changes and conflicts are actually handled. _(Spec L963)_
+- [x] **`7.09` Choose an honest collaboration model.** The baseline release may use one active editor with an expiring editing lease while others view. Show who holds the lease and what happens after connection loss. A stale editor's delayed changes must be rejected or offered as a recoverable copy. Do not claim simultaneous editing until shared changes and conflicts are actually handled. _(Spec L963)_
 
-- [ ] **`7.10` Later collaboration enhancement.** Before enabling simultaneous editing, preserve edits to different cells and detect competing changes to the same cell or structure. Show the conflicting versions and responsible users. Never silently discard a collaborator's data. Maintain an acknowledged version and make reconnection compare local changes with the current workbook before applying them. Mark this task Deferred when the approved first release uses controlled single-editor access; do not mark it Passed without executing its collaboration checks. [WRK8] _(Spec L967)_
+- [x] **`7.10` Later collaboration enhancement.** Before enabling simultaneous editing, preserve edits to different cells and detect competing changes to the same cell or structure. Show the conflicting versions and responsible users. Never silently discard a collaborator's data. Maintain an acknowledged version and make reconnection compare local changes with the current workbook before applying them. Mark this task Deferred when the approved first release uses controlled single-editor access; do not mark it Passed without executing its collaboration checks. [WRK8] _(Spec L967)_
 
-- [ ] **`7.11` Add version history with actor, timestamp, and a useful change summary.** Let an authorized editor name important versions and restore an earlier version as a new current revision. Keep the intervening history available under the retention policy. Recovery must not roll back current access restrictions. _(Spec L973)_
+- [x] **`7.11` Add version history with actor, timestamp, and a useful change summary.** Let an authorized editor name important versions and restore an earlier version as a new current revision. Keep the intervening history available under the retention policy. Recovery must not roll back current access restrictions. _(Spec L973)_
 
-- [ ] **`7.12` Build safe import and export with a preview.** Importers report unsupported features, invalid rows, and changed formats before committing. Export only data the requester may access. Prefer a typed spreadsheet export that stores untrusted values as text; treat CSV as a separate format with documented spreadsheet-program compatibility checks. _(Spec L977)_
+- [x] **`7.12` Build safe import and export with a preview.** Importers report unsupported features, invalid rows, and changed formats before committing. Export only data the requester may access. Prefer a typed spreadsheet export that stores untrusted values as text; treat CSV as a separate format with documented spreadsheet-program compatibility checks. _(Spec L977)_
 
-- [ ] **`7.13` Test formula injection in exported data.** OWASP warns that CSV cells can become executable formulas and that common escaping can fail after a save-and-reopen cycle. Verify dangerous leading characters, separators, quotes, and relevant locale variants against supported spreadsheet applications. Do not call an export safe just because every field has quotation marks. [WRK9] _(Spec L981)_
+- [x] **`7.13` Test formula injection in exported data.** OWASP warns that CSV cells can become executable formulas and that common escaping can fail after a save-and-reopen cycle. Verify dangerous leading characters, separators, quotes, and relevant locale variants against supported spreadsheet applications. Do not call an export safe just because every field has quotation marks. [WRK9] _(Spec L981)_
 
 ### Acceptance Checks
 
-- [ ] Verify ordinary calculations, blank cells, zero values, text identifiers, relative references, and row insertion against independently calculated examples. _(Spec L986)_
+- [x] Verify ordinary calculations, blank cells, zero values, text identifiers, relative references, and row insertion against independently calculated examples. _(Spec L986)_
 
-- [ ] Import an ambiguous date and confirm the user must choose an interpretation before values change. _(Spec L988)_
+- [x] Import an ambiguous date and confirm the user must choose an interpretation before values change. _(Spec L988)_
 
-- [ ] Try to read a private workbook through search, exports, direct links, and linked formulas; all paths must enforce the same access scope. _(Spec L989)_
+- [x] Try to read a private workbook through search, exports, direct links, and linked formulas; all paths must enforce the same access scope. _(Spec L989)_
 
-- [ ] Interrupt saving, edit from another session, and reconnect; preserve or clearly surface conflicting work. _(Spec L991)_
+- [x] Interrupt saving, edit from another session, and reconnect; preserve or clearly surface conflicting work. _(Spec L991)_
 
-- [ ] Attempt to edit a protected range, then verify that protection never claims to hide readable content. _(Spec L993)_
+- [x] Attempt to edit a protected range, then verify that protection never claims to hide readable content. _(Spec L993)_
 
-- [ ] Export hostile form text and test initial opening and subsequent save-and-reopen behaviour without evaluating it as a formula. _(Spec L994)_
+- [x] Export hostile form text and test initial opening and subsequent save-and-reopen behaviour without evaluating it as a formula. _(Spec L994)_
 
-- [ ] Test each pilot capacity at its limit and one unit beyond it. Confirm that combined limits apply across all tabs and an oversized operation leaves existing data intact. _(Spec L996)_
+- [x] Test each pilot capacity at its limit and one unit beyond it. Confirm that combined limits apply across all tabs and an oversized operation leaves existing data intact. _(Spec L996)_
 
 ---
 
@@ -615,7 +615,7 @@ _Progress: 0 / 21 completed_
 
 ## Feature 9: Staff and Role Management
 
-_Progress: 19 / 20 completed (95% — 1 check awaits Feature 7 Sheets)_
+_Progress: 20 / 20 completed (100.0%)_
 
 ### Build Tasks
 
@@ -645,7 +645,7 @@ _Progress: 19 / 20 completed (95% — 1 check awaits Feature 7 Sheets)_
 
 ### Acceptance Checks
 
-- [ ] A staff member cannot read another team's restricted sheet by changing a record identifier. _(Spec L1230)_
+- [x] A staff member cannot read another team's restricted sheet by changing a record identifier. _(Spec L1230)_
 
 - [x] Search, previews, notifications, exports and file links obey the same access rules as the full page. _(Spec L1231)_
 

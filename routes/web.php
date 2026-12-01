@@ -24,6 +24,7 @@ use App\Http\Controllers\Admin\OnboardingReviewController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\TrafficController;
 use App\Http\Controllers\Admin\StaffController;
+use App\Http\Controllers\Admin\SheetController;
 use App\Http\Controllers\Admin\GeneralSettingsController;
 use App\Http\Controllers\Admin\GodSettingsController;
 use App\Http\Controllers\Auth\AccountSecurityController;
@@ -209,6 +210,28 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
             ->whereUuid(['draft', 'save'])->name('conflicts.show');
         Route::post('/{draft}/conflicts/{save}/reopen', [InvoiceDraftController::class, 'reopenConflict'])
             ->whereUuid(['draft', 'save'])->name('conflicts.reopen');
+    });
+
+    // Feature 7: Sheets & Workbooks
+    Route::middleware('can:view-work')->prefix('sheets')->name('sheets.')->group(function () {
+        Route::get('/', [SheetController::class, 'index'])->name('index');
+        Route::post('/', [SheetController::class, 'store'])->name('store');
+        Route::get('/{workbook}', [SheetController::class, 'show'])->whereUuid('workbook')->name('show');
+        Route::post('/{workbook}/lease', [SheetController::class, 'acquireLease'])->whereUuid('workbook')->name('lease');
+        Route::post('/{workbook}/cells', [SheetController::class, 'updateCells'])->whereUuid('workbook')->name('cells.update');
+        Route::post('/{workbook}/tabs', [SheetController::class, 'addTab'])->whereUuid('workbook')->name('tabs.store');
+        Route::post('/{workbook}/duplicate', [SheetController::class, 'duplicate'])->whereUuid('workbook')->name('duplicate');
+        Route::patch('/{workbook}/rename', [SheetController::class, 'rename'])->whereUuid('workbook')->name('rename');
+        Route::post('/{workbook}/archive', [SheetController::class, 'archive'])->whereUuid('workbook')->name('archive');
+        Route::post('/{workbook}/restore', [SheetController::class, 'restore'])->whereUuid('workbook')->name('restore');
+        Route::delete('/{workbook}', [SheetController::class, 'destroy'])->whereUuid('workbook')->name('destroy');
+        Route::post('/{workbook}/protected-ranges', [SheetController::class, 'protectRange'])->whereUuid('workbook')->name('protected-ranges.store');
+        Route::post('/{workbook}/shares', [SheetController::class, 'share'])->whereUuid('workbook')->name('shares.store');
+        Route::post('/{workbook}/shares/{user}/revoke', [SheetController::class, 'revokeShare'])->whereUuid('workbook')->name('shares.revoke');
+        Route::post('/{workbook}/personal-filter', [SheetController::class, 'personalFilter'])->whereUuid('workbook')->name('personal-filter');
+        Route::post('/{workbook}/import', [SheetController::class, 'importCsv'])->whereUuid('workbook')->name('import');
+        Route::get('/{workbook}/tabs/{tab}/export', [SheetController::class, 'exportCsv'])->whereUuid('workbook')->name('export');
+        Route::post('/{workbook}/versions/{version}/restore', [SheetController::class, 'restoreVersion'])->whereUuid('workbook')->name('versions.restore');
     });
 
     Route::get('/security', [AccountSecurityController::class, 'show'])->name('security');
