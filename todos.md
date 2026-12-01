@@ -14,7 +14,7 @@
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  22   |   0    |  100.0%  |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  13   |   5    |  72.2%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   3   |   14    |  17.6%   |
-| [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   7   |   12    |  36.8%   |
+| [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   8   |   11    |  42.1%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   6   |   11    |  35.3%   |
 | [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |   0   |   20    |   0.0%   |
 | [Feature 7: Sheets](#feature-7-sheets)                                            |   20    |   0   |   20    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **52** | **259** | **16.7%** |
+| **TOTAL PLATFORM**                                                                | **311** | **53** | **258** | **17.0%** |
 
 ---
 
@@ -297,7 +297,7 @@ _Progress: 3 / 17 completed_
 
 ## Feature 4: Enterprise Task Management
 
-_Progress: 7 / 19 completed_
+_Progress: 8 / 19 completed_
 
 ### Build Tasks
 
@@ -341,7 +341,9 @@ _Progress: 7 / 19 completed_
 
 ### Acceptance Checks
 
-- [ ] Assign a task, move it through review, reject it, revise it, and complete it; verify every action and notification. _(Spec L675)_
+- [x] Assign a task, move it through review, reject it, revise it, and complete it; verify every action and notification. _(Spec L675)_
+
+  **Verified.** A native-form integration test passed 147 assertions. The assignee alone received the assignment notice and due reminder. The task moved through start, review, rejection, revision, resubmission, and approval. All five transitions kept their actor, revision, state and reason. A repeated delivery run created no duplicate notices.
 
 - [x] Try to create a dependency loop and confirm it is rejected without corrupting existing relationships. _(Spec L677)_
 
