@@ -5,53 +5,52 @@
 
 @section('schema')
 <script type="application/ld+json">
-{
-  "@@context": "https://schema.org",
-  "@@graph": [
-    {
-      "@@type": "Organization",
-      "@@id": "https://famewoven.com/#organization",
-      "name": "Famewoven",
-      "url": "https://famewoven.com/",
-      "logo": {
-        "@@type": "ImageObject",
-        "@@id": "https://famewoven.com/#logo",
-        "url": "{{ asset('images/namelogo.png') }}",
-        "contentUrl": "{{ asset('images/namelogo.png') }}",
-        "caption": "Famewoven Logo"
+  {
+    "@@context": "https://schema.org",
+    "@@graph": [{
+        "@@type": "Organization",
+        "@@id": "https://famewoven.com/#organization",
+        "name": "Famewoven",
+        "url": "https://famewoven.com/",
+        "logo": {
+          "@@type": "ImageObject",
+          "@@id": "https://famewoven.com/#logo",
+          "url": "{{ asset('images/namelogo.png') }}",
+          "contentUrl": "{{ asset('images/namelogo.png') }}",
+          "caption": "Famewoven Logo"
+        },
+        "description": "Famewoven is an elite creator marketing infrastructure agency that weaves AI, SaaS, and tech brands into creator culture with verifiable balance-sheet proof."
       },
-      "description": "Famewoven is an elite creator marketing infrastructure agency that weaves AI, SaaS, and tech brands into creator culture with verifiable balance-sheet proof."
-    },
-    {
-      "@@type": "CollectionPage",
-      "@@id": "https://famewoven.com/creators#webpage",
-      "url": "{{ route('creators') }}",
-      "name": "Creator Network & Talent Roster — Famewoven",
-      "isPartOf": {
-        "@@type": "WebSite",
-        "@@id": "https://famewoven.com/#website"
-      },
-      "description": "Access 500+ vetted creators on X for high-converting brand campaigns, or apply to join our creator network."
-    }
-  ]
-}
+      {
+        "@@type": "CollectionPage",
+        "@@id": "https://famewoven.com/creators#webpage",
+        "url": "{{ route('creators') }}",
+        "name": "Creator Network & Talent Roster — Famewoven",
+        "isPartOf": {
+          "@@type": "WebSite",
+          "@@id": "https://famewoven.com/#website"
+        },
+        "description": "Access 500+ vetted creators on X for high-converting brand campaigns, or apply to join our creator network."
+      }
+    ]
+  }
 </script>
 @endsection
 
 @section('content')
 <div class="pt-36 pb-24 px-6 sm:px-10 lg:px-16 max-w-[1280px] mx-auto">
-  
-  <!-- Audience Toggle Switch -->
+
+  <!-- Audience Toggle Switch (Creators 1st, Brands 2nd) -->
   <div class="flex justify-center mb-16">
     <div class="glass glass--pill p-1.5 flex items-center relative border border-white/10 w-full max-w-xs">
       <!-- Sliding Thumb -->
       <div id="audience-toggle-thumb" class="absolute left-1.5 top-1.5 bottom-1.5 w-[calc(50%-6px)] bg-[#D4F54F] rounded-full transition-transform duration-300 pointer-events-none"></div>
 
-      <button id="toggle-brands" type="button" class="w-1/2 py-2 text-xs font-mono font-bold uppercase tracking-wider text-[#101210] relative z-10 transition-colors text-center focus:outline-none">
-        For Brands
-      </button>
-      <button id="toggle-creators" type="button" class="w-1/2 py-2 text-xs font-mono font-bold uppercase tracking-wider text-[#9AA391] relative z-10 transition-colors text-center focus:outline-none">
+      <button id="toggle-creators" type="button" aria-pressed="true" class="w-1/2 py-2 text-xs font-mono font-bold uppercase tracking-wider text-[#101210] relative z-10 transition-colors text-center focus:outline-none">
         For Creators
+      </button>
+      <button id="toggle-brands" type="button" aria-pressed="false" class="w-1/2 py-2 text-xs font-mono font-bold uppercase tracking-wider text-[#9AA391] relative z-10 transition-colors text-center focus:outline-none">
+        For Brands
       </button>
     </div>
   </div>
@@ -72,20 +71,254 @@
   </div>
   @endif
 
-  <!-- VIEW A: FOR BRANDS -->
-  <div id="audience-brands-view" class="transition-opacity duration-300">
+  <!-- VIEW A (1ST / DEFAULT): FOR CREATORS -->
+  <div id="audience-creators-view" class="transition-opacity duration-300">
+    <div class="max-w-3xl mb-16">
+      <div class="label-caps text-[#D4F54F] mb-3">Creator Onboarding</div>
+      <h1 class="font-head text-4xl sm:text-7xl font-bold tracking-tight text-[#F2F5EC] mb-4">
+        Get paid to be you.
+      </h1>
+      <p class="text-xl text-[#9AA391] leading-relaxed">
+        No ghosting brands. No delayed payments. Join Famewoven to work with top-tier brands on professional, high-paying campaign sprints.
+      </p>
+    </div>
+
+    <!-- Interactive Creator Application Form -->
+    <div class="glass p-8 sm:p-12 max-w-5xl mx-auto">
+      <h2 class="font-head text-2xl sm:text-3xl font-bold text-[#F2F5EC] mb-2">Join the creator network</h2>
+      <p class="text-xs text-[#9AA391] mb-8">We review applications within 4 business days. Tell us about your X presence and rates below.</p>
+
+      <form id="creator-apply-form" action="{{ route('creators.store') }}" method="POST" class="space-y-8">
+        @csrf
+        <input type="hidden" name="platform" value="x">
+
+        <div id="creator-form-inner" class="space-y-8">
+          <div id="creator-form-errors" class="hidden p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs"></div>
+
+          <!-- 01 / Creator Profile -->
+          <div class="space-y-5">
+            <div class="pb-2 border-b border-white/10">
+              <div class="font-mono text-xs text-[#D4F54F] uppercase tracking-wider">01 / Creator Profile</div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <label for="creator-name" class="block label-caps text-[#9AA391] mb-2">
+                  Your name or creator name <span class="text-[#D4F54F]">*</span>
+                </label>
+                <input id="creator-name" type="text" name="name" required value="{{ old('name') }}" placeholder="Alex Rivera"
+                  class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
+              </div>
+
+              <div>
+                <label for="creator-handle" class="block label-caps text-[#9AA391] mb-2">
+                  X handle (e.g. @yourhandle) <span class="text-[#D4F54F]">*</span>
+                </label>
+                <input id="creator-handle" type="text" name="handle" required value="{{ old('handle') }}" placeholder="@yourhandle"
+                  class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
+              </div>
+
+              <div>
+                <label for="creator-profile-link" class="block label-caps text-[#9AA391] mb-2">
+                  X profile link
+                </label>
+                <input id="creator-profile-link" type="url" name="profile_link" value="{{ old('profile_link') }}" placeholder="https://x.com/yourhandle"
+                  class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
+              </div>
+
+              <div>
+                <label for="creator-followers" class="block label-caps text-[#9AA391] mb-2">
+                  X follower count (e.g. 12500, no commas or K) <span class="text-[#D4F54F]">*</span>
+                </label>
+                <input id="creator-followers" type="number" name="follower_count" required min="0" step="1" inputmode="numeric" value="{{ old('follower_count') }}" placeholder="12500"
+                  class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
+              </div>
+
+              <div class="md:col-span-2">
+                <span class="block label-caps text-[#9AA391] mb-3">What do you usually post about?</span>
+                @php $oldTopics = old('topics', []); @endphp
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-sm text-[#F2F5EC]">
+                  @foreach (['AI', 'SaaS', 'Design and creative tools', 'Startups', 'Productivity'] as $topic)
+                  <label class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/10 hover:border-[#D4F54F]/40 cursor-pointer transition-colors">
+                    <input type="checkbox" name="topics[]" value="{{ $topic }}" {{ in_array($topic, $oldTopics, true) ? 'checked' : '' }} class="accent-[#D4F54F] w-4 h-4 rounded">
+                    <span>{{ $topic }}</span>
+                  </label>
+                  @endforeach
+
+                  <label class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/10 hover:border-[#D4F54F]/40 cursor-pointer transition-colors">
+                    <input id="topic-other-checkbox" type="checkbox" name="topics[]" value="Other" {{ in_array('Other', $oldTopics, true) ? 'checked' : '' }} class="accent-[#D4F54F] w-4 h-4 rounded">
+                    <span>Other:</span>
+                  </label>
+                </div>
+                <input id="topic-other-input" type="text" name="topics_other" value="{{ old('topics_other') }}" placeholder="Specify other topics..."
+                  class="mt-3 w-full px-4 py-2.5 bg-white/[0.04] border border-white/10 rounded-xl text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
+              </div>
+            </div>
+          </div>
+
+          <!-- 02 / How we reach you -->
+          <div class="space-y-5 pt-2">
+            <div class="pb-2 border-b border-white/10">
+              <div class="font-mono text-xs text-[#D4F54F] uppercase tracking-wider">02 / How we reach you</div>
+              <p class="text-xs text-[#9AA391] mt-1">Tell us where you’d like to hear from us about a campaign.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+              <div>
+                <label for="creator-email" class="block label-caps text-[#9AA391] mb-2">
+                  Best email for campaign inquiries <span class="text-[#D4F54F]">*</span>
+                </label>
+                <input id="creator-email" type="email" name="email" required value="{{ old('email') }}" placeholder="you@domain.com"
+                  class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
+              </div>
+
+              <div>
+                <label for="creator-alt-contact" class="block label-caps text-[#9AA391] mb-2">
+                  Alternate contact details (only if different)
+                </label>
+                <input id="creator-alt-contact" type="text" name="alternate_contact" value="{{ old('alternate_contact') }}" placeholder="Telegram @handle, WhatsApp, or manager email"
+                  class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
+              </div>
+
+              <div>
+                <span class="block label-caps text-[#9AA391] mb-3">
+                  Preferred contact method <span class="text-[#D4F54F]">*</span>
+                </span>
+                @php $oldContact = old('preferred_contact', 'Email'); @endphp
+                <div class="grid grid-cols-1 gap-2.5 text-sm text-[#F2F5EC]">
+                  @foreach (['Email', 'X DM', 'Other'] as $method)
+                  <label class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/10 hover:border-[#D4F54F]/40 cursor-pointer transition-colors">
+                    <input type="radio" name="preferred_contact" value="{{ $method }}" required {{ $oldContact === $method ? 'checked' : '' }} class="accent-[#D4F54F] w-4 h-4">
+                    <span>{{ $method === 'Other' ? 'Other:' : $method }}</span>
+                  </label>
+                  @endforeach
+                </div>
+                <input id="preferred-contact-other-input" type="text" name="preferred_contact_other" value="{{ old('preferred_contact_other') }}" placeholder="If Other, specify channel (e.g. Telegram, WhatsApp)"
+                  class="mt-3 w-full px-4 py-2.5 bg-white/[0.04] border border-white/10 rounded-xl text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
+              </div>
+
+              <div>
+                <span class="block label-caps text-[#9AA391] mb-3">Campaign availability</span>
+                @php $oldAvail = old('availability', 'Open now'); @endphp
+                <div class="grid grid-cols-1 gap-2.5 text-sm text-[#F2F5EC]">
+                  @foreach (['Open now', 'In the next month', 'Depends on the brief'] as $avail)
+                  <label class="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-white/[0.03] border border-white/10 hover:border-[#D4F54F]/40 cursor-pointer transition-colors">
+                    <input type="radio" name="availability" value="{{ $avail }}" {{ $oldAvail === $avail ? 'checked' : '' }} class="accent-[#D4F54F] w-4 h-4">
+                    <span>{{ $avail }}</span>
+                  </label>
+                  @endforeach
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 03 / Formats and rates -->
+          <div class="space-y-5 pt-2">
+            <div class="pb-2 border-b border-white/10">
+              <div class="font-mono text-xs text-[#D4F54F] uppercase tracking-wider">03 / Formats and rates</div>
+              <p class="text-xs text-[#9AA391] mt-1">Rates are optional. Use one currency. Leave a format blank if you don’t offer it or price it by brief. Enter 0 only if it’s free.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <label for="creator-currency" class="block label-caps text-[#9AA391] mb-2">
+                  Rate currency (use the same currency for all rates)
+                </label>
+                <input id="creator-currency" type="text" name="rate_currency" list="currency-options" value="{{ old('rate_currency', 'USD') }}" placeholder="USD"
+                  class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
+                <datalist id="currency-options">
+                  <option value="USD">USD</option>
+                  <option value="EUR">EUR</option>
+                  <option value="GBP">GBP</option>
+                  <option value="CAD">CAD</option>
+                  <option value="AUD">AUD</option>
+                  <option value="BDT">BDT</option>
+                </datalist>
+              </div>
+
+              <div>
+                <label for="rate-dedicated-post" class="block label-caps text-[#9AA391] mb-2">Dedicated X post rate</label>
+                <input id="rate-dedicated-post" type="number" name="rate_dedicated_post" min="0" step="0.01" value="{{ old('rate_dedicated_post') }}" placeholder="e.g. 500"
+                  class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
+              </div>
+
+              <div>
+                <label for="rate-thread" class="block label-caps text-[#9AA391] mb-2">X thread rate</label>
+                <input id="rate-thread" type="number" name="rate_thread" min="0" step="0.01" value="{{ old('rate_thread') }}" placeholder="e.g. 850"
+                  class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
+              </div>
+
+              <div>
+                <label for="rate-quote-post" class="block label-caps text-[#9AA391] mb-2">X quote post rate</label>
+                <input id="rate-quote-post" type="number" name="rate_quote_post" min="0" step="0.01" value="{{ old('rate_quote_post') }}" placeholder="e.g. 250"
+                  class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
+              </div>
+
+              <div>
+                <label for="rate-repost" class="block label-caps text-[#9AA391] mb-2">X repost rate</label>
+                <input id="rate-repost" type="number" name="rate_repost" min="0" step="0.01" value="{{ old('rate_repost') }}" placeholder="e.g. 150"
+                  class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
+              </div>
+
+              <div>
+                <label for="rate-notes" class="block label-caps text-[#9AA391] mb-2">
+                  Packages, rate inclusions, or pricing by brief (e.g. thread length)
+                </label>
+                <textarea id="rate-notes" name="rate_notes" rows="2" placeholder="e.g. 5-post thread + quote repost bundle, link in bio for 48h, or custom sprint pricing"
+                  class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">{{ old('rate_notes') }}</textarea>
+              </div>
+            </div>
+          </div>
+
+          <button type="submit" id="creator-submit-btn" class="btn-swap glass glass--lime w-full py-4 rounded-xl text-center text-xs font-mono font-bold uppercase tracking-wider text-[#101210]">
+            <span class="btn-text-wrap"><span class="btn-text-primary">Submit creator application</span><span class="btn-text-clone">Submit creator application</span></span>
+          </button>
+        </div>
+
+        <div id="creator-form-success" class="hidden text-center py-10">
+          <div class="w-14 h-14 rounded-full bg-[#D4F54F]/20 text-[#D4F54F] flex items-center justify-center mx-auto mb-4 text-2xl font-bold">✓</div>
+          <h3 class="font-head text-2xl font-bold text-[#F2F5EC] mb-2">Application Received</h3>
+          <p class="text-xs text-[#9AA391] max-w-sm mx-auto">Our talent audit team will review your profile metrics and reach out via your preferred channel within 4 business days.</p>
+        </div>
+      </form>
+    </div>
+
+    <!-- 3 Creator Perks -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-16">
+      <div class="glass p-7">
+        <span class="font-mono text-xs text-[#D4F54F] block mb-2">01 / Prompt Payouts</span>
+        <h3 class="font-head text-xl font-bold text-[#F2F5EC] mb-2">Guaranteed Escrow</h3>
+        <p class="text-xs text-[#9AA391] leading-relaxed">Brand funds are secured in escrow before you shoot. You get paid immediately upon brief completion.</p>
+      </div>
+
+      <div class="glass p-7">
+        <span class="font-mono text-xs text-[#D4F54F] block mb-2">02 / Clean Briefs</span>
+        <h3 class="font-head text-xl font-bold text-[#F2F5EC] mb-2">Clear Expectations</h3>
+        <p class="text-xs text-[#9AA391] leading-relaxed">No 15-page vague guidelines. You get sharp direct response talking points while retaining creative authenticity.</p>
+      </div>
+
+      <div class="glass p-7">
+        <span class="font-mono text-xs text-[#D4F54F] block mb-2">03 / Long-Term Retainers</span>
+        <h3 class="font-head text-xl font-bold text-[#F2F5EC] mb-2">Ambassador Contracts</h3>
+        <p class="text-xs text-[#9AA391] leading-relaxed">High-converting creators graduate into lucrative 6-month brand ambassadorships and whitelisted ad royalties.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIEW B (2ND): FOR BRANDS -->
+  <div id="audience-brands-view" class="hidden transition-opacity duration-300">
     <div class="max-w-3xl mb-16">
       <div class="label-caps text-[#D4F54F] mb-3">Vetted Network Architecture</div>
-      <h1 class="font-head text-4xl sm:text-7xl font-bold tracking-tight text-[#F2F5EC] mb-4">
+      <h2 class="font-head text-4xl sm:text-7xl font-bold tracking-tight text-[#F2F5EC] mb-4">
         Access 500+ creators vetted for real buying power.
-      </h1>
+      </h2>
       <p class="text-xl text-[#9AA391] leading-relaxed">
         We filter out bot rings, engagement pods, and fake impressions so your brand partners exclusively with trusted community voices.
       </p>
     </div>
 
     <!-- Categories Breakdown -->
-    <h2 class="sr-only">Creator Roster Categories</h2>
+    <h3 class="sr-only">Creator Roster Categories</h3>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-20">
       <div class="glass glass--lift p-7">
         <div class="font-mono text-xs text-[#D4F54F] mb-2">95+ Creators</div>
@@ -137,185 +370,100 @@
     </div>
   </div>
 
-  <!-- VIEW B: FOR CREATORS -->
-  <div id="audience-creators-view" class="hidden transition-opacity duration-300">
-    <div class="max-w-3xl mb-16">
-      <div class="label-caps text-[#D4F54F] mb-3">Creator Onboarding</div>
-      <h2 class="font-head text-5xl sm:text-7xl font-bold tracking-tight text-[#F2F5EC] mb-4">
-        Get paid to be you.
-      </h2>
-      <p class="text-xl text-[#9AA391] leading-relaxed">
-        No ghosting brands. No delayed payments. Join Famewoven to work with top-tier brands on professional, high-paying campaign sprints.
-      </p>
-    </div>
-
-    <!-- 3 Creator Perks -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16">
-      <div class="glass p-7">
-        <span class="font-mono text-xs text-[#D4F54F] block mb-2">01 / Prompt Payouts</span>
-        <h3 class="font-head text-xl font-bold text-[#F2F5EC] mb-2">Guaranteed Escrow</h3>
-        <p class="text-xs text-[#9AA391] leading-relaxed">Brand funds are secured in escrow before you shoot. You get paid immediately upon brief completion.</p>
-      </div>
-
-      <div class="glass p-7">
-        <span class="font-mono text-xs text-[#D4F54F] block mb-2">02 / Clean Briefs</span>
-        <h3 class="font-head text-xl font-bold text-[#F2F5EC] mb-2">Clear Expectations</h3>
-        <p class="text-xs text-[#9AA391] leading-relaxed">No 15-page vague guidelines. You get sharp direct response talking points while retaining creative authenticity.</p>
-      </div>
-
-      <div class="glass p-7">
-        <span class="font-mono text-xs text-[#D4F54F] block mb-2">03 / Long-Term Retainers</span>
-        <h3 class="font-head text-xl font-bold text-[#F2F5EC] mb-2">Ambassador Contracts</h3>
-        <p class="text-xs text-[#9AA391] leading-relaxed">High-converting creators graduate into lucrative 6-month brand ambassadorships and whitelisted ad royalties.</p>
-      </div>
-    </div>
-
-    <!-- Interactive Creator Application Form -->
-    <div class="glass p-8 sm:p-12 max-w-2xl mx-auto">
-      <h2 class="font-head text-2xl sm:text-3xl font-bold text-[#F2F5EC] mb-2">Join the creator network</h2>
-      <p class="text-xs text-[#9AA391] mb-8">We review applications within 4 business days. Creators must have >3,000 real followers.</p>
-
-      <form id="creator-apply-form" action="{{ route('creators.store') }}" method="POST" class="space-y-5">
-        @csrf
-        <div id="creator-form-inner" class="space-y-5">
-          <div>
-            <label class="block label-caps text-[#9AA391] mb-2">Full Name</label>
-            <input type="text" name="name" required value="{{ old('name') }}" placeholder="Safwan Ahmed" 
-                   class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block label-caps text-[#9AA391] mb-2">Primary Platform</label>
-              <select name="platform" required class="w-full px-4 py-3 bg-[#0E120C] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
-                <option value="instagram" {{ old('platform') == 'instagram' ? 'selected' : '' }}>Instagram</option>
-                <option value="tiktok" {{ old('platform') == 'tiktok' ? 'selected' : '' }}>TikTok</option>
-                <option value="youtube" {{ old('platform') == 'youtube' ? 'selected' : '' }}>YouTube</option>
-                <option value="facebook" {{ old('platform') == 'facebook' ? 'selected' : '' }}>Facebook Video</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="block label-caps text-[#9AA391] mb-2">Handle / Profile URL</label>
-              <input type="text" name="handle" required value="{{ old('handle') }}" placeholder="@yourhandle" 
-                     class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block label-caps text-[#9AA391] mb-2">Content Niche</label>
-              <select name="niche" required class="w-full px-4 py-3 bg-[#0E120C] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
-                <option value="fashion" {{ old('niche') == 'fashion' ? 'selected' : '' }}>Fashion & Apparel</option>
-                <option value="food" {{ old('niche') == 'food' ? 'selected' : '' }}>Food & Beverage</option>
-                <option value="tech" {{ old('niche') == 'tech' ? 'selected' : '' }}>Tech & Gaming</option>
-                <option value="beauty" {{ old('niche') == 'beauty' ? 'selected' : '' }}>Lifestyle & Beauty</option>
-                <option value="business" {{ old('niche') == 'business' ? 'selected' : '' }}>Business & Tech</option>
-              </select>
-            </div>
-
-            <div>
-              <label class="block label-caps text-[#9AA391] mb-2">Audience Size</label>
-              <select name="audience_size" required class="w-full px-4 py-3 bg-[#0E120C] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
-                <option value="3k-15k" {{ old('audience_size') == '3k-15k' ? 'selected' : '' }}>3,000 - 15,000 (Micro)</option>
-                <option value="15k-75k" {{ old('audience_size') == '15k-75k' ? 'selected' : '' }}>15,000 - 75,000 (Mid-Tier)</option>
-                <option value="75k-250k" {{ old('audience_size') == '75k-250k' ? 'selected' : '' }}>75,000 - 250,000 (Macro)</option>
-                <option value="250k+" {{ old('audience_size') == '250k+' ? 'selected' : '' }}>250,000+ (Headliner)</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label class="block label-caps text-[#9AA391] mb-2">Email Address</label>
-            <input type="email" name="email" required value="{{ old('email') }}" placeholder="safwan@creators.com" 
-                   class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
-          </div>
-
-          <button type="submit" id="creator-submit-btn" class="btn-swap glass glass--lime w-full py-4 rounded-xl text-center text-xs font-mono font-bold uppercase tracking-wider text-[#101210]">
-            <span class="btn-text-wrap"><span class="btn-text-primary">Submit creator application</span><span class="btn-text-clone">Submit creator application</span></span>
-          </button>
-        </div>
-
-        <div id="creator-form-success" class="hidden text-center py-10">
-          <div class="w-14 h-14 rounded-full bg-[#D4F54F]/20 text-[#D4F54F] flex items-center justify-center mx-auto mb-4 text-2xl font-bold">✓</div>
-          <h3 class="font-head text-2xl font-bold text-[#F2F5EC] mb-2">Application Received</h3>
-          <p class="text-xs text-[#9AA391] max-w-sm mx-auto">Our talent audit team will review your profile metrics and reach out via email within 4 business days.</p>
-        </div>
-      </form>
-    </div>
-  </div>
-
 </div>
 @endsection
 
 @push('scripts')
 <script>
-document.addEventListener('DOMContentLoaded', () => {
-  const toggleBrands = document.getElementById('toggle-brands');
-  const toggleCreators = document.getElementById('toggle-creators');
-  const thumb = document.getElementById('audience-toggle-thumb');
-  const brandsView = document.getElementById('audience-brands-view');
-  const creatorsView = document.getElementById('audience-creators-view');
+  document.addEventListener('DOMContentLoaded', () => {
+    const toggleCreators = document.getElementById('toggle-creators');
+    const toggleBrands = document.getElementById('toggle-brands');
+    const thumb = document.getElementById('audience-toggle-thumb');
+    const creatorsView = document.getElementById('audience-creators-view');
+    const brandsView = document.getElementById('audience-brands-view');
 
-  if (toggleBrands && toggleCreators) {
-    toggleBrands.addEventListener('click', () => {
-      thumb.style.transform = 'translateX(0)';
-      toggleBrands.classList.remove('text-[#9AA391]');
-      toggleBrands.classList.add('text-[#101210]');
-      toggleCreators.classList.remove('text-[#101210]');
-      toggleCreators.classList.add('text-[#9AA391]');
+    if (toggleCreators && toggleBrands && thumb && creatorsView && brandsView) {
+      const activateCreators = () => {
+        thumb.style.transform = 'translateX(0)';
+        toggleCreators.classList.remove('text-[#9AA391]');
+        toggleCreators.classList.add('text-[#101210]');
+        toggleCreators.setAttribute('aria-pressed', 'true');
+        toggleBrands.classList.remove('text-[#101210]');
+        toggleBrands.classList.add('text-[#9AA391]');
+        toggleBrands.setAttribute('aria-pressed', 'false');
 
-      brandsView.classList.remove('hidden');
-      creatorsView.classList.add('hidden');
-    });
+        creatorsView.classList.remove('hidden');
+        brandsView.classList.add('hidden');
+      };
 
-    toggleCreators.addEventListener('click', () => {
-      thumb.style.transform = 'translateX(100%)';
-      toggleCreators.classList.remove('text-[#9AA391]');
-      toggleCreators.classList.add('text-[#101210]');
-      toggleBrands.classList.remove('text-[#101210]');
-      toggleBrands.classList.add('text-[#9AA391]');
+      const activateBrands = () => {
+        thumb.style.transform = 'translateX(100%)';
+        toggleBrands.classList.remove('text-[#9AA391]');
+        toggleBrands.classList.add('text-[#101210]');
+        toggleBrands.setAttribute('aria-pressed', 'true');
+        toggleCreators.classList.remove('text-[#101210]');
+        toggleCreators.classList.add('text-[#9AA391]');
+        toggleCreators.setAttribute('aria-pressed', 'false');
 
-      creatorsView.classList.remove('hidden');
-      brandsView.classList.add('hidden');
-    });
-  }
+        brandsView.classList.remove('hidden');
+        creatorsView.classList.add('hidden');
+      };
 
-  // Creator Form Submission
-  const form = document.getElementById('creator-apply-form');
-  const inner = document.getElementById('creator-form-inner');
-  const successBox = document.getElementById('creator-form-success');
+      toggleCreators.addEventListener('click', activateCreators);
+      toggleBrands.addEventListener('click', activateBrands);
+    }
 
-  if (form) {
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const submitBtn = document.getElementById('creator-submit-btn');
-      if (submitBtn) submitBtn.disabled = true;
+    // Creator Form Submission
+    const form = document.getElementById('creator-apply-form');
+    const inner = document.getElementById('creator-form-inner');
+    const successBox = document.getElementById('creator-form-success');
+    const errorBox = document.getElementById('creator-form-errors');
 
-      const formData = new FormData(form);
+    if (form) {
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const submitBtn = document.getElementById('creator-submit-btn');
+        if (submitBtn) submitBtn.disabled = true;
+        if (errorBox) {
+          errorBox.classList.add('hidden');
+          errorBox.innerHTML = '';
+        }
 
-      try {
-        const response = await fetch("{{ route('creators.store') }}", {
-          method: 'POST',
-          body: formData,
-          headers: {
-            'X-Requested-With': 'XMLHttpRequest',
-            'Accept': 'application/json'
+        const formData = new FormData(form);
+
+        try {
+          const response = await fetch("{{ route('creators.store') }}", {
+            method: 'POST',
+            body: formData,
+            headers: {
+              'X-Requested-With': 'XMLHttpRequest',
+              'Accept': 'application/json'
+            }
+          });
+
+          if (response.ok) {
+            inner.classList.add('hidden');
+            successBox.classList.remove('hidden');
+            return;
           }
-        });
 
-        if (response.ok) {
-          inner.classList.add('hidden');
-          successBox.classList.remove('hidden');
-        } else {
+          if (response.status === 422 && errorBox) {
+            const payload = await response.json();
+            const messages = Object.values(payload.errors || {}).flat();
+            errorBox.innerHTML = '<ul class="list-disc list-inside space-y-1">' +
+              messages.map(msg => `<li>${msg.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]))}</li>`).join('') +
+              '</ul>';
+            errorBox.classList.remove('hidden');
+            if (submitBtn) submitBtn.disabled = false;
+            return;
+          }
+
+          form.submit();
+        } catch (err) {
           form.submit();
         }
-      } catch (err) {
-        form.submit();
-      }
-    });
-  }
-});
+      });
+    }
+  });
 </script>
 @endpush
-

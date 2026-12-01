@@ -92,12 +92,83 @@
             <div class="text-sm font-mono text-cyan-400">{{ $creator->handle }}</div>
           </div>
 
+          @if ($creator->follower_count !== null)
+          <div class="p-4 rounded-xl bg-white/[0.02] border border-white/5">
+            <div class="text-[#9AA391] font-mono mb-1">X Follower Count</div>
+            <div class="text-base font-mono font-bold text-[#F2F5EC]">{{ number_format($creator->follower_count) }}</div>
+          </div>
+          @endif
+
+          @if ($creator->profile_link)
+          <div class="p-4 rounded-xl bg-white/[0.02] border border-white/5">
+            <div class="text-[#9AA391] font-mono mb-1">X Profile Link</div>
+            <a href="{{ $creator->profile_link }}" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-cyan-400 hover:underline break-all">{{ $creator->profile_link }}</a>
+          </div>
+          @endif
+
+          @if (!empty($creator->topics))
+          <div class="p-4 rounded-xl bg-white/[0.02] border border-white/5 sm:col-span-2">
+            <div class="text-[#9AA391] font-mono mb-2">Topics Posted About</div>
+            <div class="flex flex-wrap gap-2">
+              @foreach ($creator->topics as $topic)
+              <span class="px-2.5 py-1 rounded-full bg-white/[0.05] border border-white/10 text-xs text-[#F2F5EC]">{{ $topic }}</span>
+              @endforeach
+            </div>
+          </div>
+          @endif
+
           <div class="p-4 rounded-xl bg-white/[0.02] border border-white/5 sm:col-span-2">
             <div class="text-[#9AA391] font-mono mb-1">Direct Contact Email</div>
             <a href="mailto:{{ $creator->email }}" class="text-sm font-mono text-[#F2F5EC] hover:text-[#D4F54F] underline">
               {{ $creator->email }}
             </a>
           </div>
+
+          @if ($creator->preferred_contact || $creator->alternate_contact || $creator->availability)
+          <div class="p-4 rounded-xl bg-white/[0.02] border border-white/5 sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            @if ($creator->preferred_contact)
+            <div>
+              <div class="text-[#9AA391] font-mono mb-1">Preferred Contact</div>
+              <div class="text-sm text-[#F2F5EC]">{{ $creator->preferred_contact }}</div>
+            </div>
+            @endif
+            @if ($creator->alternate_contact)
+            <div>
+              <div class="text-[#9AA391] font-mono mb-1">Alternate Contact</div>
+              <div class="text-sm text-[#F2F5EC]">{{ $creator->alternate_contact }}</div>
+            </div>
+            @endif
+            @if ($creator->availability)
+            <div>
+              <div class="text-[#9AA391] font-mono mb-1">Availability</div>
+              <div class="text-sm text-[#D4F54F]">{{ $creator->availability }}</div>
+            </div>
+            @endif
+          </div>
+          @endif
+
+          @if ($creator->rate_dedicated_post !== null || $creator->rate_thread !== null || $creator->rate_quote_post !== null || $creator->rate_repost !== null || $creator->rate_notes)
+          <div class="p-4 rounded-xl bg-white/[0.02] border border-white/5 sm:col-span-2 space-y-3">
+            <div class="text-[#9AA391] font-mono">Formats &amp; Rates ({{ $creator->rate_currency ?: 'USD' }})</div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              @if ($creator->rate_dedicated_post !== null)
+              <div><span class="text-[#9AA391] block">Dedicated Post</span><strong class="text-[#F2F5EC]">{{ $creator->rate_dedicated_post }}</strong></div>
+              @endif
+              @if ($creator->rate_thread !== null)
+              <div><span class="text-[#9AA391] block">Thread</span><strong class="text-[#F2F5EC]">{{ $creator->rate_thread }}</strong></div>
+              @endif
+              @if ($creator->rate_quote_post !== null)
+              <div><span class="text-[#9AA391] block">Quote Post</span><strong class="text-[#F2F5EC]">{{ $creator->rate_quote_post }}</strong></div>
+              @endif
+              @if ($creator->rate_repost !== null)
+              <div><span class="text-[#9AA391] block">Repost</span><strong class="text-[#F2F5EC]">{{ $creator->rate_repost }}</strong></div>
+              @endif
+            </div>
+            @if ($creator->rate_notes)
+            <div class="text-xs text-[#9AA391] pt-2 border-t border-white/5">{{ $creator->rate_notes }}</div>
+            @endif
+          </div>
+          @endif
         </div>
 
       </div>
