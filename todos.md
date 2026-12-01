@@ -14,7 +14,7 @@
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  22   |   0    |  100.0%  |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  13   |   5    |  72.2%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   3   |   14    |  17.6%   |
-| [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   18  |   1     |  94.7%   |
+| [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   19  |   0     |  100.0%  |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |  17   |   0    |  100.0%  |
 | [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |   0   |   20    |   0.0%   |
 | [Feature 7: Sheets](#feature-7-sheets)                                            |   20    |   0   |   20    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |  22   |    0    |  100.0%  |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **74** | **237** | **23.8%** |
+| **TOTAL PLATFORM**                                                                | **311** | **131** | **180** | **42.1%** |
 
 ---
 
@@ -299,7 +299,7 @@ _Progress: 3 / 17 completed_
 
 ## Feature 4: Enterprise Task Management
 
-_Progress: 18 / 19 completed_
+_Progress: 19 / 19 completed_
 
 ### Build Tasks
 
@@ -347,7 +347,7 @@ _Progress: 18 / 19 completed_
 
   **Verified.** Work home counts visible noncancelled top-level tasks as deliverables and includes independently assigned subtasks in the active workload. It displays overdue and blocked or waiting work separately. Two summary tests passed with 138 assertions, including matching UTC boundaries, once-only blocker counts, private task scope, and live completion updates. Eleven existing Work tests passed with 479 assertions.
 
-- [ ] **`4.12` Handle editing conflicts and deletion safely.** If another person changes a task while a user edits it, compare versions and explain the conflict before overwriting the newer value. Archive completed projects. Restore accidentally archived items through an authorized action; enforce the retention policy for permanent deletion. _(Spec L667)_
+- [x] **`4.12` Handle editing conflicts and deletion safely.** If another person changes a task while a user edits it, compare versions and explain the conflict before overwriting the newer value. Archive completed projects. Restore accidentally archived items through an authorized action; enforce the retention policy for permanent deletion. _(Spec L667)_
 
   **Progress.** Managers can edit task dates. A stale submission preserves the saved version and shows the current and proposed dates for explicit review. A successful edit records only changed fields with their previous and new values. Managers can archive completed projects, open their read-only history, and restore them with a recorded reason. A restored project keeps its prior pause state. The isolated Work suite passed 51 tests with 2,146 assertions, including archive guards, permissions, restoration, and preserved task and client conversation records. Permanent deletion requires an approved retention policy.
 
@@ -615,7 +615,7 @@ _Progress: 0 / 21 completed_
 
 ## Feature 9: Staff and Role Management
 
-_Progress: 11 / 20 completed (55%)_
+_Progress: 13 / 20 completed (65%)_
 
 ### Build Tasks
 
@@ -633,7 +633,7 @@ _Progress: 11 / 20 completed (55%)_
 
 - [x] **`9.7` Make explicit denial and object ownership rules resolve consistently.** Define how multiple roles combine, show the resulting permissions and prevent ambiguous mixtures that accidentally grant financial approval or system ownership. _(Spec L1202)_
 
-- [ ] **`9.8` Support temporary access with a service-enforced expiry.** Notify the access owner before expiry, but do not silently renew it. A scheduled job must check current authority at execution time as well as when it was scheduled. _(Spec L1205)_
+- [x] **`9.8` Support temporary access with a service-enforced expiry.** Notify the access owner before expiry, but do not silently renew it. A scheduled job must check current authority at execution time as well as when it was scheduled. _(Spec L1205)_
 
 - [x] **`9.9`** Apply revoked permissions to the next protected request, including existing sessions, live collaboration connections and downloads not yet authorized. Stop accepting new work under the old permission. For an operation already committed, retain its audit trail and evaluate whether a separate corrective action is required. _(Spec L1208)_
 
@@ -641,7 +641,7 @@ _Progress: 11 / 20 completed (55%)_
 
 - [x] **`9.11`** Record invitation changes, role grants, denied sensitive actions, suspensions and access- review outcomes with actor, target, time, reason and result. Show readable before-and-after permissions. Redact secrets and restrict who can read this history. [SEC7] _(Spec L1216)_
 
-- [ ] **`9.12`** Schedule a proposed quarterly access review, with immediate review on a role change, departure or suspected compromise. The review owner confirms actual business need, removes unused permissions and signs off unresolved exceptions. _(Spec L1219)_
+- [x] **`9.12`** Schedule a proposed quarterly access review, with immediate review on a role change, departure or suspected compromise. The review owner confirms actual business need, removes unused permissions and signs off unresolved exceptions. _(Spec L1219)_
 
 ### Acceptance Checks
 

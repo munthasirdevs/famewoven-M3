@@ -124,6 +124,8 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
                 Route::post('/projects', 'storeProject')->name('projects.store');
                 Route::patch('/projects/{project}/lifecycle', [\App\Http\Controllers\Admin\WorkProjectLifecycleController::class, 'update'])
                     ->whereUuid('project')->name('projects.lifecycle');
+                Route::delete('/projects/{project}/purge', [\App\Http\Controllers\Admin\WorkProjectLifecycleController::class, 'purge'])
+                    ->whereUuid('project')->name('projects.purge');
                 Route::get('/projects/{project}/tasks/create', 'createTask')->whereUuid('project')->name('tasks.create');
                 Route::post('/projects/{project}/tasks', 'storeTask')->whereUuid('project')->name('tasks.store');
                 Route::get('/tasks/{task}/subtasks/create', 'createSubtask')->whereUuid('task')->name('tasks.subtasks.create');

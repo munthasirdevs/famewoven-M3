@@ -91,4 +91,57 @@ class WorkProjectLifecycleController extends Controller
 
         return redirect()->to($returnUrl, 303, self::HEADERS)->with('workStatus', $status);
     }
+
+    public function purge(Request $request, string $project): Response
+    {
+        $actor = $request->user();
+        abort_unless($actor instanceof User && $this->sessions->portal($request) === Portal::Admin, 403, '', self::HEADERS);
+
+        $project = strtolower($project);
+        $returnUrl = route('admin.work.projects.show', ['project' => $project]);
+        $input = $request->isJson() ? $request->json()->all() : $request->post();
+
+        try {
+            DB::transaction(function () use ($actor, $project, $input): void {
+                $workspace = Workspace::query()->where('slug', Workspace::DEFAULT_SLUG)->lockForUpdate()->value('id');
+                abort_if($workspace === null, 404, '', self::HEADERS);
+
+                $current = User::query()->lockForUpdate()->find($actor->getKey());
+                $role = $current?->staffRole();
+                $administrator = in_array($role, [User::ROLE_ADMIN, User::ROLE_SUPER_ADMIN], true);
+                abort_unless($administrator && $current->isActive() && $current->auth_epoch === $actor->auth_epoch, 403, '', self::HEADERS);
+
+                $record = DB::table('work_projects')->where('workspace_id', $workspace)->where('id', $project)
+                    ->lockForUpdate()->first(['id', 'revision', 'archived_at', 'paused_at']);
+                abort_if($record === null, 404, '', self::HEADERS);
+
+                $data = Validator::make($input, [
+                    'revision' => ['bail', 'required', 'integer', 'min:1', 'max:4294967295'],
+                    'reason' => ['required', 'string', 'max:1000'],
+                ])->validate();
+
+                $retentionDays = WorkProjectLifecycle::retentionDays((int) $workspace);
+                WorkProjectLifecycle::purge($record, (int) $data['revision'], (int) $current->getKey(), $data['reason'], $retentionDays);
+            }, attempts: 3);
+        } catch (ValidationException $error) {
+            if ($request->expectsJson() || $request->isJson()) {
+                return response()->json(['message' => $error->getMessage(), 'errors' => $error->errors()], 422, self::HEADERS);
+            }
+
+            return redirect()->to($returnUrl, 302, self::HEADERS)->withErrors($error->errors());
+        } catch (QueryException $error) {
+            Log::warning('Work project purge unavailable.', ['failure_type' => $error::class]);
+
+            return $request->expectsJson() || $request->isJson()
+                ? response()->json(['message' => 'Work is temporarily unavailable.'], 503, self::HEADERS)
+                : response()->view('admin.work.unavailable', ['portal' => Portal::Admin], 503, self::HEADERS);
+        }
+
+        if ($request->expectsJson() || $request->isJson()) {
+            return response()->json(['status' => 'purged'], 200, self::HEADERS);
+        }
+
+        return redirect()->route('admin.work.index', ['project_state' => 'archived'], 303, self::HEADERS)
+            ->with('workStatus', 'Expired archived project permanently deleted.');
+    }
 }

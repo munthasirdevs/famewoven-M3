@@ -2,8 +2,12 @@
 
 namespace App\Support;
 
+use App\Services\ActivityLogger;
+use App\Services\GeneralSettingsService;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use stdClass;
 
 final class WorkProjectLifecycle
@@ -66,5 +70,95 @@ final class WorkProjectLifecycle
         ]);
 
         return true;
+    }
+
+    public static function retentionDays(int $workspaceId): int
+    {
+        if (Schema::hasTable('workspace_settings')) {
+            $value = DB::table('workspace_settings')
+                ->where('workspace_id', $workspaceId)
+                ->where('setting_key', 'privacy_retention_work_archived_tasks_days')
+                ->value('value');
+            if (is_numeric($value) && (int) $value >= 30) {
+                return (int) $value;
+            }
+        }
+
+        return (int) (GeneralSettingsService::PRIVACY_CATEGORIES['work_archived_tasks']['default_days'] ?? 365);
+    }
+
+    /**
+     * Permanently purge an archived project only after its approved retention window expires.
+     * Call inside workspace + project locks.
+     */
+    public static function purge(stdClass $project, int $revision, int $actorId, string $reason, int $retentionDays): void
+    {
+        abort_unless((int) $project->revision === $revision, 409, 'This project changed. Reload it before trying again.', self::HEADERS);
+        abort_if($project->archived_at === null, 409, 'Archive this project before requesting permanent deletion.', self::HEADERS);
+        abort_if(! self::canArchive($project->id), 409, 'Active tasks remain; cannot permanently delete project.', self::HEADERS);
+
+        $archivedAt = CarbonImmutable::parse((string) $project->archived_at, 'UTC');
+        $eligibleAt = $archivedAt->addDays($retentionDays);
+        abort_if(Date::now('UTC')->lt($eligibleAt), 409, "Retention policy requires {$retentionDays} days after archival (eligible {$eligibleAt->format('Y-m-d')} UTC).", self::HEADERS);
+
+        $taskIds = DB::table('work_tasks')->where('project_id', $project->id)->pluck('id')->all();
+        if ($taskIds !== []) {
+            if (Schema::hasTable('work_task_comment_mentions')) {
+                $commentIds = DB::table('work_task_comments')->whereIn('task_id', $taskIds)->pluck('id')->all();
+                if ($commentIds !== []) {
+                    DB::table('work_task_comment_mentions')->whereIn('comment_id', $commentIds)->delete();
+                }
+            }
+            if (Schema::hasTable('work_task_recurrence_occurrences')) {
+                $recurrenceIds = DB::table('work_task_recurrences')->whereIn('template_task_id', $taskIds)->pluck('id')->all();
+                if ($recurrenceIds !== []) {
+                    DB::table('work_task_recurrence_occurrences')->whereIn('recurrence_id', $recurrenceIds)->delete();
+                }
+                DB::table('work_task_recurrence_occurrences')->whereIn('task_id', $taskIds)->delete();
+            }
+            foreach ([
+                'work_task_comments',
+                'work_task_shares',
+                'work_task_notices',
+                'work_task_checklist_items',
+                'work_task_activity',
+                'work_task_transitions',
+            ] as $table) {
+                if (Schema::hasTable($table)) {
+                    DB::table($table)->whereIn('task_id', $taskIds)->delete();
+                }
+            }
+            if (Schema::hasTable('work_task_recurrences')) {
+                DB::table('work_task_recurrences')->whereIn('template_task_id', $taskIds)->delete();
+            }
+            if (Schema::hasTable('work_task_dependencies')) {
+                DB::table('work_task_dependencies')
+                    ->whereIn('task_id', $taskIds)
+                    ->orWhereIn('prerequisite_task_id', $taskIds)
+                    ->delete();
+            }
+            if (Schema::hasTable('work_task_subtasks')) {
+                DB::table('work_task_subtasks')
+                    ->whereIn('parent_task_id', $taskIds)
+                    ->orWhereIn('child_task_id', $taskIds)
+                    ->delete();
+            }
+            DB::table('work_tasks')->where('project_id', $project->id)->delete();
+        }
+
+        DB::table('work_project_events')->where('project_id', $project->id)->delete();
+        DB::table('work_projects')->where('id', $project->id)->delete();
+
+        ActivityLogger::log(
+            'work.project.purged',
+            "Permanently deleted expired archived project {$project->id} after {$retentionDays}-day retention.",
+            [
+                'project_id' => $project->id,
+                'archived_at' => (string) $project->archived_at,
+                'retention_days' => $retentionDays,
+                'actor_user_id' => $actorId,
+                'reason' => $reason,
+            ]
+        );
     }
 }

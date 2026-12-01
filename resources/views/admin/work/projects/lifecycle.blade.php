@@ -55,6 +55,24 @@
     </details>
   @endforeach
 
+  @if ($projectState === 'archived')
+    <details class="work-transition-details">
+      <summary>Permanent deletion (retention policy enforced)</summary>
+      <form class="work-stack" method="POST" action="{{ route('admin.work.projects.purge', ['project' => $project->id]) }}">
+        @csrf
+        @method('DELETE')
+        <input type="hidden" name="revision" value="{{ $project->revision }}">
+        <div>
+          <label class="workspace-label" for="work-project-purge-reason">Deletion reason</label>
+          <textarea class="workspace-field work-textarea" id="work-project-purge-reason" name="reason" maxlength="1000" rows="2" required></textarea>
+        </div>
+        <div class="work-actions">
+          <button class="workspace-action" type="submit">Permanently delete archived project</button>
+        </div>
+      </form>
+    </details>
+  @endif
+
   @if ($projectEvents !== null)
     <section class="work-stack" aria-labelledby="work-project-history-heading" data-work-project-history>
       <h3 id="work-project-history-heading">Project state history</h3>
