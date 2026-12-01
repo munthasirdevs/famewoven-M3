@@ -112,6 +112,8 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
                 Route::post('/projects/{project}/tasks', 'storeTask')->whereUuid('project')->name('tasks.store');
                 Route::get('/tasks/{task}/subtasks/create', 'createSubtask')->whereUuid('task')->name('tasks.subtasks.create');
                 Route::post('/tasks/{task}/subtasks', 'storeSubtask')->whereUuid('task')->name('tasks.subtasks.store');
+                Route::post('/tasks/{task}/dependencies', 'storeDependency')->whereUuid('task')->name('tasks.dependencies.store');
+                Route::delete('/tasks/{task}/dependencies/{prerequisite}', 'destroyDependency')->whereUuid(['task', 'prerequisite'])->name('tasks.dependencies.destroy');
                 Route::patch('/tasks/{task}/status', 'moveTask')->whereUuid('task')->name('tasks.status');
             });
             Route::get('/projects/{project}', 'showProject')->whereUuid('project')->name('projects.show');

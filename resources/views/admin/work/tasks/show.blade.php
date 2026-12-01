@@ -76,6 +76,7 @@
       @if ($task->overdue)
         <p class="work-warning" data-work-overdue>Overdue</p>
       @endif
+      @include('admin.work.tasks.dependency-waiting')
       @if ($task->schedule_warning)
         <p class="work-warning" data-work-schedule-warning>The deadline is earlier than the start date.</p>
       @endif
@@ -92,6 +93,7 @@
     @endif
     @include('admin.work.tasks.subtasks')
     @include('admin.work.tasks.checklist')
+    @include('admin.work.tasks.dependencies')
     @include('admin.work.tasks.history')
   </div>
 @endsection

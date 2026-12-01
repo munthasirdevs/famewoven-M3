@@ -22,6 +22,7 @@
   @if ($task->overdue)
     <p class="work-warning" data-work-overdue>Overdue</p>
   @endif
+  @include('admin.work.tasks.dependency-waiting')
   @if ($task->unassigned_active)
     <p class="work-warning">This active task is unassigned.</p>
   @endif

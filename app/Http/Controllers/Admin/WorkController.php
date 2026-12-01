@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\PortalSession;
+use App\Support\WorkTaskDependencies;
 use App\Support\WorkTaskFilters;
 use App\Support\WorkTaskWorkflow;
 use Carbon\CarbonImmutable;
@@ -177,6 +178,78 @@ class WorkController extends Controller
             }, ability: 'view-work', workspace: $workspace);
 
             return redirect()->to($returnUrl, 303, self::HEADERS)->with('workStatus', 'Task status updated.');
+        });
+    }
+
+    public function storeDependency(Request $request, string $task): Response
+    {
+        return $this->changeDependency($request, $task);
+    }
+
+    public function destroyDependency(Request $request, string $task, string $prerequisite): Response
+    {
+        return $this->changeDependency($request, $task, $prerequisite);
+    }
+
+    private function changeDependency(Request $request, string $task, ?string $prerequisite = null): Response
+    {
+        return $this->inAdmin($request, function (User $actor, string $role, int $workspace) use ($request, $task, $prerequisite): Response {
+            $input = $this->body($request);
+            $returnUrl = route('admin.work.tasks.show', ['task' => strtolower($task)]);
+            $added = $prerequisite === null;
+            $changed = $this->write($actor, function (User $current, string $currentRole) use ($workspace, $task, $prerequisite, $input, $returnUrl, $added): bool {
+                [$waiting] = $this->lockTask($current, $currentRole, $workspace, $task, managed: true);
+                $rules = ['revision' => ['required', 'integer', 'min:1', 'max:4294967295']];
+                if ($added) {
+                    $rules['prerequisite_id'] = ['required', 'string', 'uuid'];
+                }
+                $data = $this->validateInput($input, $rules, $returnUrl);
+                [$required] = $this->lockTask($current, $currentRole, $workspace, $prerequisite ?? $data['prerequisite_id']);
+
+                $revision = (int) $data['revision'];
+                $this->assertCurrentRevision((int) $waiting->revision === $revision);
+                $edge = ['task_id' => $waiting->id, 'prerequisite_task_id' => $required->id];
+                $link = WorkTaskDependencies::prerequisites($waiting->id)->where('prerequisite_task_id', $required->id);
+                if ($link->exists() === $added) {
+                    return false;
+                }
+
+                if ($added && WorkTaskDependencies::wouldCreateCycle($workspace, $waiting->id, $required->id)) {
+                    throw ValidationException::withMessages(['prerequisite_id' => 'This prerequisite would create a circular dependency.'])->redirectTo($returnUrl);
+                }
+                abort_unless(isset(WorkTaskWorkflow::ACTIVE_STATES[$waiting->status]), 409, 'This task must be reopened before its prerequisites can change.', self::HEADERS);
+                abort_if($added && $waiting->status === 'in_review' && $required->status !== 'done', 409, 'A task in review can only accept completed prerequisites.', self::HEADERS);
+
+                $this->assertCurrentRevision($revision < 4294967295);
+                $at = Date::now('UTC')->toDateTimeString();
+                $updated = DB::table('work_tasks')->where('id', $waiting->id)->where('revision', $revision)
+                    ->update(['revision' => $revision + 1, 'updated_at' => $at]);
+                $this->assertCurrentRevision($updated === 1);
+                if ($added) {
+                    DB::table('work_task_dependencies')->insert($edge);
+                } else {
+                    $this->assertCurrentRevision($link->delete() === 1);
+                }
+
+                DB::table('work_task_activity')->insert([
+                    'task_id' => $waiting->id,
+                    'actor_user_id' => $current->getKey(),
+                    'revision' => $revision + 1,
+                    'action' => $added ? 'dependency_added' : 'dependency_removed',
+                    'changes' => json_encode(['prerequisite_id' => [
+                        'old' => $added ? null : $required->id, 'new' => $added ? $required->id : null,
+                    ]], JSON_THROW_ON_ERROR),
+                    'created_at' => $at,
+                ]);
+
+                return true;
+            }, workspace: $workspace);
+
+            return redirect()->to($returnUrl, 303, self::HEADERS)->with('workStatus', match (true) {
+                ! $changed => 'Task prerequisites are unchanged.',
+                $added => 'Prerequisite added.',
+                default => 'Prerequisite removed.',
+            });
         });
     }
 
@@ -431,10 +504,12 @@ class WorkController extends Controller
                 $item, $actor, $manager, $actor->can('approve-any-task-review'),
             );
             $editable = isset(WorkTaskWorkflow::ACTIVE_STATES[$item->status]);
+            $asOf = Date::now('UTC')->toDateTimeString();
+            $item = $this->schedule($item, $actor, $role, $asOf);
 
             return $this->view('tasks.show', [
                 'project' => $record,
-                'task' => $this->schedule($item, $actor, $role, Date::now('UTC')->toDateTimeString()),
+                'task' => $item,
                 'statuses' => WorkTaskWorkflow::STATUSES,
                 'priorities' => WorkTaskFilters::PRIORITIES,
                 'blockers' => isset($item->available_actions['block']) ? $this->activeStaffChoices($workspace) : [],
@@ -442,8 +517,42 @@ class WorkController extends Controller
                 'canCreateSubtask' => $editable && $manager,
                 'canEditChecklist' => $editable && $this->managesChecklist($actor, $role, $record, $item),
                 'checklistSubmissionId' => (string) Str::uuid(),
-            ] + $this->taskBreakdown($actor, $role, $workspace, $item));
+            ] + $this->taskBreakdown($actor, $role, $workspace, $item)
+                + $this->taskDependencies($actor, $role, $workspace, $item, $editable && $manager, substr($asOf, 0, 10)));
         });
+    }
+
+    private function taskDependencies(User $actor, string $role, int $workspace, stdClass $task, bool $canManage, string $today): array
+    {
+        $scope = $this->tasks($actor, $role, $workspace);
+        $fields = ['work_tasks.id', 'work_tasks.title', 'work_tasks.status', 'projects.title as project_title'];
+        $prerequisites = (clone $scope)->join('work_task_dependencies as links', 'links.prerequisite_task_id', '=', 'work_tasks.id')
+            ->where('links.task_id', $task->id)->select([...$fields, 'work_tasks.deadline_kind', 'work_tasks.due_on', 'work_tasks.due_at'])
+            ->orderBy('projects.title')->orderBy('work_tasks.title')->orderBy('work_tasks.id')->paginate(15, pageName: 'prerequisite_page')
+            ->through(function (stdClass $prerequisite) use ($task, $today): stdClass {
+                $prerequisite->planned_conflict = $task->waiting_on_prerequisite && WorkTaskDependencies::hasPlannedConflict($task, $prerequisite, $today);
+
+                return $prerequisite;
+            });
+        $dependents = (clone $scope)->join('work_task_dependencies as links', 'links.task_id', '=', 'work_tasks.id')
+            ->where('links.prerequisite_task_id', $task->id)->select($fields)
+            ->orderBy('projects.title')->orderBy('work_tasks.title')->orderBy('work_tasks.id')->paginate(15, pageName: 'dependent_page');
+        $hiddenWaiting = $task->waiting_on_prerequisite && ! $this->administrator($role) && $this->unfinishedPrerequisites()
+            ->where('task_links.task_id', $task->id)->where('prerequisite_projects.workspace_id', $workspace)
+            ->whereNotIn('task_links.prerequisite_task_id', (clone $scope)->select('work_tasks.id'))->exists();
+        $choices = $canManage ? $scope->where('work_tasks.id', '<>', $task->id)
+            ->whereNotIn('work_tasks.id', WorkTaskDependencies::prerequisites($task->id)->select('prerequisite_task_id'))
+            ->when($task->status === 'in_review', fn (Builder $query) => $query->where('work_tasks.status', 'done'))
+            ->select($fields)->orderBy('projects.title')->orderBy('work_tasks.title')->orderBy('work_tasks.id')->get()
+            ->mapWithKeys(fn (stdClass $choice): array => [$choice->id => $choice->title.' · '.$choice->project_title])->all() : [];
+
+        return [
+            'prerequisites' => $prerequisites,
+            'dependents' => $dependents,
+            'hiddenPrerequisiteWaiting' => $hiddenWaiting,
+            'canManageDependencies' => $canManage,
+            'dependencyChoices' => $choices,
+        ];
     }
 
     private function taskBreakdown(User $actor, string $role, int $workspace, stdClass $task): array
@@ -629,7 +738,8 @@ class WorkController extends Controller
                 'work_tasks.priority', 'work_tasks.revision', 'projects.title as project_title', 'projects.owner_user_id as project_owner_user_id',
                 'work_tasks.assignee_user_id', 'work_tasks.start_date', 'work_tasks.deadline_kind', 'work_tasks.due_on', 'work_tasks.due_at',
                 'work_tasks.due_timezone', 'work_tasks.created_at', 'assignees.name as assignee_name', 'creators.name as creator_name',
-            ]);
+            ])->selectSub($this->unfinishedPrerequisites()->whereColumn('task_links.task_id', 'work_tasks.id')
+            ->whereColumn('prerequisite_projects.workspace_id', 'projects.workspace_id')->selectRaw('1')->limit(1), 'waiting_on_prerequisite');
 
         if ($this->administrator($role)) {
             return $query;
@@ -650,6 +760,12 @@ class WorkController extends Controller
                 ->where('work_tasks.reviewer_user_id', $actor->getKey())));
     }
 
+    private function unfinishedPrerequisites(): Builder
+    {
+        return WorkTaskDependencies::unfinishedQuery()
+            ->join('work_projects as prerequisite_projects', 'prerequisite_projects.id', '=', 'prerequisite_tasks.project_id');
+    }
+
     private function schedule(stdClass $task, User $actor, string $role, string $asOf): stdClass
     {
         $deadlineDate = match ($task->deadline_kind) {
@@ -658,6 +774,7 @@ class WorkController extends Controller
             default => null,
         };
         $active = isset(WorkTaskWorkflow::ACTIVE_STATES[$task->status]);
+        $task->waiting_on_prerequisite = $active && (bool) $task->waiting_on_prerequisite;
         $task->due_calendar_date = $deadlineDate;
         $task->overdue = $active && $deadlineDate !== null && ($task->deadline_kind === 'date' ? $deadlineDate < substr($asOf, 0, 10) : $task->due_at < $asOf);
         $task->schedule_warning = $task->start_date !== null && $deadlineDate !== null && $deadlineDate < $task->start_date;
