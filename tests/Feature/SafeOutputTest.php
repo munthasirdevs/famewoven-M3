@@ -178,8 +178,8 @@ class SafeOutputTest extends TestCase
         $row = $this->csvRow('admin.traffic.export', $traffic->id);
 
         $this->assertSame("'=Literal visitor identifier", $row['Visitor ID Token']);
-        $this->assertSame("'＠Literal referrer", $row['Referrer']);
-        $this->assertSame($traffic->url, $row['Full URL']);
+        $this->assertSame('Direct / None', $row['Referrer Origin']);
+        $this->assertSame('https://workspace.example.test/contact', $row['Page URL']);
         $this->assertSame('/contact', $row['Path']);
         $this->assertSame('204', $row['HTTP Status Code']);
     }

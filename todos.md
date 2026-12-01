@@ -15,7 +15,7 @@
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |   4   |   14    |  22.2%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   0   |   17    |   0.0%   |
 | [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   0   |   19    |   0.0%   |
-| [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   3   |   14    |  17.6%   |
+| [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   2   |   15    |  11.8%   |
 | [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |   0   |   20    |   0.0%   |
 | [Feature 7: Sheets](#feature-7-sheets)                                            |   20    |   0   |   20    |   0.0%   |
 | [Feature 8: Documents](#feature-8-documents)                                      |   21    |   0   |   21    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **29** | **282** | **9.3%** |
+| **TOTAL PLATFORM**                                                                | **311** | **28** | **283** | **9.0%** |
 
 ---
 
@@ -307,7 +307,7 @@ _Progress: 0 / 19 completed_
 
 ## Feature 5: Traffic Tracker
 
-_Progress: 3 / 17 completed_
+_Progress: 2 / 17 completed_
 
 ### Build Tasks
 
@@ -321,9 +321,9 @@ _Progress: 3 / 17 completed_
 
 - [ ] **`TRF03` Build usable privacy controls.** Offer clear choices without preselected optional tracking or pressure. Make rejection and later withdrawal straightforward. Record purpose, decision, policy version, and timestamp without storing unnecessary personal details. Test that declined categories really stop collection and third-party loading. A user's silence or continued browsing is not recorded as permission. _(Spec L726)_
 
-- [x] **`TRF04` Define the event fields.** Use event identifier, event type, event time, received time, normalized page path, approved source category, broad device category, consent or exception mode, and project or website identifier. Exclude passwords, form answers, document text, invoice contents, search phrases that expose personal data, and unnecessary full addresses from events. Strip query parameters that might contain reset tokens, email addresses, or private record identifiers. _(Spec L731)_
+- [ ] **`TRF04` Define the event fields.** Use event identifier, event type, event time, received time, normalized page path, approved source category, broad device category, consent or exception mode, and project or website identifier. Exclude passwords, form answers, document text, invoice contents, search phrases that expose personal data, and unnecessary full addresses from events. Strip query parameters that might contain reset tokens, email addresses, or private record identifiers. _(Spec L731)_
 
-    > **Verification:** Implemented minimal sanitized payload & IP anonymization (`TrafficAndPrivacyTest`).
+    > **Progress** — New events use query-free page URLs, origin-only referrers, and site-scoped analytics session tokens. Tests cover redaction in the UI and CSV for older rows and restrict referrer search to the recorded domain. Event type, event and receipt timestamps, source classification, and consent and site fields remain open. Historical database values still need cleanup.
 
 - [ ] **`TRF05` Control IP and device collection.** Restrict full IP access to authorized security staff when necessary for security purposes, and log access. Show masked values in ordinary screens. Prefer coarse device classes such as Mobile, Desktop, or Tablet. Disable device fingerprinting, cross-site identity matching, session replay, and precise location collection by default. Country or region estimates, if enabled, must be labeled approximate and used only under the approved policy. _(Spec L737)_
 

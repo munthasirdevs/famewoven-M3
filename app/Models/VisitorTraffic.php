@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class VisitorTraffic extends Model
 {
     use HasFactory;
+
+    private const ANALYTICS_SESSION_PREFIX = 'ats_';
 
     protected $table = 'visitor_traffic';
 
@@ -31,12 +34,93 @@ class VisitorTraffic extends Model
         'is_bot',
     ];
 
+    protected $hidden = ['user_agent'];
+
     protected $casts = [
         'status_code' => 'integer',
         'is_bot' => 'boolean',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];
+
+    protected function sessionId(): Attribute
+    {
+        return Attribute::get(static function (?string $value): ?string {
+            if ($value !== null && preg_match('/\Aats_[a-f0-9]{60}\z/', $value) === 1) {
+                return $value;
+            }
+
+            return self::analyticsSessionToken($value);
+        });
+    }
+
+    protected function url(): Attribute
+    {
+        return Attribute::get(self::targetUrl(...));
+    }
+
+    protected function referer(): Attribute
+    {
+        return Attribute::get(self::referrerOrigin(...));
+    }
+
+    public static function analyticsSessionToken(?string $sessionId): ?string
+    {
+        $key = config('app.key');
+        if ($sessionId === null || $sessionId === '' || ! is_string($key) || trim($key) === '') {
+            return null;
+        }
+
+        $site = config('app.url');
+        $siteUrl = is_string($site) ? self::targetUrl($site) : null;
+        if ($siteUrl === null) {
+            return null;
+        }
+
+        $scope = rtrim($siteUrl, '/');
+        $digest = hash_hmac('sha256', "visitor-traffic:session\0{$scope}\0{$sessionId}", $key);
+
+        return self::ANALYTICS_SESSION_PREFIX.substr($digest, 0, 60);
+    }
+
+    public static function targetUrl(?string $url): ?string
+    {
+        return self::sanitizeHttpUrl($url, includePath: true);
+    }
+
+    public static function referrerOrigin(?string $url): ?string
+    {
+        return self::sanitizeHttpUrl($url, includePath: false);
+    }
+
+    private static function sanitizeHttpUrl(?string $url, bool $includePath): ?string
+    {
+        if ($url === null || $url === '') {
+            return null;
+        }
+
+        $parts = parse_url($url);
+        if ($parts === false) {
+            return null;
+        }
+
+        $scheme = strtolower($parts['scheme'] ?? '');
+        $host = strtolower($parts['host'] ?? '');
+        $isIpv6 = str_starts_with($host, '[') && str_ends_with($host, ']')
+            && filter_var(substr($host, 1, -1), FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false;
+        if (! in_array($scheme, ['http', 'https'], true)
+            || (! $isIpv6 && filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) === false)) {
+            return null;
+        }
+
+        $port = $parts['port'] ?? null;
+        $origin = $scheme.'://'.$host;
+        if ($port !== null && $port !== ($scheme === 'https' ? 443 : 80)) {
+            $origin .= ':'.$port;
+        }
+
+        return $includePath ? $origin.($parts['path'] ?? '/') : $origin;
+    }
 
     /**
      * User relationship (if authenticated)

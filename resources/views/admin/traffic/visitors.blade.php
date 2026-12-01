@@ -59,8 +59,8 @@
       @include('admin.partials.dashboard-range-inputs', ['dateRange' => $dashboardDateRange ?? null])
       <!-- Search Input -->
       <div class="lg:col-span-2">
-        <label class="block text-[10px] font-mono uppercase tracking-wider text-[#9AA391] mb-1">Search Keywords</label>
-        <input type="text" name="search" value="{{ request('search') }}" placeholder="Search path, visitor ID, IP, or referrer..."
+        <label for="visitor-search" class="block text-[10px] font-mono uppercase tracking-wider text-[#9AA391] mb-1">Search Keywords</label>
+        <input id="visitor-search" type="search" name="search" value="{{ request('search') }}" placeholder="Search path, visitor ID, masked IP, or referrer domain"
                class="w-full px-3.5 py-2 bg-white/[0.04] border border-white/10 rounded-xl text-xs font-mono text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
       </div>
 
@@ -118,6 +118,10 @@
         </thead>
         <tbody class="divide-y divide-white/[0.04] text-[#F2F5EC]">
           @forelse($visitors as $hit)
+            @php
+              $pageUrl = $hit->url;
+              $referrerOrigin = $hit->referer;
+            @endphp
             <tr class="hover:bg-white/[0.02] transition-colors">
               <!-- Visitor Token -->
               <td class="py-3.5 px-4">
@@ -152,7 +156,7 @@
               </td>
 
               <!-- Referrer -->
-              <td class="py-3.5 px-4 text-[#9AA391] max-w-[160px] truncate" title="{{ $hit->referer ?? 'Direct' }}">
+              <td class="py-3.5 px-4 text-[#9AA391] max-w-[160px] truncate" @if ($referrerOrigin) title="{{ $referrerOrigin }}" @endif>
                 {{ $hit->referer_domain }}
               </td>
 
@@ -196,7 +200,7 @@
                         <dd class="text-white select-all">{{ $hit->visitor_id }}</dd>
                       </div>
                       <div class="flex justify-between py-1 border-b border-white/[0.04]">
-                        <dt class="text-[#9AA391]">Session Token</dt>
+                        <dt class="text-[#9AA391]">Analytics session token</dt>
                         <dd class="text-white select-all">{{ $hit->session_id ?? 'N/A' }}</dd>
                       </div>
                       <div class="flex justify-between py-1 border-b border-white/[0.04]">
@@ -204,12 +208,12 @@
                         <dd class="text-[#D4F54F]">{{ $hit->method }} {{ $hit->path }} ({{ $hit->status_code }})</dd>
                       </div>
                       <div class="flex justify-between py-1 border-b border-white/[0.04]">
-                        <dt class="text-[#9AA391]">Full Target URL</dt>
-                        <dd class="text-white truncate max-w-[320px]" title="{{ $hit->url }}">{{ $hit->url }}</dd>
+                        <dt class="text-[#9AA391]">Page URL</dt>
+                        <dd class="text-white truncate max-w-[320px]" @if ($pageUrl) title="{{ $pageUrl }}" @endif>{{ $pageUrl ?? 'Unavailable' }}</dd>
                       </div>
                       <div class="flex justify-between py-1 border-b border-white/[0.04]">
-                        <dt class="text-[#9AA391]">Referrer URL</dt>
-                        <dd class="text-white truncate max-w-[320px]" title="{{ $hit->referer ?? 'Direct / None' }}">{{ $hit->referer ?? 'Direct / None' }}</dd>
+                        <dt class="text-[#9AA391]">Referrer origin</dt>
+                        <dd class="text-white truncate max-w-[320px]" @if ($referrerOrigin) title="{{ $referrerOrigin }}" @endif>{{ $referrerOrigin ?? 'Direct / None' }}</dd>
                       </div>
                       <div class="flex justify-between py-1 border-b border-white/[0.04]">
                         <dt class="text-[#9AA391]">IP Address</dt>
@@ -228,12 +232,6 @@
                       <div class="flex justify-between py-1 border-b border-white/[0.04]">
                         <dt class="text-[#9AA391]">Exact Timestamp</dt>
                         <dd class="text-white">{{ $hit->created_at->format('Y-m-d H:i:s T') }}</dd>
-                      </div>
-                      <div class="pt-2">
-                        <dt class="text-[#9AA391] mb-1">User Agent String</dt>
-                        <dd class="p-2.5 rounded-xl bg-white/[0.02] border border-white/5 text-[10px] text-white/70 break-all select-all font-mono">
-                          {{ $hit->user_agent ?? 'None provided' }}
-                        </dd>
                       </div>
                     </dl>
 

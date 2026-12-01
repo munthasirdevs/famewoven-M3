@@ -94,7 +94,7 @@
     <!-- Total Sessions -->
     <div class="glass p-5 rounded-2xl border border-white/10 relative overflow-hidden group hover:border-purple-500/30 transition-colors">
       <div class="text-[10px] font-mono uppercase tracking-wider text-[#9AA391] mb-2 flex items-center justify-between">
-        <span>Distinct Sessions</span>
+        <span>Distinct analytics sessions</span>
         <span class="w-2 h-2 rounded-full bg-purple-400"></span>
       </div>
       <div class="font-head text-3xl font-bold text-[#F2F5EC] tracking-tight">
@@ -247,7 +247,7 @@
           @php
             $percentage = $totalPageviews > 0 ? round(($page->views / $totalPageviews) * 100, 1) : 0;
             $path = $page->path;
-            $pathLabel = $path === '/' ? '/ (Home)' : $path;
+            $pathLabel = $path === '/' ? '/ (Home)' : ($path ?: 'Unavailable');
             $isLocalPath = is_string($path)
                 && str_starts_with($path, '/')
                 && ! str_starts_with($path, '//')
@@ -360,7 +360,7 @@
 
     <!-- Browsers -->
     <div class="glass p-6 rounded-3xl border border-white/10">
-      <div class="label-caps text-cyan-400 mb-1">User Agents</div>
+      <div class="label-caps text-cyan-400 mb-1">Client software</div>
       <h4 class="font-head text-base font-bold text-[#F2F5EC] mb-4">Browsers</h4>
       <div class="space-y-3">
         @forelse($browsers as $browser)

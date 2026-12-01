@@ -45,7 +45,7 @@ class TrackVisitorTraffic
         // 4. Capture request context
         $path = '/' . ltrim($request->path(), '/');
         $userAgent = $request->userAgent();
-        $referer = $request->header('referer');
+        $referer = VisitorTraffic::referrerOrigin($request->header('referer'));
         $anonymizedIp = VisitorTraffic::anonymizeIp($request->ip());
 
         $deviceType = VisitorTraffic::detectDeviceType($userAgent);
@@ -53,7 +53,8 @@ class TrackVisitorTraffic
         $os = VisitorTraffic::detectOs($userAgent);
         $isBot = VisitorTraffic::isBotUserAgent($userAgent);
         $refererDomain = VisitorTraffic::extractRefererDomain($referer, $request->getHost());
-        $sessionId = $request->hasSession() ? substr($request->session()->getId(), 0, 32) : null;
+        $sessionId = $request->hasSession() ? VisitorTraffic::analyticsSessionToken($request->session()->getId()) : null;
+        $url = VisitorTraffic::targetUrl($request->url());
 
         // 5. Run next middleware and retrieve response
         $response = $next($request);
@@ -66,11 +67,10 @@ class TrackVisitorTraffic
                 'user_id' => Auth::id(),
                 'method' => $request->method(),
                 'path' => $path,
-                'url' => substr($request->fullUrl(), 0, 1000),
-                'referer' => $referer ? substr($referer, 0, 1000) : null,
+                'url' => substr($url ?? $path, 0, 1000),
+                'referer' => $referer,
                 'referer_domain' => $refererDomain,
                 'ip_address' => $anonymizedIp,
-                'user_agent' => $userAgent ? substr($userAgent, 0, 500) : null,
                 'device_type' => $deviceType,
                 'browser' => $browser,
                 'os' => $os,

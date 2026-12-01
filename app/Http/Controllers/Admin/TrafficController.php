@@ -263,7 +263,6 @@ class TrafficController extends Controller
                 $q->where('path', 'like', "%{$term}%")
                   ->orWhere('visitor_id', 'like', "%{$term}%")
                   ->orWhere('ip_address', 'like', "%{$term}%")
-                  ->orWhere('referer', 'like', "%{$term}%")
                   ->orWhere('referer_domain', 'like', "%{$term}%");
             });
         }
@@ -331,11 +330,11 @@ class TrafficController extends Controller
         $csvHeader = [
             'Hit ID',
             'Visitor ID Token',
-            'Session ID',
+            'Analytics Session Token',
             'HTTP Method',
             'Path',
-            'Full URL',
-            'Referrer',
+            'Page URL',
+            'Referrer Origin',
             'Referrer Domain',
             'Anonymized IP (GDPR)',
             'Device Category',
@@ -356,7 +355,7 @@ class TrafficController extends Controller
                 $log->session_id ?? 'N/A',
                 $log->method,
                 $log->path,
-                $log->url,
+                $log->url ?? 'Unavailable',
                 $log->referer ?? 'Direct / None',
                 $log->referer_domain ?? 'Direct / None',
                 $log->ip_address ?? '127.0.0.xxx',
