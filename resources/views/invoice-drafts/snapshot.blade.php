@@ -15,6 +15,9 @@
       'due_date' => 'Due date',
       'service_start_date' => 'Service start date',
       'service_end_date' => 'Service end date',
+      'calculation_policy' => 'Calculation policy ID',
+      'discount_kind' => 'Discount type',
+      'discount_value' => 'Discount value',
   ];
 @endphp
 

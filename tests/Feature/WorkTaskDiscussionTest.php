@@ -209,6 +209,32 @@ class WorkTaskDiscussionTest extends TestCase
         }
     }
 
+    public function test_shared_task_keeps_internal_comments_attachments_and_other_projects_private(): void
+    {
+        $admin = $this->account(User::ROLE_SUPER_ADMIN);
+        $client = $this->account('client');
+        $otherClient = $this->account('client');
+        $this->actingAsWithMfa($admin);
+        $project = $this->project($admin);
+        $otherProject = $this->project($admin);
+        $shared = $this->task($project);
+        $other = $this->task($otherProject);
+        $grant = $this->share($shared, $client, 1, 'Client campaign review');
+        $this->share($other, $otherClient, 1, 'Separate client project');
+        $this->staffComment($shared, 'Private planning discussion')->assertStatus(303);
+        $this->staffComment($shared, 'Approved message to this client', $grant)->assertStatus(303);
+
+        $this->actingAsInPortal($client, Portal::Client);
+        $this->get(route('portal.client.work.index'))->assertOk()->assertSeeText('Client campaign review')
+            ->assertDontSeeText('Separate client project');
+        $detail = route('portal.client.work.tasks.show', $shared);
+        $this->get($detail)->assertOk()->assertSeeText('Approved message to this client')
+            ->assertDontSeeText('Private planning discussion')->assertDontSee('Private project title')
+            ->assertDontSeeText('Attachments');
+        $this->get(route('portal.client.work.tasks.show', $other))->assertNotFound();
+        $this->get($detail.'/attachments/'.Str::uuid())->assertNotFound();
+    }
+
     private function account(string $role): User
     {
         return User::factory()->create(['role' => $role, 'status' => 'active']);

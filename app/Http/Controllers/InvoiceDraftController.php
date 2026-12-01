@@ -6,6 +6,7 @@ use App\Enums\Portal;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\PortalSession;
+use App\Support\InvoiceCalculationPolicies;
 use App\Support\InvoiceDrafts;
 use App\Support\InvoiceTemplates;
 use Closure;
@@ -58,6 +59,9 @@ class InvoiceDraftController extends Controller
         'draft.due_date',
         'draft.service_start_date',
         'draft.service_end_date',
+        'draft.calculation_policy',
+        'draft.discount_kind',
+        'draft.discount_value',
         'draft.items.*.quantity',
         'draft.items.*.unit_price',
     ];
@@ -85,11 +89,13 @@ class InvoiceDraftController extends Controller
     public function edit(Request $request, string $draft): Response
     {
         return $this->inAdminPortal($request, function () use ($draft): Response {
-            $record = InvoiceDrafts::record(Workspace::defaultId(), strtolower($draft));
+            $workspaceId = Workspace::defaultId();
+            $record = InvoiceDrafts::record($workspaceId, strtolower($draft));
 
             return $this->view('edit', [
                 'draft' => InvoiceDrafts::presentation($record),
                 'layouts' => array_map(static fn (array $layout): string => $layout['name'], InvoiceTemplates::LAYOUTS),
+                'calculationPolicies' => InvoiceCalculationPolicies::choices($workspaceId),
                 'draftConflicts' => InvoiceDrafts::conflictHistory($record),
             ]);
         });
@@ -104,7 +110,7 @@ class InvoiceDraftController extends Controller
             return $this->view('preview', [
                 'draft' => $saved,
                 'template' => InvoiceTemplates::template($workspaceId, $saved->document['layout']),
-            ]);
+            ] + InvoiceCalculationPolicies::preview($workspaceId, $saved->document));
         });
     }
 
@@ -308,6 +314,9 @@ class InvoiceDraftController extends Controller
             'draft.due_date' => ['nullable', 'string', 'date_format:Y-m-d'],
             'draft.service_start_date' => ['nullable', 'string', 'date_format:Y-m-d'],
             'draft.service_end_date' => ['nullable', 'string', 'date_format:Y-m-d'],
+            'draft.calculation_policy' => ['nullable', 'bail', 'string', 'regex:/\A[a-z0-9][a-z0-9._-]{0,63}\z/'],
+            'draft.discount_kind' => ['nullable', 'string', Rule::in(['fixed', 'percent'])],
+            'draft.discount_value' => $decimal,
             'draft.items' => ['present', 'array', 'list', 'max:'.InvoiceDrafts::MAX_ITEMS],
             'draft.items.*' => ['required', 'array:id,description,quantity,unit_price,unit'],
             'draft.items.*.id' => ['required', 'string', 'uuid', 'distinct:ignore_case'],

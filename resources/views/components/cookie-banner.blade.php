@@ -82,6 +82,20 @@
         Your browser’s Do Not Track or Global Privacy Control setting keeps analytics off.
       </p>
     @endif
+    <p id="cookie-policy-meta" class="mt-2 text-xs font-mono text-[#9AA391]">
+      Policy version {{ \App\Support\AnalyticsConsent::policyVersion() }} · Current status:
+      <span id="cookie-current-status">
+        @if ($analyticsBlocked)
+          Essential only (browser privacy signal active)
+        @elseif ($analyticsChoice === 'analytics')
+          Optional analytics allowed
+        @elseif ($analyticsChoice === 'essential')
+          Essential only
+        @else
+          Not yet selected (optional analytics disabled)
+        @endif
+      </span>
+    </p>
 
     <div class="mt-5 flex flex-wrap gap-2">
       <button type="button" id="cookie-modal-essential" data-analytics-choice="essential"
@@ -167,6 +181,10 @@
         }
 
         confirmedChoice = result.choice;
+        const statusEl = document.getElementById('cookie-current-status');
+        if (statusEl) {
+          statusEl.textContent = result.choice === 'analytics' ? 'Optional analytics allowed' : 'Essential only';
+        }
         banner.hidden = true;
         if (modal.open) modal.close();
       } catch {

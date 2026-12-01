@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use Brick\Math\BigDecimal;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,7 @@ class InvoiceDrafts
 
     public const MAX_ITEMS = 100;
 
-    private const BILLING_DEFAULTS = [
+    private const OPTIONAL_DEFAULTS = [
         'customer_billing_address' => '',
         'customer_contact_name' => '',
         'customer_billing_email' => '',
@@ -24,6 +25,9 @@ class InvoiceDrafts
         'customer_reference' => '',
         'service_start_date' => '',
         'service_end_date' => '',
+        'calculation_policy' => '',
+        'discount_kind' => '',
+        'discount_value' => '',
     ];
 
     public const DOCUMENT = [
@@ -36,7 +40,7 @@ class InvoiceDrafts
         'terms' => '',
         'notes' => '',
         'items' => [],
-    ] + self::BILLING_DEFAULTS;
+    ] + self::OPTIONAL_DEFAULTS;
 
     public static function page(int $workspaceId): LengthAwarePaginator
     {
@@ -194,13 +198,17 @@ class InvoiceDrafts
             $document[$key] = $input[$key] ?? $default;
         }
         if ($retained !== null) {
-            foreach (array_diff_key(self::BILLING_DEFAULTS, $input) as $key => $default) {
+            foreach (array_diff_key(self::OPTIONAL_DEFAULTS, $input) as $key => $default) {
                 $document[$key] = $retained[$key];
             }
         }
         if ($document['service_start_date'] !== '' && $document['service_end_date'] !== ''
             && $document['service_end_date'] < $document['service_start_date']) {
             throw ValidationException::withMessages(['draft.service_end_date' => 'The service end date must be on or after the service start date.']);
+        }
+        if ($document['discount_kind'] === 'percent' && $document['discount_value'] !== ''
+            && BigDecimal::of($document['discount_value'])->isGreaterThan(100)) {
+            throw ValidationException::withMessages(['draft.discount_value' => 'A percentage discount cannot exceed 100 percent.']);
         }
 
         $document['currency'] = strtoupper($document['currency']);
@@ -225,7 +233,7 @@ class InvoiceDrafts
     {
         $document = $json === null ? null : json_decode($json, true, flags: JSON_THROW_ON_ERROR);
         if (is_array($document)) {
-            $document += self::BILLING_DEFAULTS;
+            $document += self::OPTIONAL_DEFAULTS;
         }
         if (! is_array($document) || array_diff_key(self::DOCUMENT, $document) !== []
             || ! is_array($document['items']) || ! array_is_list($document['items'])

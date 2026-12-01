@@ -26,6 +26,8 @@
       'customer_reference' => ['label' => 'Customer reference', 'type' => 'text', 'max' => 100],
   ];
   $serviceDates = ['service_start_date' => 'Service start date', 'service_end_date' => 'Service end date'];
+  $savedPolicy = $document['calculation_policy'];
+  $discountKinds = ['' => 'None selected', 'fixed' => 'Fixed amount', 'percent' => 'Percentage'];
 @endphp
 
 @section('content')
@@ -119,6 +121,42 @@
                 <input class="workspace-field" id="draft-{{ $name }}" type="date" name="{{ $name }}" data-draft-field="{{ $name }}" value="{{ $document[$name] }}">
               </div>
             @endforeach
+          </div>
+        </section>
+
+        <section class="draft-stack" aria-labelledby="draft-calculation-heading">
+          <h2 id="draft-calculation-heading">Calculation policy and discount</h2>
+          <div class="draft-grid">
+            <div>
+              <label class="workspace-label" for="draft-calculation_policy">Calculation policy</label>
+              <select class="workspace-field" id="draft-calculation_policy" name="calculation_policy" data-draft-field="calculation_policy"
+                @if ($calculationPolicies === []) aria-describedby="draft-calculation-policy-help" @endif>
+                <option value="" @selected($savedPolicy === '')>None selected</option>
+                @if ($savedPolicy !== '' && ! array_key_exists($savedPolicy, $calculationPolicies))
+                  <option value="{{ $savedPolicy }}" selected>Saved policy unavailable ({{ $savedPolicy }})</option>
+                @endif
+                @foreach ($calculationPolicies as $id => $label)
+                  <option value="{{ $id }}" @selected($savedPolicy === (string) $id)>{{ $label }}</option>
+                @endforeach
+              </select>
+              @if ($calculationPolicies === [])
+                <p class="draft-muted" id="draft-calculation-policy-help">No approved calculation policies are configured for this workspace.</p>
+              @endif
+            </div>
+            <div>
+              <label class="workspace-label" for="draft-discount_kind">Discount type</label>
+              <select class="workspace-field" id="draft-discount_kind" name="discount_kind" data-draft-field="discount_kind">
+                @foreach ($discountKinds as $kind => $label)
+                  <option value="{{ $kind }}" @selected($document['discount_kind'] === $kind)>{{ $label }}</option>
+                @endforeach
+              </select>
+            </div>
+            <div>
+              <label class="workspace-label" for="draft-discount_value">Discount value</label>
+              <input class="workspace-field" id="draft-discount_value" type="text" name="discount_value" inputmode="decimal" maxlength="19"
+                data-draft-field="discount_value" value="{{ $document['discount_value'] }}" aria-describedby="draft-discount-value-help">
+              <p class="draft-muted" id="draft-discount-value-help">Enter a fixed amount in the invoice currency or a percentage such as 10 for 10%.</p>
+            </div>
           </div>
         </section>
 

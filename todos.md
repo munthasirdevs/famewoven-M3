@@ -14,7 +14,7 @@
 | [Feature 1: Separate Role Logins](#feature-1-separate-role-logins)                |   22    |  22   |   0    |  100.0%  |
 | [Feature 2: Enterprise Dashboard](#feature-2-enterprise-dashboard)                |   18    |  13   |   5    |  72.2%   |
 | [Feature 3: Invoice System](#feature-3-invoice-system)                            |   17    |   3   |   14    |  17.6%   |
-| [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   9   |   10    |  47.4%   |
+| [Feature 4: Enterprise Task Management](#feature-4-enterprise-task-management)    |   19    |   10  |   9     |  52.6%   |
 | [Feature 5: Traffic Tracker](#feature-5-traffic-tracker)                          |   17    |   6   |   11    |  35.3%   |
 | [Feature 6: Form Builder](#feature-6-form-builder)                                |   20    |   0   |   20    |   0.0%   |
 | [Feature 7: Sheets](#feature-7-sheets)                                            |   20    |   0   |   20    |   0.0%   |
@@ -25,7 +25,7 @@
 | [Feature 12: God Settings](#feature-12-god-settings)                              |   22    |   0   |   22    |   0.0%   |
 | [Integration and Operating Requirements](#integration-and-operating-requirements) |   38    |   0   |   38    |   0.0%   |
 | [Final Bug Checking and Fixing](#final-bug-checking-and-fixing)                   |   26    |   0   |   26    |   0.0%   |
-| **TOTAL PLATFORM**                                                                | **311** | **54** | **257** | **17.4%** |
+| **TOTAL PLATFORM**                                                                | **311** | **55** | **256** | **17.7%** |
 
 ---
 
@@ -259,6 +259,8 @@ _Progress: 3 / 17 completed_
 
   **Progress.** The exact-decimal calculator powers all three fictional template previews. It multiplies each line at full input precision, rounds the line to the stated currency scale, applies the discount before tax, and rounds the single inclusive or exclusive tax once per invoice. The calculator rejects negative and non-decimal values, unrepresentable or excessive discounts, mixed currencies, and unsupported tax combinations. The worked sample remains BDT 25,000.00 subtotal, 2,500.00 discount, 1,125.00 tax, and 23,625.00 total. Focused invoice verification passed 60 tests with 661 assertions. Production acceptance requires the owner's approved currency precision, rounding stages and modes, and tax rules. Reductions after issue belong to the credit-note workflow in `INV09`.
 
+  Saved drafts can select a workspace-approved policy version and record an exact fixed or percentage discount. The private preview displays exact line amounts, subtotal, discount, net, tax, and total when the saved policy and values validate. Four synthetic policy tests passed with 234 assertions, covering zero-, two-, and three-decimal currencies, tax modes, disabled policies, and old and conflicting saves. Isolated Chromium verified autosave and exact totals at 320 CSS pixels with 200% text. Production policy configuration is empty pending the owner's approval.
+
 - [ ] **`INV05` Separate preview from issue.** Preview uses the current draft and is visibly labeled Draft. The Issue action checks mandatory fields, confirms the totals, assigns a unique number exactly once, and preserves a snapshot of the customer details, terms, line items, calculations, and template. A repeated click or a network retry must return the same issued invoice instead of creating another number or duplicate accounting entry. The Finance policy determines whether issue establishes a receivable and whether its counterpart is earned revenue, deferred revenue, or another approved account. _(Spec L542)_
 
   **Progress.** The private Admin preview opens the latest saved draft in a separate tab and identifies its draft and template revisions. It shows the saved customer, dates, line order, exact quantities and prices, and terms under the selected published layout. The invoice number remains unassigned. Totals need an approved calculation policy. The focused invoice suite passed 63 tests with 767 assertions, including direct access, revocation, workspace isolation, and repeated GET and HEAD requests with no invoice, receipt, audit, or delivery writes. Chromium verified keyboard access, preservation of unsent editor text, and reflow at 320 CSS pixels with 200% text. Controlled issue still needs the approved seller information, calculation rules, and Finance posting policy.
@@ -297,7 +299,7 @@ _Progress: 3 / 17 completed_
 
 ## Feature 4: Enterprise Task Management
 
-_Progress: 9 / 19 completed_
+_Progress: 10 / 19 completed_
 
 ### Build Tasks
 
@@ -351,7 +353,9 @@ _Progress: 9 / 19 completed_
 
   **Verified.** Four HTTP dependency tests passed with 129 assertions. Requests rejected self-links, a four-task cycle across projects, and a cycle through a required subtask. Existing links, revisions, and activity stayed intact. An optional subtask without a cycle could still depend on its parent.
 
-- [ ] Open a client-visible task as a client and verify that internal comments, private attachments, and other projects stay unavailable. _(Spec L678)_
+- [x] Open a client-visible task as a client and verify that internal comments, private attachments, and other projects stay unavailable. _(Spec L678)_
+
+  **Verified.** Four client discussion tests passed with 192 assertions. The client saw their shared task and conversation. The internal comment, private project data, and a task shared with a different client in another project stayed unavailable. Work attachments are disabled and the attempted attachment address returned 404.
 
 - [ ] Simulate two people editing the same due date and confirm that the later save cannot silently erase an intervening change. _(Spec L680)_
 

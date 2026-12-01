@@ -21,6 +21,12 @@
       'customer_reference' => 'Customer reference',
   ], static fn (string $field): bool => trim($document[$field]) !== '', ARRAY_FILTER_USE_KEY);
   $dates = ['issue_date' => 'Issue date', 'due_date' => 'Due date'];
+  $taxLabel = match ($calculation['tax_mode'] ?? null) {
+      'inclusive' => 'Tax included',
+      'exclusive' => 'Tax added',
+      default => 'Tax',
+  };
+  $amountLabels = ['subtotal' => 'Subtotal', 'discount' => 'Discount', 'net' => 'Net before tax', 'tax' => $taxLabel, 'total' => 'Total'];
 @endphp
 
 @section('content')
@@ -134,6 +140,12 @@
                       <dt>Unit price</dt>
                       <dd data-draft-preview-unit-price>{{ $display($item['unit_price']) }}</dd>
                     </div>
+                    @if ($calculation !== null)
+                      <div>
+                        <dt>Amount ({{ $calculation['currency'] }})</dt>
+                        <dd data-draft-preview-line-amount>{{ $calculation['line_amounts'][$loop->index] }}</dd>
+                      </div>
+                    @endif
                   </dl>
                 </li>
               @endforeach
@@ -142,8 +154,20 @@
         </section>
 
         <section class="sample-totals" aria-labelledby="draft-preview-totals-heading" data-draft-preview-totals>
-          <h3 class="sample-total" id="draft-preview-totals-heading">Totals</h3>
-          <p class="sample-muted">Totals are unavailable until an invoice calculation policy is approved.</p>
+          <h3 class="sample-total" id="draft-preview-totals-heading">{{ $calculation === null ? 'Totals' : 'Totals in '.$calculation['currency'] }}</h3>
+          @if ($calculation === null)
+            <p class="sample-muted" data-draft-calculation-problem>{{ $calculationProblem }}</p>
+          @else
+            <p><span class="sample-muted">Calculation policy</span> <strong data-draft-calculation-policy>{{ $calculation['policy_label'] }}</strong></p>
+            <dl class="sample-facts">
+              @foreach ($amountLabels as $key => $label)
+                <div @if ($key === 'total') class="sample-total" @endif>
+                  <dt>{{ $label }}</dt>
+                  <dd data-draft-preview-total="{{ $key }}">{{ $calculation[$key] }}</dd>
+                </div>
+              @endforeach
+            </dl>
+          @endif
         </section>
 
         <section class="sample-terms" aria-labelledby="draft-preview-terms-heading">

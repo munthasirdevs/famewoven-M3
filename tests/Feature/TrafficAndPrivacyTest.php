@@ -215,9 +215,31 @@ class TrafficAndPrivacyTest extends TestCase
         $this->withUnencryptedCookie('famewoven_vid', $allowed->getCookie('famewoven_vid', false)->getValue());
         $this->assertDatabaseCount('visitor_traffic', 1);
 
+        $this->assertDatabaseHas('analytics_consent_records', [
+            'purpose' => 'analytics',
+            'decision' => 'analytics',
+            'policy_version' => AnalyticsConsent::policyVersion(),
+            'signal_state' => 'explicit_choice',
+        ]);
+
         $this->saveAnalyticsChoice('essential')->assertCookieExpired('famewoven_vid');
         $this->get('/contact')->assertOk()->assertCookieExpired('famewoven_vid');
         $this->assertDatabaseCount('visitor_traffic', 1);
+        $this->assertDatabaseHas('analytics_consent_records', [
+            'purpose' => 'analytics',
+            'decision' => 'essential',
+            'policy_version' => AnalyticsConsent::policyVersion(),
+            'signal_state' => 'explicit_choice',
+        ]);
+    }
+
+    public function test_browsing_in_silence_does_not_record_permission(): void
+    {
+        $this->get('/')->assertOk()->assertCookieMissing(AnalyticsConsent::COOKIE_NAME);
+        $this->get('/about')->assertOk()->assertCookieMissing(AnalyticsConsent::COOKIE_NAME);
+
+        $this->assertDatabaseCount('analytics_consent_records', 0);
+        $this->assertDatabaseCount('visitor_traffic', 0);
     }
 
     public function test_legacy_plaintext_and_unsupported_choices_do_not_enable_analytics(): void
