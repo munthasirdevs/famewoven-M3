@@ -12,6 +12,7 @@ use App\Models\StrategyCall;
 use App\Models\User;
 use App\Models\VisitorTraffic;
 use App\Models\Workspace;
+use App\Services\DashboardAnalytics;
 use App\Support\DashboardDateRange;
 use App\Support\DashboardWidgets;
 use App\Support\InvoiceWorkspace;
@@ -38,7 +39,7 @@ use Illuminate\Validation\ValidationException;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request): View
+    public function index(Request $request, DashboardAnalytics $analytics): View
     {
         $mode = $this->dashboardMode($request);
         [$preference, $dashboardPreferenceState] = $this->preferencesFor($request->user());
@@ -57,17 +58,22 @@ class DashboardController extends Controller
         $order = DashboardWidgets::ordered($preference?->card_order, array_keys($cards));
         $data['cards'] = array_map(fn (string $key): array => $cards[$key], $order);
 
-        return view('admin.dashboard', $data + [
+        $timezone = $range?->start->timezoneName ?? config('app.timezone');
+        $allowedKeys = array_merge(array_column($data['cards'], 'key'), array_column($data['moduleCards'], 'key'));
+        $visualData = $analytics->build($timezone, $range, $allowedKeys);
+
+        return view('admin.dashboard', $data + $visualData + [
             'dashboardPreferenceState' => $dashboardPreferenceState,
             'savedDashboardFilter' => $savedRange?->selectionParameters() ?? [],
             'dashboardPreferenceParameters' => $range?->selectionParameters() ?? ['dashboard_date_range' => ''],
         ]);
     }
 
-    public function metrics(Request $request): JsonResponse
+    public function metrics(Request $request, DashboardAnalytics $analytics): JsonResponse
     {
         $actor = $request->user()?->fresh();
-        $data = $this->dashboardData($this->dashboardMode($request), DashboardDateRange::fromRequest($request), includeRecent: false, actor: $actor);
+        $range = DashboardDateRange::fromRequest($request);
+        $data = $this->dashboardData($this->dashboardMode($request), $range, includeRecent: false, actor: $actor);
         $cards = [];
         foreach ($data['cards'] as $card) {
             $cards[$card['key']] = [
@@ -86,6 +92,10 @@ class DashboardController extends Controller
             ];
         }
 
+        $timezone = $range?->start->timezoneName ?? config('app.timezone');
+        $allowedKeys = array_merge(array_column($data['cards'], 'key'), array_column($data['moduleCards'], 'key'));
+        $visualData = $analytics->build($timezone, $range, $allowedKeys);
+
         return response()->json([
             'dashboardMode' => $data['dashboardMode'],
             'userId' => (string) $request->user()->getAuthIdentifier(),
@@ -93,6 +103,8 @@ class DashboardController extends Controller
             'cards' => $cards,
             'moduleCards' => $moduleCards,
             'trafficRecordedAt' => $data['trafficRecordedAt']?->toIso8601String(),
+            'sparklines' => $visualData['sparklines'],
+            'activityChart' => $visualData['activityChart'],
         ])->header('Cache-Control', 'no-store, private');
     }
 

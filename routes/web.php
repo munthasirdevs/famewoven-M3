@@ -378,6 +378,10 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
     Route::patch('/profile', [ProfileController::class, 'updateProfile'])->name('profile.update');
     Route::patch('/profile/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:password-update')->name('profile.password');
+    Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar.update');
+    Route::delete('/profile/avatar', [ProfileController::class, 'destroyAvatar'])->name('profile.avatar.destroy');
+    Route::get('/profile/avatar/{user}', [ProfileController::class, 'showAvatar'])->whereNumber('user')->name('profile.avatar.show');
+    Route::patch('/profile/one-ip', [ProfileController::class, 'updateOneIpLock'])->name('profile.one-ip');
 
     // Staff and Role Management
     Route::middleware('role:super_admin,admin')->prefix('staff')->name('staff.')->group(function () {

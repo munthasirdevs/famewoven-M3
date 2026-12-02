@@ -20,7 +20,7 @@
   const traffic = dashboard.querySelector('[data-dashboard-traffic-recorded]');
   const trafficLabel = traffic?.querySelector('[data-dashboard-traffic-label]');
   const trafficTime = traffic?.querySelector('[data-dashboard-traffic-time]');
-  const interval = 60_000;
+  const interval = 30_000;
   const isoTimestamp = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
   const numberFormat = new Intl.NumberFormat('en-US');
   const accessChanged = 'Your workspace access could not be confirmed. Reload the dashboard to continue.';
@@ -111,7 +111,12 @@
     }
 
     const trafficRecordedAt = data.trafficRecordedAt === null ? null : sourceTime(data.trafficRecordedAt);
-    return { samples, trafficRecordedAt };
+    return {
+      samples,
+      trafficRecordedAt,
+      sparklines: data.sparklines && typeof data.sparklines === 'object' ? data.sparklines : null,
+      activityChart: data.activityChart && typeof data.activityChart === 'object' ? data.activityChart : null,
+    };
   }
 
   function writeTime(element, timestamp) {
@@ -158,6 +163,29 @@
       card.lastCheck.hidden = false;
       writeTime(card.checkedAt, result.checkedAt);
       if (key === 'traffic-today') updateTraffic(snapshot.trafficRecordedAt, result.value);
+
+      const spark = snapshot.sparklines?.[key];
+      if (spark && typeof spark.path === 'string') {
+        const cardEl = dashboard.querySelector(`[data-dashboard-card="${key}"]`);
+        const pathEl = cardEl?.querySelector('[data-dashboard-spark-path]');
+        if (pathEl) pathEl.setAttribute('d', spark.path);
+        const totalEl = cardEl?.querySelector('[data-dashboard-spark-7d]');
+        if (totalEl && Number.isFinite(spark.total7d)) {
+          totalEl.textContent = `7d: ${numberFormat.format(spark.total7d)}`;
+        }
+      }
+    }
+
+    if (snapshot.activityChart) {
+      const ac = snapshot.activityChart;
+      const setPath = (sel, val) => {
+        const el = dashboard.querySelector(sel);
+        if (el && typeof val === 'string') el.setAttribute('d', val);
+      };
+      setPath('[data-activity-pipeline-line]', ac.pipelineLine);
+      setPath('[data-activity-pipeline-area]', ac.pipelineArea);
+      setPath('[data-activity-traffic-line]', ac.trafficLine);
+      setPath('[data-activity-traffic-area]', ac.trafficArea);
     }
 
     if (hasFailure) {
@@ -300,6 +328,19 @@
     if (canRefresh()) staleDashboard(offlineMessage);
   });
   window.addEventListener('online', () => void refresh());
+
+  const chartTooltip = dashboard.querySelector('[data-activity-tooltip]');
+  const chartPoints = dashboard.querySelectorAll('[data-activity-point]');
+  if (chartTooltip && chartPoints.length > 0) {
+    chartPoints.forEach((pt) => {
+      const show = () => {
+        chartTooltip.textContent = `${pt.dataset.label}: ${pt.dataset.pipeline} pipeline · ${pt.dataset.traffic} traffic`;
+        chartTooltip.hidden = false;
+      };
+      pt.addEventListener('mouseenter', show);
+      pt.addEventListener('focus', show);
+    });
+  }
 
   schedule();
 })();

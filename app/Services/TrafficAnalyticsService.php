@@ -126,9 +126,12 @@ class TrafficAnalyticsService
             ->get();
 
         // Approved referral categories breakdown
-        $referralCategories = (clone $filteredQuery)
-            ->selectRaw("COALESCE(NULLIF(source_category, ''), 'direct') as category, count(*) as count")
-            ->groupByRaw("COALESCE(NULLIF(source_category, ''), 'direct')")
+        $referralSub = (clone $filteredQuery)
+            ->selectRaw("COALESCE(NULLIF(source_category, ''), 'direct') as category");
+
+        $referralCategories = DB::query()->fromSub($referralSub, 'referral_sources')
+            ->select('category', DB::raw('count(*) as count'))
+            ->groupBy('category')
             ->orderByDesc('count')
             ->get()
             ->map(function ($row) {
@@ -151,9 +154,12 @@ class TrafficAnalyticsService
             ->get();
 
         // Device, Browser, OS breakdowns
-        $devices = (clone $filteredQuery)
-            ->selectRaw(self::DEVICE_CATEGORY.' as device_type, count(*) as count')
-            ->groupByRaw(self::DEVICE_CATEGORY)
+        $deviceSub = (clone $filteredQuery)
+            ->selectRaw(self::DEVICE_CATEGORY.' as device_type');
+
+        $devices = DB::query()->fromSub($deviceSub, 'device_categories')
+            ->select('device_type', DB::raw('count(*) as count'))
+            ->groupBy('device_type')
             ->orderByDesc('count')
             ->get();
 

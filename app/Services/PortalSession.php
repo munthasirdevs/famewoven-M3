@@ -101,6 +101,23 @@ class PortalSession
             return null;
         }
 
+        if (config('security.single_ip_session', true)
+            && is_string($record->ip_address)
+            && $record->ip_address !== ''
+            && is_string($request->ip())
+            && $request->ip() !== ''
+            && $request->ip() !== $record->ip_address
+        ) {
+            ActivityLogger::log(
+                'auth.session.ip_mismatch',
+                "Terminated session for {$user->email} due to IP change ({$record->ip_address} -> {$request->ip()}).",
+                ['expected_ip' => $record->ip_address, 'actual_ip' => $request->ip()],
+                $user
+            );
+
+            return null;
+        }
+
         $idleSeconds = $this->idleSeconds($user);
         $expiry = min($absolute, $record->expires_at, $record->last_activity_at + $idleSeconds);
         if ($now >= $expiry) {

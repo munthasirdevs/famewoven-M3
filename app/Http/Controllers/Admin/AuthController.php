@@ -99,6 +99,22 @@ class AuthController extends Controller
         if ($validPassword) {
             $user = $attemptedUser;
             if ($user instanceof User && $user->isActive() && $user->hasRole($portal->roles())) {
+                if ($portal === Portal::Admin && ! $ipSecurity->isAllowedLoginIpForUser($user, (string) $request->ip())) {
+                    $ipSecurity->recordAttempt(
+                        $request,
+                        $portal,
+                        (string) $credentials['email'],
+                        \App\Models\LoginAttempt::STATUS_BLOCKED,
+                        $user,
+                        'one_ip_mismatch'
+                    );
+                    AuthAudit::failedSignIn($portal);
+
+                    return redirect()->route($portal->routeName('login'))->withErrors([
+                        'email' => 'Sign-in for this account is locked to a different IP address.',
+                    ])->withInput($request->only('email'));
+                }
+
                 if (config('hashing.rehash_on_login', true)) {
                     $guard->getProvider()->rehashPasswordIfRequired($user, $credentials);
                 }

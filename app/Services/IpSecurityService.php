@@ -299,7 +299,22 @@ class IpSecurityService
         ]);
     }
 
-    private function matchesIpOrCidr(string $ip, string $pattern): bool
+    public function isAllowedLoginIpForUser(User $user, string $ip): bool
+    {
+        $boundIp = is_string($user->allowed_login_ip) ? trim($user->allowed_login_ip) : '';
+        if ($boundIp === '') {
+            return true;
+        }
+
+        $candidate = trim($ip);
+        if ($candidate === '') {
+            return false;
+        }
+
+        return $this->matchesIpOrCidr($candidate, $boundIp);
+    }
+
+    public function matchesIpOrCidr(string $ip, string $pattern): bool
     {
         if ($ip === $pattern) {
             return true;

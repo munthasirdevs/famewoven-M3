@@ -456,4 +456,26 @@ class User extends Authenticatable
     {
         return $this->hasMany(ActivityLog::class);
     }
+
+    public function initials(): string
+    {
+        $parts = preg_split('/\s+/', trim((string) $this->name)) ?: [];
+        if (count($parts) >= 2) {
+            return mb_strtoupper(mb_substr($parts[0], 0, 1).mb_substr($parts[count($parts) - 1], 0, 1));
+        }
+
+        return mb_strtoupper(mb_substr((string) $this->name, 0, 2));
+    }
+
+    public function avatarUrl(): ?string
+    {
+        if (! is_string($this->avatar_path) || $this->avatar_path === '') {
+            return null;
+        }
+
+        return route('admin.profile.avatar.show', [
+            'user' => $this->getKey(),
+            'v' => substr(md5($this->avatar_path), 0, 8),
+        ]);
+    }
 }

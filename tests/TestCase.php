@@ -13,7 +13,7 @@ abstract class TestCase extends BaseTestCase
     protected function actingAsInPortal(User $user, Portal $portal = Portal::Admin): static
     {
         $this->startSession();
-        $request = Request::create('/');
+        $request = Request::create('/', 'GET', [], [], [], $this->serverVariables);
         $request->setLaravelSession($this->app['session.store']);
         $this->app->make(PortalSession::class)->start($request, $user, $portal);
 

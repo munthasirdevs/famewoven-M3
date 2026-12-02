@@ -3,7 +3,13 @@
 namespace App\Providers;
 
 use App\Enums\Portal;
+use App\Models\CreatorApplication;
+use App\Models\NewsletterSubscription;
+use App\Models\OnboardingRequest;
+use App\Models\StrategyCall;
 use App\Models\User;
+use App\Models\VisitorTraffic;
+use App\Support\DashboardCache;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
@@ -50,6 +56,18 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('access-god-settings', static fn (User $user): bool => $user->isActive() && $user->isDesignatedOwner());
 
         Gate::define('manage-god-settings', static fn (User $user): bool => $user->can('access-god-settings'));
+
+        foreach ([
+            StrategyCall::class,
+            CreatorApplication::class,
+            NewsletterSubscription::class,
+            VisitorTraffic::class,
+            OnboardingRequest::class,
+            User::class,
+        ] as $modelClass) {
+            $modelClass::saved(static fn () => DashboardCache::invalidate());
+            $modelClass::deleted(static fn () => DashboardCache::invalidate());
+        }
 
         $forceHttps = app()->isProduction() || config('app.force_https', false);
         if ($forceHttps) {

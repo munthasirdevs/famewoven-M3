@@ -7,6 +7,13 @@
   $workspaceRole = $workspaceIsAdmin ? (\App\Models\User::roles()[$staffRole] ?? 'Staff') : $workspaceLabel;
   $workspaceTitle = $workspaceIsAdmin ? 'Command Center' : $workspaceLabel.' workspace';
   $showNavigationCounts = !request()->routeIs('admin.dashboard', 'admin.dashboard.search');
+  $sidebarCounts = ($workspaceIsAdmin && $showNavigationCounts)
+    ? \App\Support\DashboardCache::remember('sidebar_counts_'.today()->toDateString(), 60, static fn (): array => [
+      'calls' => \App\Models\StrategyCall::where('status', 'pending')->count(),
+      'creators' => \App\Models\CreatorApplication::where('status', 'pending')->count(),
+      'traffic' => \App\Models\VisitorTraffic::whereDate('created_at', today())->count(),
+    ])
+    : ['calls' => null, 'creators' => null, 'traffic' => null];
   $sessionPortalMatches = app(\App\Services\PortalSession::class)->portal(request()) === $workspacePortal;
 
   $navGroups = $workspaceIsAdmin ? [
@@ -25,14 +32,14 @@
     ]]] : []),
     ['title' => 'Forms & Telemetry', 'links' => [
       ['title' => 'Strategy Inquiries', 'route' => 'admin.strategy-calls.index', 'match' => 'admin.strategy-calls.*',
-       'count' => $showNavigationCounts ? \App\Models\StrategyCall::where('status', 'pending')->count() : null],
+       'count' => $sidebarCounts['calls']],
       ['title' => 'Creators Vetting', 'route' => 'admin.creators.index', 'match' => 'admin.creators.*',
-       'count' => $showNavigationCounts ? \App\Models\CreatorApplication::where('status', 'pending')->count() : null],
+       'count' => $sidebarCounts['creators']],
       ['title' => 'Subscribers', 'route' => 'admin.subscribers.index', 'match' => 'admin.subscribers.*'],
     ]],
     ['title' => 'Logs & Intelligence', 'links' => [
       ['title' => 'Traffic & Visitors', 'route' => 'admin.traffic.index', 'match' => 'admin.traffic.*',
-       'count' => $showNavigationCounts ? \App\Models\VisitorTraffic::whereDate('created_at', today())->count() : null],
+       'count' => $sidebarCounts['traffic']],
       ['title' => 'Activity Audit Trail', 'route' => 'admin.logs.activity'],
       ...($canManageWorkspace ? [
         ['title' => 'Login History & IP Rules', 'route' => 'admin.logs.login-history', 'match' => 'admin.logs.login-history*'],
@@ -79,80 +86,59 @@
   @endif
   <link rel="stylesheet" href="{{ asset('css/fonts.css') }}">
   <link rel="stylesheet" href="{{ asset('css/workspace.css') }}">
+  @if ($workspaceIsAdmin)
+    <link rel="stylesheet" href="{{ asset('css/admin-dashboard.css') }}">
+  @endif
   @stack('styles')
 </head>
 
 <body class="workspace-body bg-[#080A07] text-[#F2F5EC] min-h-screen selection:bg-[#D4F54F] selection:text-[#101210]">
-  <div class="workspace-shell" data-workspace-shell>
+  <div class="workspace-shell {{ $workspaceIsAdmin ? 'fw-admin-shell' : '' }}" data-workspace-shell>
     <a class="workspace-skip-link" href="#workspace-main">Skip to main content</a>
     <div class="workspace-backdrop" data-workspace-backdrop aria-hidden="true"></div>
-    <aside class="workspace-sidebar" id="workspace-navigation" data-workspace-sidebar aria-label="Workspace sidebar">
-      <div class="workspace-sidebar-header">
-        <button class="workspace-drawer-button" type="button" data-workspace-dismiss aria-label="Close workspace navigation">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-            <path stroke-linecap="round" stroke-width="2" d="m6 6 12 12M18 6 6 18"/>
-          </svg>
-        </button>
-        <a class="workspace-brand" href="{{ route($workspacePortal->homeRoute()) }}" aria-label="Famewoven workspace home">
-          <img src="{{ asset('images/namelogo.webp') }}" width="167" height="24" alt="Famewoven">
-        </a>
-      </div>
-
-      <div class="workspace-profile">
-        <span class="workspace-profile-initial" aria-hidden="true">{{ mb_strtoupper(mb_substr($workspaceUser->name, 0, 1)) }}</span>
-        <div class="workspace-profile-details min-w-0">
-          <div class="workspace-profile-name">{{ $workspaceUser->name }}</div>
-          <div class="workspace-profile-role">{{ $workspaceRole }}</div>
-        </div>
-      </div>
-
-      <nav class="workspace-navigation" aria-label="{{ $workspaceTitle }} navigation">
-        @foreach ($navGroups as $group)
-          <div class="workspace-nav-group">
-            @isset ($group['title'])
-              <p class="workspace-nav-heading" id="workspace-nav-group-{{ $loop->index }}">{{ $group['title'] }}</p>
-            @endisset
-            <ul class="workspace-nav-links" role="list" @isset ($group['title']) aria-labelledby="workspace-nav-group-{{ $loop->index }}" @endisset>
-              @foreach ($group['links'] as $link)
-                <li>
-                  <a class="workspace-nav-link" href="{{ route($link['route']) }}"
-                    @if (request()->routeIs($link['match'] ?? $link['route']))
-                      aria-current="{{ request()->routeIs($link['route']) ? 'page' : 'location' }}"
-                    @endif>
-                    <span>{{ $link['title'] }}</span>
-                    @if (($link['count'] ?? 0) > 0)
-                      <span class="workspace-nav-count">{{ $link['count'] }}</span>
-                    @endif
-                  </a>
-                </li>
-              @endforeach
-            </ul>
-          </div>
-        @endforeach
-      </nav>
-
-      <div class="workspace-sidebar-footer">
-        @if ($workspaceIsAdmin)
-          <a class="workspace-nav-link" href="{{ route('home') }}" target="_blank" rel="noopener">
-            <span>Public Website</span><span aria-hidden="true">↗</span>
-          </a>
-        @endif
-        <form action="{{ route($workspacePortal->routeName('logout')) }}" method="POST">
-          @csrf
-          <button class="workspace-nav-link workspace-sign-out" type="submit">Sign out</button>
-        </form>
-      </div>
-    </aside>
+    @include('layouts.partials.workspace-sidebar')
 
     <div class="workspace-main" data-workspace-main>
       <header class="workspace-topbar">
-        <button class="workspace-drawer-button" type="button" data-workspace-toggle aria-expanded="false"
-          aria-controls="workspace-navigation" aria-label="Open workspace navigation">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-            <path stroke-linecap="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-          </svg>
-        </button>
-        <h1 class="workspace-page-title" id="workspace-page-title">@yield('header_title', $workspaceTitle)</h1>
+        <div class="fw-topbar-left">
+          <button class="workspace-drawer-button" type="button" data-workspace-toggle aria-expanded="false"
+            aria-controls="workspace-navigation" aria-label="Open workspace navigation">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+              <path stroke-linecap="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+          </button>
+          <h1 class="workspace-page-title" id="workspace-page-title">@yield('header_title', $workspaceTitle)</h1>
+        </div>
+        @if ($workspaceIsAdmin)
+          <div class="fw-topbar-right">
+            <a class="fw-topbar-shortcut" href="{{ route('admin.dashboard') }}#dashboard-search-heading">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" stroke-width="2"/>
+                <path stroke-linecap="round" stroke-width="2" d="m20 20-3.5-3.5"/>
+              </svg>
+              <span>Search workspace</span>
+              <kbd class="fw-topbar-kbd">&#8984;K</kbd>
+            </a>
+            @if ($canManageWorkspace)
+              <a class="fw-topbar-icon-btn" href="{{ route('admin.notifications.index') }}" aria-label="Notifications" title="Notifications">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 1 1-6 0"/>
+                </svg>
+              </a>
+            @endif
+            <a class="fw-topbar-user" href="{{ route('admin.profile') }}" title="Account Settings">
+              @if ($workspaceUser->avatarUrl())
+                <img src="{{ $workspaceUser->avatarUrl() }}" alt="{{ $workspaceUser->name }}" class="fw-topbar-avatar-img">
+              @else
+                <span class="fw-topbar-avatar" aria-hidden="true">{{ $workspaceUser->initials() }}</span>
+              @endif
+              <span class="fw-topbar-user-meta">
+                <span class="fw-topbar-user-name">{{ $workspaceUser->name }}</span>
+                <span class="fw-topbar-user-role">{{ $workspaceRole }}</span>
+              </span>
+            </a>
+          </div>
+        @endif
       </header>
 
       <main class="workspace-content flex-1 max-w-7xl w-full mx-auto" id="workspace-main" tabindex="-1">
