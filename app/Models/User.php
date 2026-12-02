@@ -30,9 +30,6 @@ class User extends Authenticatable
         'password',
         'role',
         'status',
-        'is_designated_owner',
-        'last_login_at',
-        'last_login_ip',
     ];
 
     /**
@@ -343,6 +340,7 @@ class User extends Authenticatable
             $user->save();
             $this->auth_epoch = $user->auth_epoch;
             $this->syncOriginalAttribute('auth_epoch');
+            $this->unsetRelation('memberships');
         });
     }
 
@@ -407,9 +405,20 @@ class User extends Authenticatable
 
     public function staffRole(): ?string
     {
-        $roles = $this->memberships()->inDefaultWorkspace()->whereIn('role', array_keys(self::roles()))->pluck('role')->all();
+        $validRoles = array_keys(self::roles());
 
-        return array_values(array_intersect(array_keys(self::roles()), $roles))[0] ?? null;
+        if ($this->relationLoaded('memberships')) {
+            $workspaceId = Workspace::defaultId();
+            $roles = $this->getRelation('memberships')
+                ->where('workspace_id', $workspaceId)
+                ->whereIn('role', $validRoles)
+                ->pluck('role')
+                ->all();
+        } else {
+            $roles = $this->memberships()->inDefaultWorkspace()->whereIn('role', $validRoles)->pluck('role')->all();
+        }
+
+        return array_values(array_intersect($validRoles, $roles))[0] ?? null;
     }
 
     public function accountStatus(): ?AccountStatus

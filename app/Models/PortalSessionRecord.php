@@ -19,6 +19,12 @@ class PortalSessionRecord extends Model
         'auth_epoch',
         'portal',
         'device_description',
+        'ip_address',
+        'device_name',
+        'browser',
+        'os',
+        'country',
+        'created_at',
         'last_activity_at',
         'expires_at',
     ];

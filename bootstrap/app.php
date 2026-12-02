@@ -17,8 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+
         $middleware->web(
-            prepend: [EnforceHttps::class],
+            prepend: [EnforceHttps::class, \App\Http\Middleware\EnforceIpSecurity::class],
             append: [TrackVisitorTraffic::class, EnforceScopedMaintenance::class],
             replace: [PreventRequestForgery::class => VerifyPortalRequestForgery::class],
         );
