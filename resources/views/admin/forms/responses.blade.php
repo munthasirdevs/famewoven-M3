@@ -14,7 +14,7 @@
         @endif
     </div>
 
-    <div class="rounded-xl border border-[#1E241B] bg-[#0E120C] overflow-hidden">
+    <div class="rounded-xl border border-[#1E241B] bg-[#0E120C] overflow-x-auto">
         <table class="min-w-full text-xs">
             <thead class="bg-[#141A10] text-[#9AA391]">
             <tr>

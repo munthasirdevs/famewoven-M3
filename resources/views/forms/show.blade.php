@@ -4,10 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $form->title }} — FameWoven Forms</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="{{ asset('css/fonts.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/tailwind.css') }}">
 </head>
 <body class="min-h-screen bg-[#080A07] text-[#F2F5EC] antialiased">
-<main class="mx-auto max-w-2xl px-4 py-12">
+<main class="mx-auto max-w-2xl px-4 py-8 sm:py-12">
     <div class="rounded-2xl border border-[#1E241B] bg-[#0E120C] p-6 sm:p-8 space-y-6">
         <header>
             <h1 class="text-2xl font-semibold text-[#F2F5EC]">{{ $form->title }}</h1>
@@ -32,7 +33,7 @@
                 <input type="hidden" name="submission_id" value="{{ $submissionId }}">
                 <div class="sr-only" aria-hidden="true">
                     <label for="website_hp">Leave this field blank</label>
-                    <input id="website_hp" name="website_hp" type="text" tabindex="-1" autocomplete="off">
+                    <input id="website_hp" name="website_hp" type="text" tabindex="-1" autocomplete="off" class="w-px">
                 </div>
 
                 @foreach($questions as $q)
@@ -42,15 +43,15 @@
                         </label>
                         @if($q['type'] === 'long_text')
                             <textarea id="q-{{ $q['question_id'] }}" name="answers[{{ $q['question_id'] }}]" rows="3"
-                                      class="mt-1 w-full rounded-lg border border-[#262E22] bg-[#080A07] px-3 py-2 text-sm text-[#F2F5EC] focus:border-[#D4F54F] focus:outline-none"></textarea>
+                                      class="mt-1 w-full rounded-lg border border-[#262E22] bg-[#080A07] px-3 py-2 text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] focus:outline-none"></textarea>
                         @else
                             <input id="q-{{ $q['question_id'] }}" name="answers[{{ $q['question_id'] }}]" type="text"
-                                   class="mt-1 w-full rounded-lg border border-[#262E22] bg-[#080A07] px-3 py-2 text-sm text-[#F2F5EC] focus:border-[#D4F54F] focus:outline-none">
+                                   class="mt-1 w-full rounded-lg border border-[#262E22] bg-[#080A07] px-3 py-2 text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] focus:outline-none">
                         @endif
                     </div>
                 @endforeach
 
-                <button type="submit" class="rounded-lg bg-[#D4F54F] px-5 py-2.5 text-sm font-semibold text-[#080A07] hover:bg-[#e1fb75] focus:outline-none focus:ring-2 focus:ring-[#D4F54F]">
+                <button type="submit" class="min-h-11 rounded-lg bg-[#D4F54F] px-5 py-2.5 text-sm font-semibold text-[#080A07] hover:bg-[#e1fb75] focus:outline-none focus:ring-2 focus:ring-[#D4F54F]">
                     Submit Response
                 </button>
             </form>

@@ -234,10 +234,10 @@
       <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30 pointer-events-none transition-opacity duration-300 group-hover:opacity-40"></div>
 
       <!-- Top Control Strip -->
-      <div class="absolute top-3 sm:top-5 inset-x-3 sm:inset-x-5 flex items-center justify-between z-20 pointer-events-none">
+      <div class="absolute top-2.5 sm:top-5 inset-x-2.5 sm:inset-x-5 flex items-center justify-between gap-2 z-20 pointer-events-none">
         <!-- X Handle Badge -->
-        <div class="glass glass--pill px-3.5 py-1.5 flex items-center gap-2 text-xs font-mono text-[#F2F5EC] border border-white/15 backdrop-blur-md shadow-lg transition-transform duration-300 group-hover:scale-105 pointer-events-auto">
-          <svg class="w-3.5 h-3.5 text-[#D4F54F]" fill="currentColor" viewBox="0 0 24 24">
+        <div class="glass glass--pill px-2.5 sm:px-3.5 py-1.5 min-h-[36px] flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-mono text-[#F2F5EC] border border-white/15 backdrop-blur-md shadow-lg transition-transform duration-300 group-hover:scale-105 pointer-events-auto">
+          <svg class="w-3.5 h-3.5 text-[#D4F54F] shrink-0" fill="currentColor" viewBox="0 0 24 24">
             <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
           </svg>
           <span class="font-semibold">@famewoven</span>
@@ -246,27 +246,27 @@
 
         <!-- Sound Toggle Button -->
         <button id="brand-video-sound-btn" type="button" aria-label="Toggle Sound"
-          class="glass glass--pill px-3.5 py-1.5 flex items-center gap-2 text-xs font-mono text-[#F2F5EC] hover:text-[#D4F54F] border border-white/15 hover:border-[#D4F54F]/50 backdrop-blur-md shadow-lg transition-all duration-300 pointer-events-auto z-30">
-          <span id="sound-dot" class="w-2 h-2 rounded-full bg-[#9AA391] transition-colors"></span>
-          <svg id="sound-icon-unmuted" class="w-4 h-4 hidden text-[#D4F54F]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          class="glass glass--pill px-2.5 sm:px-3.5 py-1.5 min-h-[36px] flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-mono text-[#F2F5EC] hover:text-[#D4F54F] border border-white/15 hover:border-[#D4F54F]/50 backdrop-blur-md shadow-lg transition-all duration-300 pointer-events-auto z-30">
+          <span id="sound-dot" class="w-2 h-2 rounded-full bg-[#9AA391] transition-colors shrink-0"></span>
+          <svg id="sound-icon-unmuted" class="w-4 h-4 hidden text-[#D4F54F] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
           </svg>
-          <svg id="sound-icon-muted" class="w-4 h-4 text-[#9AA391]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg id="sound-icon-muted" class="w-4 h-4 text-[#9AA391] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
           </svg>
-          <span id="sound-text">Sound: Muted</span>
+          <span id="sound-text"><span class="hidden sm:inline">Sound: </span>Muted</span>
         </button>
       </div>
 
       <!-- Bottom Action Strip -->
-      <div class="absolute bottom-3 sm:bottom-5 inset-x-3 sm:inset-x-5 flex items-center justify-between z-20 pointer-events-none">
+      <div class="absolute bottom-2.5 sm:bottom-5 inset-x-2.5 sm:inset-x-5 flex items-center justify-between gap-2 z-20 pointer-events-none">
         <div class="glass glass--pill px-3 py-1 text-[11px] font-mono text-[#9AA391] border border-white/10 backdrop-blur-md hidden sm:flex items-center gap-2">
           <span class="w-1.5 h-1.5 rounded-full bg-[#D4F54F] animate-pulse"></span>
           <span>Click video to redirect to https://x.com/famewoven</span>
         </div>
 
-        <div class="glass glass--lime glass--pill px-4 py-1.5 text-xs font-mono font-bold text-[#101210] flex items-center gap-1.5 shadow-lg group-hover:scale-105 transition-transform duration-300 ml-auto pointer-events-auto">
+        <div class="glass glass--lime glass--pill px-3 sm:px-4 py-1 sm:py-1.5 text-[11px] sm:text-xs font-mono font-bold text-[#101210] flex items-center gap-1.5 shadow-lg group-hover:scale-105 transition-transform duration-300 ml-auto pointer-events-auto">
           <span>Redirect to X</span>
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
@@ -298,7 +298,7 @@
   </div>
 
   <!-- 3 Featured AI Case Study Metric Cards (from the 7 Client Portfolio) -->
-  <div class="portfolio-work-grid grid grid-cols-1 md:grid-cols-3 gap-6">
+  <div class="portfolio-work-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
     <!-- Card 1: HeyGen -->
     <a href="{{ route('work.case-study') }}" class="case-study-card portfolio-work-card portfolio-work-card--heygen glass glass--lift p-8 flex flex-col justify-between group"
       data-cursor-view="true">
@@ -501,7 +501,7 @@
       <h2 class="font-head text-3xl sm:text-5xl font-bold tracking-tight text-[#F2F5EC]">What we run</h2>
     </div>
     <a href="{{ route('services.index') }}"
-      class="mt-4 md:mt-0 text-sm font-mono text-[#D4F54F] hover:underline flex items-center gap-1">
+      class="mt-4 md:mt-0 min-h-[44px] text-sm font-mono text-[#D4F54F] hover:underline inline-flex items-center gap-1">
       Explore all 14 services <span>→</span>
     </a>
   </div>
@@ -546,7 +546,7 @@
               class="btn-text-clone">Start brief</span></span>
         </a>
         <a href="{{ route('services.show', 'sponsored-x-posts') }}"
-          class="text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors flex items-center gap-1">
+          class="min-h-[44px] px-2 text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors inline-flex items-center gap-1">
           Details <span>→</span>
         </a>
       </div>
@@ -589,7 +589,7 @@
               class="btn-text-clone">Start brief</span></span>
         </a>
         <a href="{{ route('services.show', 'x-threads') }}"
-          class="text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors flex items-center gap-1">
+          class="min-h-[44px] px-2 text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors inline-flex items-center gap-1">
           Details <span>→</span>
         </a>
       </div>
@@ -633,7 +633,7 @@
               class="btn-text-clone">Start brief</span></span>
         </a>
         <a href="{{ route('services.show', 'quote-reposts') }}"
-          class="text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors flex items-center gap-1">
+          class="min-h-[44px] px-2 text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors inline-flex items-center gap-1">
           Details <span>→</span>
         </a>
       </div>
@@ -677,7 +677,7 @@
               class="btn-text-clone">Start brief</span></span>
         </a>
         <a href="{{ route('services.show', 'organic-amplification') }}"
-          class="text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors flex items-center gap-1">
+          class="min-h-[44px] px-2 text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors inline-flex items-center gap-1">
           Details <span>→</span>
         </a>
       </div>
@@ -721,7 +721,7 @@
               class="btn-text-clone">Start brief</span></span>
         </a>
         <a href="{{ route('services.show', 'launch-campaigns') }}"
-          class="text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors flex items-center gap-1">
+          class="min-h-[44px] px-2 text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors inline-flex items-center gap-1">
           Details <span>→</span>
         </a>
       </div>
@@ -764,7 +764,7 @@
               class="btn-text-clone">Start brief</span></span>
         </a>
         <a href="{{ route('services.show', 'product-promotion') }}"
-          class="text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors flex items-center gap-1">
+          class="min-h-[44px] px-2 text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors inline-flex items-center gap-1">
           Details <span>→</span>
         </a>
       </div>
@@ -823,7 +823,7 @@
       </div>
 
       <a href="{{ route('creators') }}"
-        class="group inline-flex items-center gap-2 text-sm font-mono text-[#D4F54F] hover:text-[#F0FFB0] hover:underline font-semibold transition-colors">
+        class="group inline-flex items-center min-h-[44px] py-2 gap-2 text-sm font-mono text-[#D4F54F] hover:text-[#F0FFB0] hover:underline font-semibold transition-colors">
         Explore the creator network <span class="inline-block transition-transform duration-200 group-hover:translate-x-1">→</span>
       </a>
     </div>
@@ -862,6 +862,7 @@
   </div>
 
   <!-- Glass Comparison Table (Section 10.9) -->
+  <p class="sm:hidden text-[11px] font-mono text-[#9AA391] mb-2">Swipe horizontally to compare →</p>
   <div class="glass overflow-x-auto">
     <table class="w-full text-left border-collapse min-w-[620px]">
       <thead>
@@ -971,7 +972,7 @@
     <div class="faq-intro__details">
       <p class="text-sm text-[#9AA391]">Clear answers on creators, budgets, timelines, and how we work together.</p>
       <a href="{{ route('contact') }}"
-        class="inline-flex items-center gap-2 text-xs font-mono text-[#D4F54F] mt-5">
+        class="inline-flex items-center min-h-[44px] gap-2 text-xs font-mono text-[#D4F54F] mt-4">
         <span>Ask us something else</span>
         <span>→</span>
       </a>

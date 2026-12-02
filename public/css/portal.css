@@ -25,7 +25,7 @@ body {
   padding: clamp(1rem, 5vw, 3rem);
   background: radial-gradient(ellipse at 50% 12%, #182111 0%, var(--page) 60%);
   color: var(--text);
-  font: 1rem/1.5 system-ui, sans-serif;
+  font: 1rem/1.5 Inter, system-ui, sans-serif;
 }
 
 .portal-shell {

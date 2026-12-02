@@ -95,7 +95,7 @@
 @section('content')
 <div class="pt-36 pb-24 px-6 sm:px-10 lg:px-16 max-w-[1280px] mx-auto">
 <div class="mb-6 flex items-center gap-2 text-xs font-mono text-[#9AA391]">
-      <a href="{{ route('services.index') }}" class="hover:text-[#D4F54F] transition-colors">Services</a>
+      <a href="{{ route('services.index') }}" class="inline-flex items-center min-h-[44px] py-1 hover:text-[#D4F54F] transition-colors">Services</a>
       <span>/</span>
       <span class="text-[#D4F54F]">Campaigns</span>
     </div>
@@ -140,7 +140,7 @@
     </div>
 
     <!-- 3. Deliverables -->
-    <div class="glass p-10 mb-20">
+    <div class="glass p-6 sm:p-10 mb-16 sm:mb-20">
       <div class="label-caps text-[#D4F54F] mb-3">KPI Framework</div>
       <h2 class="font-head text-3xl font-bold text-[#F2F5EC] mb-8">What Performance Campaigns Include</h2>
       <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -186,7 +186,7 @@
     </div>
 
     <!-- 5. Bottom CTA -->
-    <div class="glass glass--lime p-10 sm:p-14 rounded-3xl text-center">
+    <div class="glass glass--lime p-7 sm:p-14 rounded-3xl text-center">
       <h2 class="font-head text-3xl sm:text-5xl font-bold text-[#101210] mb-3">Launch an outcome-driven campaign</h2>
       <p class="text-sm sm:text-base text-[#101210]/80 mb-6 max-w-lg mx-auto">Agree on KPIs upfront and let our creator network hit your targets.</p>
       <a href="{{ route('contact', ['service' => 'performance-campaigns']) }}" class="btn-swap inline-flex px-8 py-3.5 bg-[#101210] text-[#F2F5EC] rounded-full text-xs font-mono font-bold uppercase tracking-wider">

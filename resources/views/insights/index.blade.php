@@ -75,16 +75,16 @@
 <!-- Title -->
     <div class="max-w-3xl mb-12">
       <div class="label-caps text-[#D4F54F] mb-3">Field Notes & Methodologies</div>
-      <h1 class="font-head text-5xl sm:text-7xl font-bold tracking-tight text-[#F2F5EC] mb-4">Insights</h1>
-      <p class="text-xl text-[#9AA391]">Tactical breakdowns of creator marketing economics, fraud detection, and customer acquisition.</p>
+      <h1 class="font-head text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-[#F2F5EC] mb-4">Insights</h1>
+      <p class="text-lg sm:text-xl text-[#9AA391]">Tactical breakdowns of creator marketing economics, fraud detection, and customer acquisition.</p>
     </div>
 
     <!-- Category Chips (Section 11.6) -->
     <div class="flex flex-wrap items-center gap-2 mb-16">
-      <button class="px-5 py-2 rounded-full text-xs font-mono font-semibold bg-[#D4F54F] text-[#101210]">All Insights</button>
-      <button class="px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10">Creator Strategy</button>
-      <button class="px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10">Attribution & Data</button>
-      <button class="px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10">Paid Whitelisting</button>
+      <button class="min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold bg-[#D4F54F] text-[#101210]">All Insights</button>
+      <button class="min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10">Creator Strategy</button>
+      <button class="min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10">Attribution & Data</button>
+      <button class="min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10">Paid Whitelisting</button>
     </div>
 
     <!-- Typographic Articles Grid (No stock photo placeholders per Section 11.6) -->
@@ -210,7 +210,7 @@
     </div>
 
     <!-- Final CTA -->
-    <div class="glass glass--lime p-10 sm:p-14 rounded-3xl text-center">
+    <div class="glass glass--lime p-7 sm:p-14 rounded-3xl text-center">
       <h2 class="font-head text-3xl sm:text-5xl font-bold text-[#101210] mb-3">Turn insights into execution.</h2>
       <p class="text-xs sm:text-sm text-[#101210]/80 mb-6 max-w-lg mx-auto">Let's build a measured creator acquisition campaign for your brand.</p>
       <a href="{{ route('contact') }}" class="btn-swap inline-flex px-8 py-3.5 bg-[#101210] text-[#F2F5EC] rounded-full text-xs font-mono font-bold uppercase tracking-wider">

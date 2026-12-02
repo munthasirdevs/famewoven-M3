@@ -438,6 +438,14 @@
 }
 
 @media (width < 1024px) {
+    [data-workspace-main] :is(a, button, input[type="submit"]) {
+        min-height: 2.75rem;
+    }
+
+    [data-workspace-main] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="submit"]):not([type="button"]), select, textarea) {
+        min-height: 2.75rem;
+    }
+
     html.workspace-navigation-open {
         overflow: hidden;
     }
@@ -467,5 +475,11 @@
         inset: 0;
         display: block;
         background: rgb(0 0 0 / 75%);
+    }
+}
+
+@media (width < 768px) {
+    [data-workspace-shell] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]), textarea, select) {
+        font-size: 1rem;
     }
 }

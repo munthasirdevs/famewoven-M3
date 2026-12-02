@@ -6,7 +6,7 @@
 
 @section('content')
 <div class="max-w-lg mx-auto text-center my-auto py-36 px-6">
-  <div class="glass p-12">
+  <div class="glass p-7 sm:p-12">
     <div class="font-head text-8xl sm:text-9xl font-bold tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-white/20 to-white/5 select-none mb-2">
       404
     </div>

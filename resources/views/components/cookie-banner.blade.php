@@ -14,6 +14,12 @@
   }
 
   #cookie-consent-modal::backdrop { background: #080a07d9; }
+  #cookie-consent-banner .glass { background: rgba(14, 18, 12, .96); }
+  @media (max-height: 500px) and (min-width: 640px) {
+    #cookie-consent-banner { right: .5rem; bottom: .5rem; max-width: 18rem; }
+    #cookie-consent-banner .glass { padding: .75rem; }
+    #cookie-consent-banner p { margin: .25rem 0 .5rem; font-size: .75rem; line-height: 1.4; }
+  }
   .cookie-feedback:not(:empty) { margin-top: .75rem; }
   #cookie-consent-system :is(button, input):focus-visible { outline: 2px solid #d4f54f; outline-offset: 3px; }
   #cookie-consent-system button:disabled { opacity: .6; cursor: default; }

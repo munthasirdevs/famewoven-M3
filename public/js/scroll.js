@@ -349,34 +349,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // 7. Creators Dual Audience Switch handled cleanly in creators.blade.php (Creators 1st, Brands 2nd)
 
-  // 8. Contact Strategy Call Form AJAX Submission Simulator (Section 11.7)
-  const contactForm = document.getElementById('strategy-call-form');
-  const contactSuccess = document.getElementById('strategy-call-success');
-
-  if (contactForm && contactSuccess) {
-    contactForm.addEventListener('submit', e => {
-      e.preventDefault();
-      const submitBtn = contactForm.querySelector('button[type="submit"]');
-      if (submitBtn) {
-        submitBtn.disabled = true;
-        submitBtn.innerHTML = '<span class="label-caps">Securing Brief...</span>';
-      }
-
-      setTimeout(() => {
-        contactForm.classList.add('hidden');
-        contactSuccess.classList.remove('hidden');
-
-        // Animate SVG checkmark drawing
-        const checkPath = document.getElementById('success-check-path');
-        if (checkPath && typeof gsap !== 'undefined') {
-          const l = checkPath.getTotalLength();
-          checkPath.style.strokeDasharray = l;
-          checkPath.style.strokeDashoffset = l;
-          gsap.to(checkPath, { strokeDashoffset: 0, duration: 0.8, ease: 'power2.out' });
-        }
-      }, 700);
-    });
-  }
+  // 8. Contact Strategy Call AJAX handler lives in contact.blade.php
 
   // 10. Trust Strip Infinite Marquee Dynamic Generator (Section 10.2)
   function initTrustMarquee() {

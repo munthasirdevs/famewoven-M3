@@ -236,10 +236,10 @@
         <h3 class="text-lg font-bold">{{ $categories['backups_recovery']['title'] }}</h3>
         <p class="text-xs text-[#9AA391]">{{ $categories['backups_recovery']['description'] }}</p>
       </div>
-      <form method="POST" action="{{ route('admin.god-settings.snapshots.store') }}" class="flex items-center gap-2">
+      <form method="POST" action="{{ route('admin.god-settings.snapshots.store') }}" class="flex w-full min-w-0 flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center">
         @csrf
-        <input type="text" name="label" placeholder="Snapshot label" class="px-3 py-1.5 rounded-xl bg-[#080A07] border border-white/20 text-xs">
-        <button type="submit" class="px-4 py-1.5 rounded-full bg-[#D4F54F] text-[#080A07] font-mono text-xs font-bold">Capture Encrypted Snapshot</button>
+        <input type="text" name="label" placeholder="Snapshot label" class="w-full min-w-0 px-3 py-1.5 rounded-xl bg-[#080A07] border border-white/20 text-xs">
+        <button type="submit" class="w-full sm:w-auto px-4 py-1.5 rounded-full bg-[#D4F54F] text-[#080A07] font-mono text-xs font-bold">Capture Encrypted Snapshot</button>
       </form>
     </div>
 

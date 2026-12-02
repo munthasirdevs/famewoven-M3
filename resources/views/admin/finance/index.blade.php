@@ -43,10 +43,10 @@
     </div>
 
     <div class="grid gap-4 lg:grid-cols-2">
-        <form method="POST" action="{{ route('admin.finance.expenses.store') }}" class="rounded-xl border border-[#1E241B] bg-[#0E120C] p-4 space-y-3">
+        <form method="POST" action="{{ route('admin.finance.expenses.store') }}" class="min-w-0 rounded-xl border border-[#1E241B] bg-[#0E120C] p-4 space-y-3">
             @csrf
             <h2 class="text-sm font-medium text-[#F2F5EC]">Submit Expense / Asset / Draw</h2>
-            <div class="grid gap-2 sm:grid-cols-2 text-xs">
+            <div class="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2 text-xs [&>input]:min-w-0 [&>select]:min-w-0">
                 <input name="vendor_name" type="text" required placeholder="Vendor / Supplier" class="rounded border border-[#262E22] bg-[#080A07] px-2.5 py-1.5 text-[#F2F5EC]">
                 <select name="category_kind" class="rounded border border-[#262E22] bg-[#080A07] px-2.5 py-1.5 text-[#F2F5EC]">
                     <option value="expense">Operating Expense (5000)</option>
@@ -57,11 +57,11 @@
                 <input name="incurred_date" type="date" value="{{ now()->toDateString() }}" required class="rounded border border-[#262E22] bg-[#080A07] px-2.5 py-1.5 text-[#F2F5EC]">
                 <div class="flex gap-1.5">
                     <input name="currency" type="text" value="USD" maxlength="3" required class="w-16 rounded border border-[#262E22] bg-[#080A07] px-2 py-1.5 text-[#F2F5EC]">
-                    <input name="amount" type="number" step="0.01" min="0.01" required placeholder="Amount" class="flex-1 rounded border border-[#262E22] bg-[#080A07] px-2.5 py-1.5 text-[#F2F5EC]">
+                    <input name="amount" type="number" step="0.01" min="0.01" required placeholder="Amount" class="min-w-0 flex-1 rounded border border-[#262E22] bg-[#080A07] px-2.5 py-1.5 text-[#F2F5EC]">
                 </div>
             </div>
-            <div class="flex gap-2 text-xs">
-                <input name="description" type="text" required placeholder="Description &amp; evidence note" class="flex-1 rounded border border-[#262E22] bg-[#080A07] px-2.5 py-1.5 text-[#F2F5EC]">
+            <div class="flex flex-col gap-2 text-xs sm:flex-row">
+                <input name="description" type="text" required placeholder="Description &amp; evidence note" class="min-w-0 w-full flex-1 rounded border border-[#262E22] bg-[#080A07] px-2.5 py-1.5 text-[#F2F5EC]">
                 <button type="submit" class="rounded bg-[#D4F54F] px-3 py-1.5 font-semibold text-[#080A07]">Submit</button>
             </div>
         </form>

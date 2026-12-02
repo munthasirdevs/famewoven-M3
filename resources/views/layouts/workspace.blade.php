@@ -34,7 +34,10 @@
       ['title' => 'Traffic & Visitors', 'route' => 'admin.traffic.index', 'match' => 'admin.traffic.*',
        'count' => $showNavigationCounts ? \App\Models\VisitorTraffic::whereDate('created_at', today())->count() : null],
       ['title' => 'Activity Audit Trail', 'route' => 'admin.logs.activity'],
-      ...($canManageWorkspace ? [['title' => 'System & Error Logs', 'route' => 'admin.logs.system']] : []),
+      ...($canManageWorkspace ? [
+        ['title' => 'Login History & IP Rules', 'route' => 'admin.logs.login-history', 'match' => 'admin.logs.login-history*'],
+        ['title' => 'System & Error Logs', 'route' => 'admin.logs.system'],
+      ] : []),
     ]],
     ...($canManageWorkspace ? [['title' => 'System Governance', 'links' => [
       ['title' => 'Users & RBAC Roles', 'route' => 'admin.users.index', 'match' => 'admin.users.*'],
@@ -70,28 +73,11 @@
   <link rel="icon" type="image/png" href="{{ asset('images/icon.png') }}">
 
   @if ($workspaceIsAdmin)
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-      tailwind.config = {
-        theme: {
-          extend: {
-            colors: {
-              bg: '#080A07', bg2: '#0E120C', ink: '#101210', text: '#F2F5EC',
-              muted: '#9AA391', lime: '#D4F54F', limepale: '#F0FFB0', green: '#7CB83A'
-            },
-            fontFamily: {
-              head: ['Space Grotesk', 'sans-serif'], body: ['Inter', 'sans-serif'], mono: ['JetBrains Mono', 'monospace']
-            }
-          }
-        }
-      };
-    </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/tailwind.css') }}">
     <link rel="stylesheet" href="{{ asset('css/glass.css') }}">
     <link rel="stylesheet" href="{{ asset('css/style.css') }}">
   @endif
+  <link rel="stylesheet" href="{{ asset('css/fonts.css') }}">
   <link rel="stylesheet" href="{{ asset('css/workspace.css') }}">
   @stack('styles')
 </head>

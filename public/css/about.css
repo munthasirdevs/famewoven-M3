@@ -1,19 +1,20 @@
 /* About: Authentik-inspired editorial composition in Famewoven's own palette. */
-.about-page { overflow: hidden; background: #080A07; color: #F2F5EC; }
+.about-page { overflow-x: clip; background: #080A07; color: #F2F5EC; }
 .about-container { width: 100%; max-width: 1280px; margin-inline: auto; padding-inline: clamp(1.5rem, 4.5vw, 4rem); }
 .about-eyebrow { margin: 0; color: #D4F54F; font: 600 .7rem/1.5 'JetBrains Mono', monospace; letter-spacing: .12em; text-transform: uppercase; }
-.about-hero { position: relative; isolation: isolate; min-height: 880px; background: #080A07; }
+.about-hero { position: relative; isolation: isolate; min-height: 100vh; min-height: 100svh; overflow: hidden; background: #080A07; }
 .about-hero::after { content: ''; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: linear-gradient(90deg, #080A07 0%, rgba(8,10,7,.98) 26%, rgba(8,10,7,.88) 42%, rgba(8,10,7,.25) 69%, transparent 82%); }
-.about-hero__image { position: absolute; z-index: 0; top: 0; left: 5%; width: 100%; height: 100%; object-fit: cover; object-position: center right; }
+.about-hero__image { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center right; transform: translateX(6%); -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%); mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%); }
 .about-hero__content { position: relative; z-index: 2; padding-top: clamp(12rem, 20vh, 16rem); padding-bottom: 8rem; }
-.about-hero h1 { max-width: 640px; margin: 1.4rem 0 1rem; color: #F2F5EC; font: 700 clamp(3.4rem, 5.5vw, 5.9rem)/1.04 'Space Grotesk', sans-serif; letter-spacing: -.065em; }
+.about-hero h1 { margin: 1.4rem 0 1rem; color: #F2F5EC; font: 700 clamp(1.4rem, 5vw, 4.8rem)/1.08 'Space Grotesk', sans-serif; letter-spacing: -.07em; }
+.about-hero__line { display: block; white-space: nowrap; }
 .about-hero__summary { max-width: 35rem; margin: 1.8rem 0 0; color: #D6DDD0; font: 400 clamp(1rem, 1.5vw, 1.2rem)/1.55 Georgia, serif; }
 .about-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; margin-top: 2rem; }
 .about-button { display: inline-flex; align-items: center; justify-content: space-between; gap: 2rem; min-height: 50px; padding: .9rem 1.3rem; font: 700 .68rem/1.2 'JetBrains Mono', monospace; letter-spacing: .04em; text-decoration: none; text-transform: uppercase; transition: transform .2s ease, background-color .2s ease; }
 .about-button:hover { transform: translateY(-2px); }
 .about-button--lime { background: #D4F54F; color: #101210; }
 .about-button--lime:hover { background: #F0FFB0; color: #101210; }
-.about-text-link { display: inline-flex; align-items: center; gap: .45rem; padding-bottom: .25rem; border-bottom: 1px solid rgba(212,245,79,.55); color: #D4F54F; font: 600 .7rem/1.4 'JetBrains Mono', monospace; text-decoration: none; text-transform: uppercase; transition: gap .2s ease, border-color .2s ease; }
+.about-text-link { display: inline-flex; align-items: center; min-height: 44px; gap: .45rem; padding-bottom: .25rem; border-bottom: 1px solid rgba(212,245,79,.55); color: #D4F54F; font: 600 .7rem/1.4 'JetBrains Mono', monospace; text-decoration: none; text-transform: uppercase; transition: gap .2s ease, border-color .2s ease; }
 .about-text-link:hover { gap: .8rem; border-color: #D4F54F; color: #F0FFB0; }
 
 .about-intro { padding-top: clamp(6rem, 9vw, 9rem); padding-bottom: clamp(6rem, 9vw, 9rem); }
@@ -48,28 +49,31 @@
 .about-team__initials { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border: 1px solid #D4F54F; color: #D4F54F; font: 700 .8rem 'JetBrains Mono', monospace; }
 .about-team__list h3 { margin: 0 0 .25rem; color: #F2F5EC; font: 700 1.3rem 'Space Grotesk', sans-serif; letter-spacing: -.035em; }
 .about-team__list p { margin: 0; color: #B5BEAA; font: 400 .92rem/1.6 Georgia, serif; }
-.about-team__link { display: inline-flex; align-items: center; gap: .35rem; margin-top: .55rem; padding-bottom: .15rem; border-bottom: 1px solid rgba(212,245,79,.4); color: #D4F54F; font: 600 .66rem/1.3 'JetBrains Mono', monospace; letter-spacing: .06em; text-decoration: none; text-transform: uppercase; transition: color .2s ease, border-color .2s ease; }
+.about-team__link { display: inline-flex; align-items: center; min-height: 44px; gap: .35rem; margin-top: .55rem; padding-bottom: .15rem; border-bottom: 1px solid rgba(212,245,79,.4); color: #D4F54F; font: 600 .66rem/1.3 'JetBrains Mono', monospace; letter-spacing: .06em; text-decoration: none; text-transform: uppercase; transition: color .2s ease, border-color .2s ease; }
 .about-team__link:hover { color: #F0FFB0; border-color: #D4F54F; }
 .about-page :is(a, button):focus-visible { outline: 2px solid #D4F54F; outline-offset: 4px; }
 
 @media (max-width: 900px) {
-  .about-hero { min-height: 780px; }
   .about-hero__content { padding-top: 12rem; }
   .about-approach__layout { grid-template-columns: 1fr; }
   .about-founder { max-width: 520px; }
 }
 @media (max-width: 680px) {
   .about-container { padding-inline: 1.5rem; }
-  .about-hero { min-height: 720px; }
-  .about-hero__content { padding-top: 10.5rem; }
-  .about-hero h1 { font-size: clamp(3rem, 11vw, 4.7rem); }
+  .about-hero__content { padding-top: 9.5rem; padding-bottom: 4.5rem; }
+  .about-hero h1 { font-size: clamp(2.35rem, 10vw, 4.7rem); }
   .about-hero::after { background: linear-gradient(to bottom, #080A07 0%, rgba(8,10,7,.98) 30%, rgba(8,10,7,.88) 57%, rgba(8,10,7,.26) 100%); }
-  .about-hero__image { top: auto; left: 8%; height: 60%; object-position: 62% center; }
+  .about-hero__image { object-position: 62% center; }
   .about-hero__summary { max-width: 23rem; }
+  .about-text-link { min-height: 44px; }
+  .about-team__link { min-height: 44px; padding-block: .45rem; }
   .about-intro__grid { grid-template-columns: 1fr; gap: 3.5rem; }
   .about-principles { grid-template-columns: 1fr; gap: 2rem; margin-top: 3rem; }
   .about-team__list article { grid-template-columns: 3.5rem minmax(0, 1fr); gap: .8rem 1rem; }
   .about-team__list article > p { grid-column: 2; }
+}
+@media (max-width: 300px) {
+  .about-hero__line { white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) {
   .about-button,

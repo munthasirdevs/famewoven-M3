@@ -6,6 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>@yield('title') — Famewoven</title>
   <link rel="icon" type="image/png" href="{{ asset('images/icon.png') }}">
+  <link rel="stylesheet" href="{{ asset('css/fonts.css') }}">
   <link rel="stylesheet" href="{{ asset('css/portal.css') }}">
   @stack('head')
 </head>

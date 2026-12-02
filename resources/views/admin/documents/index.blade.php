@@ -9,9 +9,9 @@
             <h1 class="text-2xl font-semibold text-[#F2F5EC]">Documents</h1>
             <p class="mt-1 text-sm text-[#9AA391]">Dark-theme editor with revision locking, anchored comments, approval tracking, and clean white-page PDF exports.</p>
         </div>
-        <form method="GET" action="{{ route('admin.documents.index') }}" class="flex gap-2">
+        <form method="GET" action="{{ route('admin.documents.index') }}" class="flex w-full min-w-0 gap-2 sm:w-auto">
             <input name="q" type="search" value="{{ $search }}" placeholder="Search permitted docs..."
-                   class="rounded-lg border border-[#262E22] bg-[#080A07] px-3 py-1.5 text-xs text-[#F2F5EC]">
+                   class="min-w-0 flex-1 rounded-lg border border-[#262E22] bg-[#080A07] px-3 py-1.5 text-xs text-[#F2F5EC]">
             <button type="submit" class="rounded-lg border border-[#262E22] bg-[#141A10] px-3 py-1.5 text-xs text-[#F2F5EC]">Search</button>
         </form>
     </div>
@@ -21,11 +21,11 @@
     @endif
 
     <div class="grid gap-4 lg:grid-cols-3">
-        <form method="POST" action="{{ route('admin.documents.store') }}" class="lg:col-span-2 rounded-xl border border-[#1E241B] bg-[#0E120C] p-5 flex flex-wrap gap-3">
+        <form method="POST" action="{{ route('admin.documents.store') }}" class="min-w-0 lg:col-span-2 rounded-xl border border-[#1E241B] bg-[#0E120C] p-5 flex flex-wrap gap-3">
             @csrf
             <input name="title" type="text" required placeholder="New document title..."
-                   class="flex-1 min-w-[200px] rounded-lg border border-[#262E22] bg-[#080A07] px-3 py-2 text-sm text-[#F2F5EC]">
-            <select name="folder_id" class="rounded-lg border border-[#262E22] bg-[#080A07] px-3 py-2 text-xs text-[#F2F5EC]">
+                   class="w-full min-w-0 flex-1 sm:min-w-[200px] rounded-lg border border-[#262E22] bg-[#080A07] px-3 py-2 text-sm text-[#F2F5EC]">
+            <select name="folder_id" class="w-full min-w-0 sm:w-auto rounded-lg border border-[#262E22] bg-[#080A07] px-3 py-2 text-xs text-[#F2F5EC]">
                 <option value="">No Folder</option>
                 @foreach($folders as $folder)
                     <option value="{{ $folder->id }}">{{ $folder->name }}</option>
@@ -34,10 +34,10 @@
             <button type="submit" class="rounded-lg bg-[#D4F54F] px-4 py-2 text-sm font-semibold text-[#080A07]">New Document</button>
         </form>
 
-        <form method="POST" action="{{ route('admin.documents.folders.store') }}" class="rounded-xl border border-[#1E241B] bg-[#0E120C] p-5 flex gap-2">
+        <form method="POST" action="{{ route('admin.documents.folders.store') }}" class="min-w-0 rounded-xl border border-[#1E241B] bg-[#0E120C] p-5 flex gap-2">
             @csrf
             <input name="name" type="text" required placeholder="New folder name..."
-                   class="flex-1 rounded-lg border border-[#262E22] bg-[#080A07] px-3 py-2 text-xs text-[#F2F5EC]">
+                   class="min-w-0 flex-1 rounded-lg border border-[#262E22] bg-[#080A07] px-3 py-2 text-xs text-[#F2F5EC]">
             <button type="submit" class="rounded-lg border border-[#262E22] bg-[#141A10] px-3 py-2 text-xs text-[#D4F54F]">+ Folder</button>
         </form>
     </div>

@@ -46,10 +46,10 @@
       <!-- Sliding Thumb -->
       <div id="audience-toggle-thumb" class="absolute left-1.5 top-1.5 bottom-1.5 w-[calc(50%-6px)] bg-[#D4F54F] rounded-full transition-transform duration-300 pointer-events-none"></div>
 
-      <button id="toggle-creators" type="button" aria-pressed="true" class="w-1/2 py-2 text-xs font-mono font-bold uppercase tracking-wider text-[#101210] relative z-10 transition-colors text-center focus:outline-none">
+      <button id="toggle-creators" type="button" aria-pressed="true" class="w-1/2 min-h-[44px] py-2 flex items-center justify-center text-xs font-mono font-bold uppercase tracking-wider text-[#101210] relative z-10 transition-colors text-center focus:outline-none">
         For Creators
       </button>
-      <button id="toggle-brands" type="button" aria-pressed="false" class="w-1/2 py-2 text-xs font-mono font-bold uppercase tracking-wider text-[#9AA391] relative z-10 transition-colors text-center focus:outline-none">
+      <button id="toggle-brands" type="button" aria-pressed="false" class="w-1/2 min-h-[44px] py-2 flex items-center justify-center text-xs font-mono font-bold uppercase tracking-wider text-[#9AA391] relative z-10 transition-colors text-center focus:outline-none">
         For Brands
       </button>
     </div>
@@ -84,7 +84,7 @@
     </div>
 
     <!-- Interactive Creator Application Form -->
-    <div class="glass p-8 sm:p-12 max-w-5xl mx-auto">
+    <div class="glass p-6 sm:p-12 max-w-5xl mx-auto">
       <h2 class="font-head text-2xl sm:text-3xl font-bold text-[#F2F5EC] mb-2">Join the creator network</h2>
       <p class="text-xs text-[#9AA391] mb-8">We review applications within 4 business days. Tell us about your X presence and rates below.</p>
 
@@ -356,12 +356,12 @@
           <h3 class="font-head text-xl font-bold text-[#F2F5EC] mb-2">Need a specific niche?</h3>
           <p class="text-xs text-[#9AA391]">Our talent intelligence team sources and vets custom creators matching your exact buyer persona.</p>
         </div>
-        <a href="{{ route('contact') }}" class="mt-6 text-xs font-mono font-semibold text-[#D4F54F] hover:underline">Request Custom Cohort →</a>
+        <a href="{{ route('contact') }}" class="mt-4 inline-flex items-center min-h-[44px] text-xs font-mono font-semibold text-[#D4F54F] hover:underline">Request Custom Cohort →</a>
       </div>
     </div>
 
     <!-- Brand Network Banner CTA -->
-    <div class="glass glass--lime p-10 sm:p-14 rounded-3xl text-center">
+    <div class="glass glass--lime p-7 sm:p-14 rounded-3xl text-center">
       <h2 class="font-head text-3xl sm:text-5xl font-bold text-[#101210] mb-3">Book a curated creator shortlist.</h2>
       <p class="text-xs sm:text-sm text-[#101210]/80 mb-6 max-w-xl mx-auto">Tell us your product and target demographic. We deliver 10 pre-vetted creators in 48 hours.</p>
       <a href="{{ route('contact') }}" class="btn-swap inline-flex px-8 py-3.5 bg-[#101210] text-[#F2F5EC] rounded-full text-xs font-mono font-bold uppercase tracking-wider">
@@ -442,17 +442,25 @@
           });
 
           if (response.ok) {
-            inner.classList.add('hidden');
-            successBox.classList.remove('hidden');
+            if (inner) inner.classList.add('hidden');
+            if (successBox) successBox.classList.remove('hidden');
             return;
           }
 
           if (response.status === 422 && errorBox) {
-            const payload = await response.json();
+            const payload = await response.json().catch(() => ({}));
             const messages = Object.values(payload.errors || {}).flat();
             errorBox.innerHTML = '<ul class="list-disc list-inside space-y-1">' +
-              messages.map(msg => `<li>${msg.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]))}</li>`).join('') +
+              (messages.length ? messages : ['Please check your application fields and try again.'])
+                .map(msg => `<li>${msg.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]))}</li>`).join('') +
               '</ul>';
+            errorBox.classList.remove('hidden');
+            if (submitBtn) submitBtn.disabled = false;
+            return;
+          }
+
+          if (response.status === 429 && errorBox) {
+            errorBox.textContent = 'Too many attempts in a short window. Please wait a minute and try again.';
             errorBox.classList.remove('hidden');
             if (submitBtn) submitBtn.disabled = false;
             return;
@@ -460,7 +468,13 @@
 
           form.submit();
         } catch (err) {
-          form.submit();
+          if (errorBox) {
+            errorBox.textContent = 'Network error while submitting. Please check your connection and try again.';
+            errorBox.classList.remove('hidden');
+            if (submitBtn) submitBtn.disabled = false;
+          } else {
+            form.submit();
+          }
         }
       });
     }

@@ -10,7 +10,7 @@
       <!-- Brand Info -->
       <div class="lg:col-span-2">
         <a href="{{ route('home') }}" class="inline-flex items-center mb-4 group focus:outline-none" aria-label="Famewoven Home">
-          <img src="{{ asset('images/namelogo.png') }}" width="223" height="32" loading="lazy" decoding="async" alt="Famewoven — Creator Marketing Agency Logo" class="h-8 w-auto object-contain transition-transform duration-300 group-hover:scale-105">
+          <img src="{{ asset('images/namelogo.webp') }}" width="223" height="32" loading="lazy" decoding="async" alt="Famewoven — Creator Marketing Agency Logo" class="h-8 w-auto object-contain transition-transform duration-300 group-hover:scale-105">
         </a>
         <p class="text-sm text-[#9AA391] max-w-sm mb-6 leading-relaxed">
           The creator marketing system brands actually track. Weaving influence into culture with verified balance-sheet proof.

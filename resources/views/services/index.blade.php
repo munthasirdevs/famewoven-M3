@@ -73,7 +73,7 @@
   <!-- Header Hero -->
   <div class="max-w-3xl mb-12">
     <div class="label-caps text-[#D4F54F] mb-3">Service Architecture</div>
-    <h1 class="font-head text-5xl sm:text-7xl font-bold tracking-tight text-[#F2F5EC] mb-4">Services</h1>
+    <h1 class="font-head text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-[#F2F5EC] mb-4">Services</h1>
     <p class="text-lg sm:text-xl text-[#9AA391] leading-relaxed">
       Everything between a brief and a result. 14 specialized creator marketing formats built for commercial velocity on X.
     </p>
@@ -81,16 +81,16 @@
 
   <!-- Category Filter Tabs -->
   <div class="flex flex-wrap items-center gap-2 sm:gap-3 mb-12">
-    <button data-filter="all" class="filter-tab px-5 py-2.5 rounded-full text-xs font-mono font-semibold uppercase tracking-wider transition-all duration-300 bg-[#D4F54F] text-[#101210] shadow-lg shadow-[#D4F54F]/10">
+    <button data-filter="all" class="filter-tab min-h-[40px] px-5 py-2.5 rounded-full text-xs font-mono font-semibold uppercase tracking-wider transition-all duration-300 bg-[#D4F54F] text-[#101210] shadow-lg shadow-[#D4F54F]/10">
       All (14)
     </button>
-    <button data-filter="content" class="filter-tab px-5 py-2.5 rounded-full text-xs font-mono font-semibold uppercase tracking-wider transition-all duration-300 glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10">
+    <button data-filter="content" class="filter-tab min-h-[40px] px-5 py-2.5 rounded-full text-xs font-mono font-semibold uppercase tracking-wider transition-all duration-300 glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10">
       Content (4)
     </button>
-    <button data-filter="campaigns" class="filter-tab px-5 py-2.5 rounded-full text-xs font-mono font-semibold uppercase tracking-wider transition-all duration-300 glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10">
+    <button data-filter="campaigns" class="filter-tab min-h-[40px] px-5 py-2.5 rounded-full text-xs font-mono font-semibold uppercase tracking-wider transition-all duration-300 glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10">
       Campaigns (6)
     </button>
-    <button data-filter="partnerships" class="filter-tab px-5 py-2.5 rounded-full text-xs font-mono font-semibold uppercase tracking-wider transition-all duration-300 glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10">
+    <button data-filter="partnerships" class="filter-tab min-h-[40px] px-5 py-2.5 rounded-full text-xs font-mono font-semibold uppercase tracking-wider transition-all duration-300 glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10">
       Partnerships & Growth (4)
     </button>
   </div>
@@ -123,7 +123,7 @@
         <a href="{{ route('contact', ['service' => 'sponsored-x-posts']) }}" class="btn-swap glass glass--lime px-5 py-2.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider text-[#101210]">
           <span class="btn-text-wrap"><span class="btn-text-primary">Start brief</span><span class="btn-text-clone">Start brief</span></span>
         </a>
-        <a href="{{ route('services.show', 'sponsored-x-posts') }}" class="text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors flex items-center gap-1">
+        <a href="{{ route('services.show', 'sponsored-x-posts') }}" class="min-h-[44px] px-2 text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors inline-flex items-center gap-1">
           Details <span>→</span>
         </a>
       </div>
@@ -154,7 +154,7 @@
         <a href="{{ route('contact', ['service' => 'x-threads']) }}" class="btn-swap glass glass--lime px-5 py-2.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider text-[#101210]">
           <span class="btn-text-wrap"><span class="btn-text-primary">Start brief</span><span class="btn-text-clone">Start brief</span></span>
         </a>
-        <a href="{{ route('services.show', 'x-threads') }}" class="text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors flex items-center gap-1">
+        <a href="{{ route('services.show', 'x-threads') }}" class="min-h-[44px] px-2 text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors inline-flex items-center gap-1">
           Details <span>→</span>
         </a>
       </div>
@@ -185,7 +185,7 @@
         <a href="{{ route('contact', ['service' => 'quote-reposts']) }}" class="btn-swap glass glass--lime px-5 py-2.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider text-[#101210]">
           <span class="btn-text-wrap"><span class="btn-text-primary">Start brief</span><span class="btn-text-clone">Start brief</span></span>
         </a>
-        <a href="{{ route('services.show', 'quote-reposts') }}" class="text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors flex items-center gap-1">
+        <a href="{{ route('services.show', 'quote-reposts') }}" class="min-h-[44px] px-2 text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors inline-flex items-center gap-1">
           Details <span>→</span>
         </a>
       </div>
@@ -216,7 +216,7 @@
         <a href="{{ route('contact', ['service' => 'organic-amplification']) }}" class="btn-swap glass glass--lime px-5 py-2.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider text-[#101210]">
           <span class="btn-text-wrap"><span class="btn-text-primary">Start brief</span><span class="btn-text-clone">Start brief</span></span>
         </a>
-        <a href="{{ route('services.show', 'organic-amplification') }}" class="text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors flex items-center gap-1">
+        <a href="{{ route('services.show', 'organic-amplification') }}" class="min-h-[44px] px-2 text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors inline-flex items-center gap-1">
           Details <span>→</span>
         </a>
       </div>
@@ -247,7 +247,7 @@
         <a href="{{ route('contact', ['service' => 'launch-campaigns']) }}" class="btn-swap glass glass--lime px-5 py-2.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider text-[#101210]">
           <span class="btn-text-wrap"><span class="btn-text-primary">Start brief</span><span class="btn-text-clone">Start brief</span></span>
         </a>
-        <a href="{{ route('services.show', 'launch-campaigns') }}" class="text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors flex items-center gap-1">
+        <a href="{{ route('services.show', 'launch-campaigns') }}" class="min-h-[44px] px-2 text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors inline-flex items-center gap-1">
           Details <span>→</span>
         </a>
       </div>
@@ -278,7 +278,7 @@
         <a href="{{ route('contact', ['service' => 'product-promotion']) }}" class="btn-swap glass glass--lime px-5 py-2.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider text-[#101210]">
           <span class="btn-text-wrap"><span class="btn-text-primary">Start brief</span><span class="btn-text-clone">Start brief</span></span>
         </a>
-        <a href="{{ route('services.show', 'product-promotion') }}" class="text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors flex items-center gap-1">
+        <a href="{{ route('services.show', 'product-promotion') }}" class="min-h-[44px] px-2 text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors inline-flex items-center gap-1">
           Details <span>→</span>
         </a>
       </div>
@@ -309,7 +309,7 @@
         <a href="{{ route('contact', ['service' => 'multi-creator-campaigns']) }}" class="btn-swap glass glass--lime px-5 py-2.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider text-[#101210]">
           <span class="btn-text-wrap"><span class="btn-text-primary">Start brief</span><span class="btn-text-clone">Start brief</span></span>
         </a>
-        <a href="{{ route('services.show', 'multi-creator-campaigns') }}" class="text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors flex items-center gap-1">
+        <a href="{{ route('services.show', 'multi-creator-campaigns') }}" class="min-h-[44px] px-2 text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors inline-flex items-center gap-1">
           Details <span>→</span>
         </a>
       </div>
@@ -340,7 +340,7 @@
         <a href="{{ route('contact', ['service' => 'founder-ceo-campaigns']) }}" class="btn-swap glass glass--lime px-5 py-2.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider text-[#101210]">
           <span class="btn-text-wrap"><span class="btn-text-primary">Start brief</span><span class="btn-text-clone">Start brief</span></span>
         </a>
-        <a href="{{ route('services.show', 'founder-ceo-campaigns') }}" class="text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors flex items-center gap-1">
+        <a href="{{ route('services.show', 'founder-ceo-campaigns') }}" class="min-h-[44px] px-2 text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors inline-flex items-center gap-1">
           Details <span>→</span>
         </a>
       </div>
@@ -371,7 +371,7 @@
         <a href="{{ route('contact', ['service' => 'trend-narrative-campaigns']) }}" class="btn-swap glass glass--lime px-5 py-2.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider text-[#101210]">
           <span class="btn-text-wrap"><span class="btn-text-primary">Start brief</span><span class="btn-text-clone">Start brief</span></span>
         </a>
-        <a href="{{ route('services.show', 'trend-narrative-campaigns') }}" class="text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors flex items-center gap-1">
+        <a href="{{ route('services.show', 'trend-narrative-campaigns') }}" class="min-h-[44px] px-2 text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors inline-flex items-center gap-1">
           Details <span>→</span>
         </a>
       </div>
@@ -402,7 +402,7 @@
         <a href="{{ route('contact', ['service' => 'performance-campaigns']) }}" class="btn-swap glass glass--lime px-5 py-2.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider text-[#101210]">
           <span class="btn-text-wrap"><span class="btn-text-primary">Start brief</span><span class="btn-text-clone">Start brief</span></span>
         </a>
-        <a href="{{ route('services.show', 'performance-campaigns') }}" class="text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors flex items-center gap-1">
+        <a href="{{ route('services.show', 'performance-campaigns') }}" class="min-h-[44px] px-2 text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors inline-flex items-center gap-1">
           Details <span>→</span>
         </a>
       </div>
@@ -433,7 +433,7 @@
         <a href="{{ route('contact', ['service' => 'creator-seeding']) }}" class="btn-swap glass glass--lime px-5 py-2.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider text-[#101210]">
           <span class="btn-text-wrap"><span class="btn-text-primary">Start brief</span><span class="btn-text-clone">Start brief</span></span>
         </a>
-        <a href="{{ route('services.show', 'creator-seeding') }}" class="text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors flex items-center gap-1">
+        <a href="{{ route('services.show', 'creator-seeding') }}" class="min-h-[44px] px-2 text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors inline-flex items-center gap-1">
           Details <span>→</span>
         </a>
       </div>
@@ -464,7 +464,7 @@
         <a href="{{ route('contact', ['service' => 'influencer-outreach']) }}" class="btn-swap glass glass--lime px-5 py-2.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider text-[#101210]">
           <span class="btn-text-wrap"><span class="btn-text-primary">Start brief</span><span class="btn-text-clone">Start brief</span></span>
         </a>
-        <a href="{{ route('services.show', 'influencer-outreach') }}" class="text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors flex items-center gap-1">
+        <a href="{{ route('services.show', 'influencer-outreach') }}" class="min-h-[44px] px-2 text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors inline-flex items-center gap-1">
           Details <span>→</span>
         </a>
       </div>
@@ -495,7 +495,7 @@
         <a href="{{ route('contact', ['service' => 'long-term-creator-partnerships']) }}" class="btn-swap glass glass--lime px-5 py-2.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider text-[#101210]">
           <span class="btn-text-wrap"><span class="btn-text-primary">Start brief</span><span class="btn-text-clone">Start brief</span></span>
         </a>
-        <a href="{{ route('services.show', 'long-term-creator-partnerships') }}" class="text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors flex items-center gap-1">
+        <a href="{{ route('services.show', 'long-term-creator-partnerships') }}" class="min-h-[44px] px-2 text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors inline-flex items-center gap-1">
           Details <span>→</span>
         </a>
       </div>
@@ -526,7 +526,7 @@
         <a href="{{ route('contact', ['service' => 'custom-x-campaigns']) }}" class="btn-swap glass glass--lime px-5 py-2.5 rounded-full text-xs font-mono font-bold uppercase tracking-wider text-[#101210]">
           <span class="btn-text-wrap"><span class="btn-text-primary">Start brief</span><span class="btn-text-clone">Start brief</span></span>
         </a>
-        <a href="{{ route('services.show', 'custom-x-campaigns') }}" class="text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors flex items-center gap-1">
+        <a href="{{ route('services.show', 'custom-x-campaigns') }}" class="min-h-[44px] px-2 text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors inline-flex items-center gap-1">
           Details <span>→</span>
         </a>
       </div>
@@ -535,7 +535,7 @@
   </div>
 
   <!-- Final CTA -->
-  <div class="glass glass--lime p-10 sm:p-14 rounded-3xl text-center">
+  <div class="glass glass--lime p-7 sm:p-14 rounded-3xl text-center">
     <h2 class="font-head text-3xl sm:text-5xl font-bold text-[#101210] mb-3">Ready to build your campaign?</h2>
     <p class="text-sm sm:text-base text-[#101210]/80 mb-6 max-w-lg mx-auto">Get a full creative strategy and creator shortlist proposal within 48 hours.</p>
     <a href="{{ route('contact') }}" class="btn-swap inline-flex px-8 py-3.5 bg-[#101210] text-[#F2F5EC] rounded-full text-xs font-mono font-bold uppercase tracking-wider">

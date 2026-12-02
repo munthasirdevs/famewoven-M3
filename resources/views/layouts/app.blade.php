@@ -11,8 +11,8 @@
   <link rel="icon" type="image/png" href="{{ asset('images/icon.png') }}">
   <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
   <link rel="apple-touch-icon" href="{{ asset('images/icon.png') }}">
-  @if(config('services.google.site_verification', env('GOOGLE_SITE_VERIFICATION')))
-  <meta name="google-site-verification" content="{{ config('services.google.site_verification', env('GOOGLE_SITE_VERIFICATION')) }}">
+  @if(config('services.google.site_verification'))
+  <meta name="google-site-verification" content="{{ config('services.google.site_verification') }}">
   @endif
 
   <!-- Open Graph / Facebook -->
@@ -37,40 +37,15 @@
 
   @yield('schema')
 
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            bg: '#080A07',
-            bg2: '#0E120C',
-            ink: '#101210',
-            text: '#F2F5EC',
-            muted: '#9AA391',
-            lime: '#D4F54F',
-            limepale: '#F0FFB0',
-            green: '#7CB83A'
-          },
-          fontFamily: {
-            head: ['Space Grotesk', 'sans-serif'],
-            body: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace']
-          }
-        }
-      }
-    };
-  </script>
+  <link rel="stylesheet" href="{{ asset('css/tailwind.css') }}">
 
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="preload" href="{{ asset('fonts/inter-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{ asset('fonts/space-grotesk-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ asset('css/fonts.css') }}">
 
   <!-- GSAP & ScrollTrigger -->
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script defer src="{{ asset('js/vendor/gsap.min.js') }}"></script>
+  <script defer src="{{ asset('js/vendor/ScrollTrigger.min.js') }}"></script>
 
   <!-- Project Styles -->
   <link rel="stylesheet" href="{{ asset('css/glass.css') }}">
@@ -153,18 +128,34 @@
             },
             body: JSON.stringify({ email: email })
           })
-          .then(function (res) { return res.json(); })
-          .then(function (data) {
+          .then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (data) {
+              return { ok: res.ok, status: res.status, data: data };
+            });
+          })
+          .then(function (result) {
+            if (!result.ok) {
+              const firstError = result.data && result.data.errors
+                ? Object.values(result.data.errors).flat()[0]
+                : null;
+              if (statusDiv) {
+                statusDiv.textContent = result.status === 429
+                  ? 'Too many attempts. Please wait a minute and try again.'
+                  : (firstError || result.data.message || 'Please enter a valid email address.');
+                statusDiv.className = 'newsletter-status text-xs font-mono text-red-400 pt-1 block';
+              }
+              return;
+            }
             if (statusDiv) {
-              statusDiv.textContent = data.message || 'Subscribed to Famewoven Insights.';
+              statusDiv.textContent = result.data.message || 'Subscribed to Famewoven Insights.';
               statusDiv.className = 'newsletter-status text-xs font-mono text-[#D4F54F] pt-1 block';
             }
             if (emailInput) emailInput.value = '';
           })
           .catch(function () {
             if (statusDiv) {
-              statusDiv.textContent = 'Subscribed to Famewoven Insights.';
-              statusDiv.className = 'newsletter-status text-xs font-mono text-[#D4F54F] pt-1 block';
+              statusDiv.textContent = 'Unable to subscribe right now. Please try again.';
+              statusDiv.className = 'newsletter-status text-xs font-mono text-red-400 pt-1 block';
             }
           })
           .finally(function () {

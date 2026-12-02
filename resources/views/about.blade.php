@@ -129,10 +129,10 @@
 @section('content')
 <div class="about-page">
   <section class="about-hero" aria-labelledby="about-title">
-    <img class="about-hero__image" src="{{ asset('images/about-crowd.jpeg') }}" width="2594" height="1632" alt="" aria-hidden="true" fetchpriority="high">
+    <img class="about-hero__image" src="{{ asset('images/about-crowd.jpeg') }}" width="2594" height="1632" alt="Creators standing together in a W formation" fetchpriority="high">
     <div class="about-container about-hero__content">
       <p class="about-eyebrow">About Famewoven</p>
-      <h1 id="about-title">Creator partnerships, built for measurable growth.</h1>
+      <h1 id="about-title"><span class="about-hero__line">Creator partnerships,</span><span class="about-hero__line">built for measurable growth.</span></h1>
       <p class="about-hero__summary">We connect AI, SaaS, and technology brands with credible creators, then measure the business impact of every campaign.</p>
       <div class="about-actions">
         <a class="about-button about-button--lime" href="{{ route('contact') }}">Discuss your goals <span aria-hidden="true">↗</span></a>
@@ -198,42 +198,17 @@
       <h2 id="about-team-title">The people behind the work.</h2>
     </div>
     <div class="about-team__list">
+      @foreach (\App\Support\SiteConfig::leadership() as $member)
       <article>
-        <span class="about-team__initials" aria-hidden="true">ZK</span>
+        <span class="about-team__initials" aria-hidden="true">{{ $member['initials'] }}</span>
         <div>
-          <h3>Zayven Knox</h3>
-          <p>Founder</p>
-          <a class="about-team__link" href="https://x.com/ZayvenKnox" target="_blank" rel="noopener noreferrer">X / @ZayvenKnox <span aria-hidden="true">↗</span></a>
+          <h3>{{ $member['name'] }}</h3>
+          <p>{{ $member['role'] }}</p>
+          <a class="about-team__link" href="{{ $member['url'] }}" target="_blank" rel="noopener noreferrer">{{ $member['link_label'] }} <span aria-hidden="true">↗</span></a>
         </div>
-        <p>Founder of Famewoven, shaping the agency's creator growth thesis, partner relationships, and strategic direction across AI, SaaS, and technology brands.</p>
+        <p>{{ $member['bio'] }}</p>
       </article>
-      <article>
-        <span class="about-team__initials" aria-hidden="true">CR</span>
-        <div>
-          <h3>Cyrus Rex</h3>
-          <p>Creative Director</p>
-          <a class="about-team__link" href="https://www.instagram.com/soulofcyrus/" target="_blank" rel="noopener noreferrer">Instagram / @soulofcyrus <span aria-hidden="true">↗</span></a>
-        </div>
-        <p>Creative Director leading campaign storytelling, visual craft, and creator-native creative direction so every brand narrative feels authentic to the feed.</p>
-      </article>
-      <article>
-        <span class="about-team__initials" aria-hidden="true">MR</span>
-        <div>
-          <h3>Munthasir Rahman</h3>
-          <p>CTO</p>
-          <a class="about-team__link" href="https://github.com/munthasirdevs" target="_blank" rel="noopener noreferrer">GitHub / @munthasirdevs <span aria-hidden="true">↗</span></a>
-        </div>
-        <p>Chief Technology Officer architecting Famewoven's internal operations platform, creator intelligence tooling, and multi-touch campaign attribution systems.</p>
-      </article>
-      <article>
-        <span class="about-team__initials" aria-hidden="true">IM</span>
-        <div>
-          <h3>Irfan S. Mahi</h3>
-          <p>COO</p>
-          <a class="about-team__link" href="https://www.facebook.com/irfansadiqmahi7" target="_blank" rel="noopener noreferrer">Facebook / @irfansadiqmahi7 <span aria-hidden="true">↗</span></a>
-        </div>
-        <p>Chief Operating Officer overseeing campaign delivery, creator coordination, quality assurance, and client execution from brief to final reporting.</p>
-      </article>
+      @endforeach
     </div>
   </section>
 </div>

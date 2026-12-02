@@ -73,10 +73,11 @@
     
     <!-- Left Column: Strategy Intake Form -->
     <div class="lg:col-span-7">
-      <div class="glass p-8 sm:p-12">
+      <div class="glass p-6 sm:p-12">
         
         <form id="strategy-call-form" action="{{ route('contact.store') }}" method="POST" class="space-y-6">
           @csrf
+          <div id="strategy-call-errors" class="hidden p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs"></div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div>
               <label class="block label-caps text-[#9AA391] mb-2">Your Name</label>
@@ -100,7 +101,7 @@
 
             <div>
               <label class="block label-caps text-[#9AA391] mb-2">Phone / WhatsApp</label>
-              <input type="tel" name="phone" required value="{{ old('phone') }}" placeholder="+1 (307) 445-3324"
+              <input type="tel" name="phone" required value="{{ old('phone') }}" placeholder="{{ $sitePhone }}"
                      class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
             </div>
           </div>
@@ -164,7 +165,7 @@
     <div class="lg:col-span-5 space-y-6">
       
       <!-- What Happens Next Glass Card -->
-      <div class="glass p-8">
+      <div class="glass p-6 sm:p-8">
         <div class="label-caps text-[#D4F54F] mb-4">What happens next</div>
         
         <div class="space-y-6">
@@ -201,24 +202,24 @@
       </div>
 
       <!-- Direct Contact Glass Card -->
-      <div class="glass p-8">
+      <div class="glass p-6 sm:p-8">
         <div class="label-caps text-[#D4F54F] mb-3">Direct Reach</div>
         <p class="text-xs text-[#9AA391] mb-6">Prefer direct founder communication? Reach out directly via WhatsApp or email.</p>
 
         <div class="space-y-3 font-mono text-xs">
-          <a href="mailto:connect@famewoven.com" class="flex items-center justify-between p-3.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] text-[#F2F5EC] hover:text-[#D4F54F] transition-colors">
-            <span>Email: connect@famewoven.com</span>
-            <span>↗</span>
+          <a href="mailto:{{ $siteEmail }}" class="flex items-center justify-between gap-3 min-h-[44px] p-3.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] text-[#F2F5EC] hover:text-[#D4F54F] transition-colors">
+            <span class="min-w-0 break-all">Email: {{ $siteEmail }}</span>
+            <span class="shrink-0">↗</span>
           </a>
 
-          <a href="https://wa.me/13074453324" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-3.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] text-[#F2F5EC] hover:text-[#D4F54F] transition-colors">
-            <span>WhatsApp: +1 (307) 445-3324</span>
-            <span>↗</span>
+          <a href="https://wa.me/{{ $siteWhatsapp }}" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-3 min-h-[44px] p-3.5 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] text-[#F2F5EC] hover:text-[#D4F54F] transition-colors">
+            <span class="min-w-0 break-words">WhatsApp: {{ $sitePhone }}</span>
+            <span class="shrink-0">↗</span>
           </a>
 
           <div class="p-3.5 rounded-xl bg-white/[0.02] text-[#9AA391] flex items-center justify-between">
             <span>Response Time</span>
-            <span class="text-[#D4F54F]">&lt; 4 Hours</span>
+            <span class="text-[#D4F54F]">{{ $siteResponseTime }}</span>
           </div>
         </div>
       </div>
@@ -236,12 +237,21 @@ document.addEventListener('DOMContentLoaded', () => {
   const form = document.getElementById('strategy-call-form');
   const successBox = document.getElementById('strategy-call-success');
   const ticketEl = document.getElementById('strategy-call-ticket');
+  const errorBox = document.getElementById('strategy-call-errors');
+
+  const escapeHtml = (str) => String(str).replace(/[&<>"']/g, m => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[m]));
 
   if (form) {
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const submitBtn = document.getElementById('strategy-submit-btn');
       if (submitBtn) submitBtn.disabled = true;
+      if (errorBox) {
+        errorBox.classList.add('hidden');
+        errorBox.textContent = '';
+      }
 
       const formData = new FormData(form);
 
@@ -261,13 +271,46 @@ document.addEventListener('DOMContentLoaded', () => {
             ticketEl.textContent = 'Ticket: ' + data.ticket;
           }
           form.classList.add('hidden');
-          successBox.classList.remove('hidden');
+          if (successBox) successBox.classList.remove('hidden');
+
+          const checkPath = document.getElementById('success-check-path');
+          if (checkPath && typeof gsap !== 'undefined') {
+            const l = checkPath.getTotalLength();
+            checkPath.style.strokeDasharray = l;
+            checkPath.style.strokeDashoffset = l;
+            gsap.to(checkPath, { strokeDashoffset: 0, duration: 0.8, ease: 'power2.out' });
+          }
+          return;
+        }
+
+        if (response.status === 422 && errorBox) {
+          const payload = await response.json().catch(() => ({}));
+          const messages = Object.values(payload.errors || {}).flat();
+          errorBox.innerHTML = '<ul class="list-disc list-inside space-y-1">' +
+            (messages.length ? messages : ['Please review the highlighted fields and try again.'])
+              .map(msg => `<li>${escapeHtml(msg)}</li>`).join('') +
+            '</ul>';
+          errorBox.classList.remove('hidden');
+          if (submitBtn) submitBtn.disabled = false;
+          return;
+        }
+
+        if (response.status === 429 && errorBox) {
+          errorBox.textContent = 'Too many requests in a short period. Please wait a minute and try again.';
+          errorBox.classList.remove('hidden');
+          if (submitBtn) submitBtn.disabled = false;
+          return;
+        }
+
+        form.submit();
+      } catch (err) {
+        if (errorBox) {
+          errorBox.textContent = 'Unable to reach the server. Please check your connection and try again.';
+          errorBox.classList.remove('hidden');
+          if (submitBtn) submitBtn.disabled = false;
         } else {
-          // Fallback to standard submit if validation failed
           form.submit();
         }
-      } catch (err) {
-        form.submit();
       }
     });
   }

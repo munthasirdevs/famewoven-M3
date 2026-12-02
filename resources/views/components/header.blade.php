@@ -2,12 +2,12 @@
   <div id="header-pill" class="glass glass--pill max-w-[1100px] w-full px-5 py-3 flex items-center justify-between pointer-events-auto transition-all duration-300">
 
     <!-- Brand Logo -->
-    <a href="{{ route('home') }}" class="flex items-center group focus:outline-none" aria-label="Famewoven Home">
-      <img src="{{ asset('images/namelogo.png') }}" width="195" height="28" alt="Famewoven — Creator Marketing Agency Logo" class="h-7 w-auto object-contain transition-transform duration-300 group-hover:scale-105">
+    <a href="{{ route('home') }}" class="flex items-center min-h-[44px] py-1 group focus:outline-none" aria-label="Famewoven Home">
+      <img src="{{ asset('images/namelogo.webp') }}" width="195" height="28" alt="Famewoven — Creator Marketing Agency Logo" class="h-7 w-auto object-contain transition-transform duration-300 group-hover:scale-105">
     </a>
 
     <!-- Desktop Nav Items Track with Sliding Lime Dot -->
-    <nav class="hidden md:flex items-center gap-1 relative px-3 py-1" id="nav-items-track" aria-label="Primary Navigation">
+    <nav class="hidden lg:flex items-center gap-1 relative px-3 py-1" id="nav-items-track" aria-label="Primary Navigation">
       <div id="nav-active-dot" class="absolute bottom-0 left-0 w-1.5 h-1.5 rounded-full bg-[#D4F54F] opacity-0 pointer-events-none transition-transform duration-300"></div>
 
       <a href="{{ route('home') }}" class="nav-link {{ request()->routeIs('home') ? 'is-current text-[#F2F5EC]' : 'text-[#9AA391]' }} text-sm font-medium px-4 py-2 hover:text-[#D4F54F] transition-colors">
@@ -16,7 +16,7 @@
 
       <!-- Services with Mega-Menu Trigger -->
       <div class="relative">
-        <button id="nav-services-trigger" class="nav-link {{ request()->routeIs('services.*') ? 'is-current text-[#F2F5EC]' : 'text-[#9AA391]' }} text-sm font-medium px-4 py-2 hover:text-[#F2F5EC] transition-colors flex items-center gap-1" aria-expanded="false" aria-haspopup="true">
+        <button id="nav-services-trigger" class="nav-link {{ request()->routeIs('services.*') ? 'is-current text-[#F2F5EC]' : 'text-[#9AA391]' }} text-sm font-medium px-4 py-2 hover:text-[#F2F5EC] transition-colors flex items-center gap-1" aria-expanded="false" aria-haspopup="true" aria-controls="services-mega-menu">
           Services
           <svg class="w-3.5 h-3.5 text-[#9AA391]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
@@ -42,7 +42,7 @@
     </nav>
 
     <!-- Primary Action CTA -->
-    <div class="hidden md:flex items-center gap-3">
+    <div class="hidden lg:flex items-center gap-3">
       <a href="{{ route('contact') }}" class="btn-swap glass glass--lime glass--pill px-5 py-2.5 text-xs tracking-wider uppercase font-mono font-semibold" id="header-cta">
         <span class="btn-text-wrap">
           <span class="btn-text-primary">Book a strategy call</span>
@@ -55,7 +55,7 @@
     </div>
 
     <!-- Mobile Hamburger Button -->
-    <button id="mobile-menu-toggle" class="md:hidden min-w-[44px] min-h-[44px] p-2.5 flex items-center justify-center text-[#F2F5EC] hover:text-[#D4F54F] focus:outline-none" aria-label="Open mobile navigation menu">
+    <button id="mobile-menu-toggle" class="lg:hidden min-w-[44px] min-h-[44px] p-2.5 flex items-center justify-center text-[#F2F5EC] hover:text-[#D4F54F] focus:outline-none" aria-label="Open mobile navigation menu" aria-controls="mobile-drawer" aria-expanded="false">
       <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
       </svg>
@@ -126,13 +126,13 @@
         </div>
         <div class="mt-4 pt-4 border-t border-white/10 flex items-center justify-between">
           <span class="text-xs font-mono text-[#9AA391]">HeyGen</span>
-          <a href="{{ route('work.case-study') }}" class="text-xs font-semibold text-[#D4F54F] hover:underline">View Study →</a>
+          <a href="{{ route('work.case-study') }}" class="inline-flex items-center min-h-[36px] py-1 text-xs font-semibold text-[#D4F54F] hover:underline">View Study →</a>
         </div>
       </div>
     </div>
     
     <div class="mt-4 pt-4 border-t border-white/10 text-center">
-      <a href="{{ route('services.index') }}" class="text-xs font-mono font-semibold text-[#D4F54F] hover:underline">
+      <a href="{{ route('services.index') }}" class="inline-flex items-center min-h-[36px] py-1 text-xs font-mono font-semibold text-[#D4F54F] hover:underline">
         Explore all 14 creator distribution formats →
       </a>
     </div>

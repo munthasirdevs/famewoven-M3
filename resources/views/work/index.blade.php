@@ -75,17 +75,17 @@
 <!-- Hero Title -->
     <div class="max-w-3xl mb-12">
       <div class="label-caps text-[#D4F54F] mb-3">Verified Results</div>
-      <h1 class="font-head text-5xl sm:text-7xl font-bold tracking-tight text-[#F2F5EC] mb-4">Results, not reach.</h1>
-      <p class="text-xl text-[#9AA391]">We judge campaigns by what hits the balance sheet. Browse case studies filtered by industry sector.</p>
+      <h1 class="font-head text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-[#F2F5EC] mb-4">Results, not reach.</h1>
+      <p class="text-lg sm:text-xl text-[#9AA391]">We judge campaigns by what hits the balance sheet. Browse case studies filtered by industry sector.</p>
     </div>
 
     <!-- Filter Chips (AI Tools & Platforms) -->
     <div class="flex flex-wrap items-center gap-2 mb-16" id="work-filters">
-      <button data-filter="all" class="filter-btn px-5 py-2 rounded-full text-xs font-mono font-semibold bg-[#D4F54F] text-[#101210] border border-[#D4F54F] transition-all">All Companies</button>
-      <button data-filter="video" class="filter-btn px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all">AI Video</button>
-      <button data-filter="adtech" class="filter-btn px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all">Automation & AdTech</button>
-      <button data-filter="creative" class="filter-btn px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all">Creative AI</button>
-      <button data-filter="productivity" class="filter-btn px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all">Productivity & Search</button>
+      <button data-filter="all" class="filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold bg-[#D4F54F] text-[#101210] border border-[#D4F54F] transition-all">All Companies</button>
+      <button data-filter="video" class="filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all">AI Video</button>
+      <button data-filter="adtech" class="filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all">Automation & AdTech</button>
+      <button data-filter="creative" class="filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all">Creative AI</button>
+      <button data-filter="productivity" class="filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all">Productivity & Search</button>
     </div>
 
     <!-- Grid of Metric Cards: Exclusively the 7 Featured AI Companies -->
@@ -245,9 +245,9 @@
 
             // Active button styles
             filterBtns.forEach(b => {
-              b.className = 'filter-btn px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all';
+              b.className = 'filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all';
             });
-            this.className = 'filter-btn px-5 py-2 rounded-full text-xs font-mono font-semibold bg-[#D4F54F] text-[#101210] border border-[#D4F54F] transition-all';
+            this.className = 'filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold bg-[#D4F54F] text-[#101210] border border-[#D4F54F] transition-all';
 
             // Filter cards
             cards.forEach(card => {
@@ -266,7 +266,7 @@
     </script>
 
     <!-- Final CTA -->
-    <div class="glass glass--lime p-10 sm:p-14 rounded-3xl text-center">
+    <div class="glass glass--lime p-7 sm:p-14 rounded-3xl text-center">
       <h2 class="font-head text-3xl sm:text-5xl font-bold text-[#101210] mb-3">Want numbers like these?</h2>
       <p class="text-xs sm:text-sm text-[#101210]/80 mb-6 max-w-lg mx-auto">Let's audit your customer acquisition targets and build your creator strategy.</p>
       <a href="{{ route('contact') }}" class="btn-swap inline-flex px-8 py-3.5 bg-[#101210] text-[#F2F5EC] rounded-full text-xs font-mono font-bold uppercase tracking-wider">

@@ -59,7 +59,11 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     if (activeLink) {
-      setTimeout(() => moveDot(activeLink), 150);
+      navDot.style.transition = 'none';
+      moveDot(activeLink);
+      requestAnimationFrame(() => { navDot.style.transition = ''; });
+      document.fonts?.ready.then(() => moveDot(activeLink));
+      window.addEventListener('resize', () => moveDot(activeLink), { passive: true });
     }
 
     links.forEach(link => {
@@ -115,49 +119,95 @@ document.addEventListener('DOMContentLoaded', function () {
         servicesTrigger.setAttribute('aria-expanded', 'false');
       }
     });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && isMegaOpen) {
+        servicesTrigger.focus();
+        isMegaOpen = false;
+        servicesMegaMenu.classList.remove('is-active');
+        servicesTrigger.setAttribute('aria-expanded', 'false');
+      }
+    });
+
+    header.addEventListener('focusout', function () {
+      setTimeout(() => {
+        if (!servicesTrigger.contains(document.activeElement) && !servicesMegaMenu.contains(document.activeElement)) {
+          isMegaOpen = false;
+          servicesMegaMenu.classList.remove('is-active');
+          servicesTrigger.setAttribute('aria-expanded', 'false');
+        }
+      }, 0);
+    });
   }
 
   // 4. Mobile Full-Screen Glass Sheet Navigation
   if (mobileToggle && mobileDrawer) {
     function openMobileMenu() {
+      if (!mobileDrawer.classList.contains('hidden')) return;
       mobileDrawer.classList.remove('hidden');
+      mobileDrawer.classList.add('flex');
       mobileDrawer.setAttribute('aria-hidden', 'false');
+      mobileToggle.setAttribute('aria-expanded', 'true');
       document.body.style.overflow = 'hidden';
+      requestAnimationFrame(() => mobileClose?.focus());
 
-      if (typeof gsap !== 'undefined') {
+      if (typeof gsap !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         gsap.fromTo(mobileDrawer, { opacity: 0 }, { opacity: 1, duration: 0.35, ease: 'power2.out' });
         const items = mobileDrawer.querySelectorAll('.mobile-nav-item');
         gsap.fromTo(items, 
           { y: 35, opacity: 0 }, 
           { y: 0, opacity: 1, duration: 0.5, stagger: 0.08, ease: 'expo.out', delay: 0.1 }
         );
+      } else {
+        mobileDrawer.style.opacity = '1';
       }
     }
 
-    function closeMobileMenu() {
-      if (typeof gsap !== 'undefined') {
+    function closeMobileMenu(restoreFocus = true) {
+      if (mobileDrawer.classList.contains('hidden')) return;
+      mobileToggle.setAttribute('aria-expanded', 'false');
+      function finishClose() {
+        mobileDrawer.classList.remove('flex');
+        mobileDrawer.classList.add('hidden');
+        mobileDrawer.setAttribute('aria-hidden', 'true');
+        mobileDrawer.style.opacity = '';
+        document.body.style.overflow = '';
+        if (restoreFocus) mobileToggle.focus();
+      }
+      if (typeof gsap !== 'undefined' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         gsap.to(mobileDrawer, {
           opacity: 0,
           duration: 0.3,
           ease: 'power2.in',
-          onComplete: () => {
-            mobileDrawer.classList.add('hidden');
-            mobileDrawer.setAttribute('aria-hidden', 'true');
-            document.body.style.overflow = '';
-          }
+          onComplete: finishClose
         });
       } else {
-        mobileDrawer.classList.add('hidden');
-        mobileDrawer.setAttribute('aria-hidden', 'true');
-        document.body.style.overflow = '';
+        finishClose();
       }
     }
 
     mobileToggle.addEventListener('click', openMobileMenu);
-    if (mobileClose) mobileClose.addEventListener('click', closeMobileMenu);
+    if (mobileClose) mobileClose.addEventListener('click', () => closeMobileMenu());
 
     mobileDrawer.querySelectorAll('a').forEach(link => {
-      link.addEventListener('click', closeMobileMenu);
+      link.addEventListener('click', () => closeMobileMenu(false));
+    });
+
+    mobileDrawer.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab') return;
+      const items = [...mobileDrawer.querySelectorAll('a[href], button:not(:disabled)')];
+      if (!items.length) return;
+      if (e.shiftKey && document.activeElement === items[0]) {
+        e.preventDefault();
+        items[items.length - 1].focus();
+      } else if (!e.shiftKey && document.activeElement === items[items.length - 1]) {
+        e.preventDefault();
+        items[0].focus();
+      }
+    });
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !mobileDrawer.classList.contains('hidden')) closeMobileMenu();
     });
   }
 });

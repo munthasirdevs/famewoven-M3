@@ -26,13 +26,13 @@
     function updateSoundUI(isUnmuted) {
       if (!soundText || !soundDot || !iconUnmuted || !iconMuted) return;
       if (isUnmuted) {
-        soundText.textContent = 'Sound: ON';
+        soundText.innerHTML = '<span class="hidden sm:inline">Sound: </span>ON';
         soundDot.classList.remove('bg-[#9AA391]');
         soundDot.classList.add('bg-[#D4F54F]');
         iconUnmuted.classList.remove('hidden');
         iconMuted.classList.add('hidden');
       } else {
-        soundText.textContent = 'Sound: Muted';
+        soundText.innerHTML = '<span class="hidden sm:inline">Sound: </span>Muted';
         soundDot.classList.remove('bg-[#D4F54F]');
         soundDot.classList.add('bg-[#9AA391]');
         iconUnmuted.classList.add('hidden');
