@@ -1,0 +1,500 @@
+:root {
+  color-scheme: dark;
+  --fw-bg: #080a07;
+  --fw-bg-elevated: #0e120c;
+  --fw-shape: #11170e;
+  --fw-shape-soft: #151d12;
+  --fw-card: #121710;
+  --fw-field: #1b2218;
+  --fw-field-focus: #212a1d;
+  --fw-line: rgba(212, 245, 79, 0.14);
+  --fw-field-line: rgba(242, 245, 236, 0.09);
+  --fw-text: #f2f5ec;
+  --fw-muted: #9aa391;
+  --fw-label: #7f8a77;
+  --fw-lime: #d4f54f;
+  --fw-lime-hover: #e8ff85;
+  --fw-error: #ffb4ab;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body.fw-admin-login-body {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: clamp(1.5rem, 4vw, 3rem) clamp(1rem, 4vw, 2rem);
+  background:
+    radial-gradient(circle at 50% 18%, rgba(212, 245, 79, 0.08) 0%, transparent 52%),
+    radial-gradient(circle at 82% 78%, rgba(124, 184, 58, 0.07) 0%, transparent 45%),
+    var(--fw-bg);
+  color: var(--fw-text);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Geometric backdrop inspired by modern diagonal pill & floating shapes */
+.fw-login-backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.fw-pill-wave {
+  position: absolute;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, var(--fw-shape-soft) 0%, var(--fw-shape) 100%);
+  transform: rotate(-32deg);
+  opacity: 0.9;
+}
+
+.fw-pill-wave--one {
+  width: 58rem;
+  height: 11rem;
+  top: -4rem;
+  right: -12rem;
+}
+
+.fw-pill-wave--two {
+  width: 50rem;
+  height: 9.5rem;
+  top: 26%;
+  left: 34%;
+  background: linear-gradient(135deg, rgba(25, 34, 21, 0.85) 0%, rgba(15, 21, 13, 0.7) 100%);
+}
+
+.fw-pill-wave--three {
+  width: 44rem;
+  height: 10rem;
+  bottom: -3rem;
+  right: -8rem;
+  background: linear-gradient(135deg, rgba(22, 30, 18, 0.8) 0%, rgba(13, 18, 11, 0.65) 100%);
+}
+
+.fw-geo-circle {
+  position: absolute;
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 50%;
+  left: max(6vw, 2rem);
+  top: 56%;
+  background: radial-gradient(circle at 35% 35%, rgba(212, 245, 79, 0.11), rgba(21, 29, 18, 0.9));
+}
+
+.fw-geo-dot {
+  position: absolute;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: rgba(212, 245, 79, 0.28);
+}
+
+.fw-geo-dot--a {
+  top: 21%;
+  left: 11%;
+}
+
+.fw-geo-dot--b {
+  bottom: 18%;
+  right: 14%;
+  background: rgba(242, 245, 236, 0.16);
+}
+
+.fw-geo-plus {
+  position: absolute;
+  width: 0.875rem;
+  height: 0.875rem;
+  color: rgba(212, 245, 79, 0.24);
+  transform: rotate(18deg);
+}
+
+.fw-geo-plus::before,
+.fw-geo-plus::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 2px;
+  background: currentColor;
+  transform: translate(-50%, -50%);
+}
+
+.fw-geo-plus::before {
+  width: 100%;
+  height: 2.5px;
+}
+
+.fw-geo-plus::after {
+  width: 2.5px;
+  height: 100%;
+}
+
+.fw-geo-plus--a {
+  top: 14%;
+  left: 19%;
+}
+
+.fw-geo-plus--b {
+  top: 37%;
+  left: 16%;
+  color: rgba(242, 245, 236, 0.16);
+  transform: rotate(-14deg);
+}
+
+.fw-geo-plus--c {
+  top: 24%;
+  right: 17%;
+  color: rgba(212, 245, 79, 0.18);
+  transform: rotate(28deg);
+}
+
+/* Main centered login stack */
+.fw-login-stage {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 26.5rem);
+  display: grid;
+  justify-items: center;
+  gap: 1.5rem;
+}
+
+.fw-login-brand {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 0.55rem;
+}
+
+.fw-login-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.5rem;
+}
+
+.fw-login-logo img {
+  display: block;
+  width: min(100%, 11.75rem);
+  height: auto;
+}
+
+.fw-login-eyebrow {
+  margin: 0.35rem 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.22rem 0.7rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(212, 245, 79, 0.22);
+  background: rgba(212, 245, 79, 0.08);
+  color: var(--fw-lime);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.fw-login-title {
+  margin: 0;
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: clamp(1.45rem, 4vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--fw-text);
+}
+
+.fw-login-subtitle {
+  margin: 0;
+  color: var(--fw-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+/* Elevated dark card */
+.fw-login-card {
+  width: 100%;
+  padding: clamp(1.35rem, 4vw, 1.85rem);
+  border: 1px solid var(--fw-line);
+  border-radius: 1.15rem;
+  background: linear-gradient(180deg, rgba(20, 26, 18, 0.96) 0%, rgba(14, 18, 12, 0.98) 100%);
+  box-shadow:
+    0 28px 64px rgba(0, 0, 0, 0.68),
+    0 0 0 1px rgba(255, 255, 255, 0.02) inset;
+}
+
+.fw-login-form {
+  display: grid;
+  gap: 0.9rem;
+}
+
+/* Integrated label-inside-field boxes matching the reference */
+.fw-field-box {
+  position: relative;
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.65rem 0.95rem 0.7rem;
+  border: 1px solid var(--fw-field-line);
+  border-radius: 0.65rem;
+  background: var(--fw-field);
+  transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.fw-field-box:focus-within {
+  border-color: var(--fw-lime);
+  background: var(--fw-field-focus);
+  box-shadow: 0 0 0 3px rgba(212, 245, 79, 0.14);
+}
+
+.fw-field-box--invalid {
+  border-color: var(--fw-error);
+}
+
+.fw-field-label {
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: var(--fw-label);
+  user-select: none;
+}
+
+.fw-field-control {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.fw-field-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.1rem 0;
+  border: 0;
+  background: transparent;
+  color: var(--fw-text);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.fw-field-input::placeholder {
+  color: rgba(154, 163, 145, 0.52);
+}
+
+.fw-field-input:focus {
+  outline: none;
+}
+
+.fw-field-input:-webkit-autofill,
+.fw-field-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--fw-text);
+  -webkit-box-shadow: 0 0 0 1000px var(--fw-field) inset;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+.fw-password-toggle {
+  flex-shrink: 0;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid rgba(242, 245, 236, 0.12);
+  border-radius: 9999px;
+  background: rgba(8, 10, 7, 0.45);
+  color: var(--fw-muted);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease;
+}
+
+.fw-password-toggle:hover {
+  color: var(--fw-lime);
+  border-color: rgba(212, 245, 79, 0.35);
+}
+
+/* Signature centered pill submit button */
+.fw-submit-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.65rem;
+}
+
+.fw-pill-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  min-width: 9.75rem;
+  min-height: 2.85rem;
+  padding: 0.55rem 1.25rem 0.55rem 1.5rem;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--fw-lime);
+  color: #080a07;
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(212, 245, 79, 0.22);
+  transition: transform 140ms ease, background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.fw-pill-submit:hover:not(:disabled) {
+  background: var(--fw-lime-hover);
+  transform: translateY(-1px);
+  box-shadow: 0 14px 28px rgba(212, 245, 79, 0.28);
+}
+
+.fw-pill-submit:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.fw-pill-submit:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+.fw-pill-submit__icon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  background: #080a07;
+  color: var(--fw-lime);
+}
+
+.fw-pill-submit__icon svg {
+  width: 0.72rem;
+  height: 0.72rem;
+}
+
+/* Notices inside card */
+.fw-login-card .portal-notice {
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid rgba(212, 245, 79, 0.25);
+  border-radius: 0.65rem;
+  background: rgba(212, 245, 79, 0.06);
+  color: var(--fw-text);
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+}
+
+.fw-login-card .portal-notice--error {
+  border-color: rgba(255, 180, 171, 0.45);
+  background: rgba(255, 180, 171, 0.08);
+  color: var(--fw-error);
+}
+
+.fw-login-card .portal-notice ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+
+/* Below-card links & Famewoven info */
+.fw-login-below {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  text-align: center;
+}
+
+.fw-forgot-link {
+  color: var(--fw-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: underline;
+  text-underline-offset: 0.35em;
+  text-decoration-color: rgba(212, 245, 79, 0.4);
+  transition: color 120ms ease, text-decoration-color 120ms ease;
+}
+
+.fw-forgot-link:hover {
+  color: var(--fw-lime);
+  text-decoration-color: var(--fw-lime);
+}
+
+.fw-login-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem 0.75rem;
+  color: var(--fw-label);
+  font-size: 0.78rem;
+}
+
+.fw-login-footer a {
+  color: var(--fw-muted);
+  text-decoration: none;
+  transition: color 120ms ease;
+}
+
+.fw-login-footer a:hover {
+  color: var(--fw-lime);
+}
+
+.fw-login-sep {
+  opacity: 0.45;
+}
+
+:focus-visible {
+  outline: 2px solid var(--fw-lime);
+  outline-offset: 3px;
+}
+
+.portal-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 540px) {
+  .fw-geo-circle {
+    display: none;
+  }
+
+  .fw-pill-wave--one {
+    right: -24rem;
+  }
+
+  .fw-pill-wave--two {
+    left: 10%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fw-field-box,
+  .fw-password-toggle,
+  .fw-pill-submit,
+  .fw-forgot-link,
+  .fw-login-footer a {
+    transition: none;
+  }
+}

@@ -4,17 +4,24 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>@yield('title') — Famewoven</title>
+  <title>@yield('title') — {{ config('site.brand_name', 'Famewoven') }}</title>
   <link rel="icon" type="image/png" href="{{ asset('images/icon.png') }}">
   <link rel="stylesheet" href="{{ asset('css/fonts.css') }}">
-  <link rel="stylesheet" href="{{ asset('css/portal.css') }}">
+  @hasSection('shell_styles')
+    @yield('shell_styles')
+  @else
+    <link rel="stylesheet" href="{{ asset('css/portal.css') }}">
+  @endif
   @stack('head')
 </head>
+@hasSection('custom_body')
+  @yield('custom_body')
+@else
 <body>
   <div class="portal-shell">
     <header class="portal-brand">
       <a href="{{ route('home') }}">
-        <img src="{{ asset('images/namelogo.webp') }}" width="195" height="28" alt="Famewoven home">
+        <img src="{{ asset('images/namelogo.webp') }}" width="195" height="28" alt="{{ config('site.brand_name', 'Famewoven') }} home">
       </a>
     </header>
 
@@ -28,4 +35,5 @@
   </div>
   @stack('portal-dialogs')
 </body>
+@endif
 </html>
