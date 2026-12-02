@@ -108,4 +108,21 @@ class AdminAuthTest extends TestCase
             'event' => 'auth.logout',
         ]);
     }
+
+    public function test_admin_login_has_no_forgot_password_system(): void
+    {
+        $this->get('/admin/login')
+            ->assertOk()
+            ->assertDontSee('Forgot your password?')
+            ->assertDontSee('/forgot-password');
+
+        $this->get('/forgot-password?portal=admin')->assertNotFound();
+        $this->post('/forgot-password', ['email' => 'admin.login@example.test', 'portal' => 'admin'])->assertNotFound();
+        $this->get('/reset-password/example-token?portal=admin')->assertNotFound();
+        $this->post('/reset-password', ['portal' => 'admin'])->assertNotFound();
+
+        $this->get('/forgot-password')
+            ->assertOk()
+            ->assertDontSee(route('admin.login'));
+    }
 }

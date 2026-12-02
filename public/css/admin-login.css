@@ -410,29 +410,12 @@ body.fw-admin-login-body {
   padding-left: 1.1rem;
 }
 
-/* Below-card links & Famewoven info */
+/* Below-card Famewoven info */
 .fw-login-below {
   display: grid;
   justify-items: center;
   gap: 1.25rem;
   text-align: center;
-}
-
-.fw-forgot-link {
-  color: var(--fw-muted);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-decoration: underline;
-  text-underline-offset: 0.35em;
-  text-decoration-color: rgba(212, 245, 79, 0.4);
-  transition: color 120ms ease, text-decoration-color 120ms ease;
-}
-
-.fw-forgot-link:hover {
-  color: var(--fw-lime);
-  text-decoration-color: var(--fw-lime);
 }
 
 .fw-login-footer {
@@ -493,7 +476,6 @@ body.fw-admin-login-body {
   .fw-field-box,
   .fw-password-toggle,
   .fw-pill-submit,
-  .fw-forgot-link,
   .fw-login-footer a {
     transition: none;
   }

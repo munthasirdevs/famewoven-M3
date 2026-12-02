@@ -32,7 +32,9 @@
         <a class="portal-link" href="{{ route($portal->routeName('login')) }}">Return to sign in</a>
       @else
         @foreach (\App\Enums\Portal::cases() as $entry)
-          <a class="portal-link" href="{{ route($entry->routeName('login')) }}">{{ $entry->viewData()['title'] }}</a>
+          @if ($entry !== \App\Enums\Portal::Admin)
+            <a class="portal-link" href="{{ route($entry->routeName('login')) }}">{{ $entry->viewData()['title'] }}</a>
+          @endif
         @endforeach
       @endif
     </p>

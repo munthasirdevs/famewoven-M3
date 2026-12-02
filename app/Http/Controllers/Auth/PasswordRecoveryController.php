@@ -57,6 +57,8 @@ class PasswordRecoveryController extends Controller
 
     public function reset(Request $request, PasswordRecoveryTransactions $transactions, LoginThrottle $availability): Response|RedirectResponse
     {
+        $this->portal($request);
+
         $validator = Validator::make($request->all(), [
             'email' => ['required', 'email', 'max:255'],
             'token' => ['required', 'string', 'size:64'],
@@ -129,8 +131,11 @@ class PasswordRecoveryController extends Controller
     private function portal(Request $request): ?Portal
     {
         $slug = $request->input('portal');
+        $portal = is_string($slug) ? Portal::tryFrom($slug) : null;
 
-        return is_string($slug) ? Portal::tryFrom($slug) : null;
+        abort_if($portal === Portal::Admin, 404);
+
+        return $portal;
     }
 
     private function portalParameters(Request $request): array

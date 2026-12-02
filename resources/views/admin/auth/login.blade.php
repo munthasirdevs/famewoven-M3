@@ -31,6 +31,7 @@
       <a class="fw-login-logo" href="{{ route('home') }}" aria-label="{{ config('site.brand_name', 'Famewoven') }} home">
         <img src="{{ asset('images/namelogo.webp') }}" width="195" height="28" alt="{{ config('site.brand_name', 'Famewoven') }}">
       </a>
+      <p class="fw-login-eyebrow">Command Center</p>
       <h1 class="fw-login-title">Staff & Admin Access</h1>
       <p class="fw-login-subtitle">{{ $portal['description'] }}</p>
     </header>
