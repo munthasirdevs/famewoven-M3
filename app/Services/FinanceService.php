@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\SheetFormulaEngine;
 use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -138,12 +139,18 @@ class FinanceService
 
                 abort_if($accountId <= 0, 422, 'Referenced chart-of-accounts code does not exist.');
 
+                $debitRaw = ($line['debit'] ?? '') !== '' ? (string) $line['debit'] : '0';
+                $creditRaw = ($line['credit'] ?? '') !== '' ? (string) $line['credit'] : '0';
+                $originalRaw = ($line['original_amount'] ?? '') !== ''
+                    ? (string) $line['original_amount']
+                    : ($debitRaw !== '0' ? $debitRaw : $creditRaw);
+
                 DB::table('finance_journal_lines')->insert([
                     'journal_id' => $id,
                     'account_id' => $accountId,
-                    'debit_amount' => number_format((float) ($line['debit'] ?? 0), 2, '.', ''),
-                    'credit_amount' => number_format((float) ($line['credit'] ?? 0), 2, '.', ''),
-                    'original_amount' => number_format((float) ($line['original_amount'] ?? ($line['debit'] ?: $line['credit'])), 2, '.', ''),
+                    'debit_amount' => BigDecimal::of($debitRaw)->toScale(2, RoundingMode::HalfUp)->__toString(),
+                    'credit_amount' => BigDecimal::of($creditRaw)->toScale(2, RoundingMode::HalfUp)->__toString(),
+                    'original_amount' => BigDecimal::of($originalRaw)->toScale(2, RoundingMode::HalfUp)->__toString(),
                     'currency' => $origCur,
                     'memo' => $line['memo'] ?? null,
                     'created_at' => $now,
@@ -223,7 +230,7 @@ class FinanceService
             'incurred_date' => $date,
             'currency' => strtoupper((string) ($data['currency'] ?? 'USD')),
             'amount' => (string) $amount,
-            'tax_amount' => number_format((float) ($data['tax_amount'] ?? 0), 2, '.', ''),
+            'tax_amount' => BigDecimal::of(($data['tax_amount'] ?? '') !== '' ? (string) $data['tax_amount'] : '0')->toScale(2, RoundingMode::HalfUp)->__toString(),
             'fx_rate' => (string) ($data['fx_rate'] ?? '1.000000'),
             'description' => Str::limit((string) ($data['description'] ?? 'Expense item'), 255, ''),
             'receipt_reference' => $data['receipt_reference'] ?? null,
@@ -240,52 +247,55 @@ class FinanceService
 
     public function approveAndPostExpense(User $approver, string $expenseId, ?string $soleOwnerReason = null): stdClass
     {
-        $exp = DB::table('finance_expenses')->where('workspace_id', Workspace::defaultId())->where('id', $expenseId)->firstOrFail();
-        if (! in_array($exp->status, ['draft', 'submitted'], true)) {
-            abort(409, 'Expense is not awaiting approval.');
-        }
-
-        // Enforce submitter != approver above threshold unless explicit logged Sole-Owner Override (FIN05, AC1)
-        if ($exp->requires_dual_approval && (int) $exp->submitted_by === (int) $approver->getKey()) {
-            if (! $approver->isDesignatedOwner() || trim((string) $soleOwnerReason) === '') {
-                abort(403, 'Dual approval required above threshold: submitter cannot self-approve without designated sole-owner audit override.');
+        return DB::transaction(function () use ($approver, $expenseId, $soleOwnerReason): stdClass {
+            $wsId = Workspace::defaultId();
+            $exp = DB::table('finance_expenses')->where('workspace_id', $wsId)->where('id', $expenseId)->lockForUpdate()->firstOrFail();
+            if (! in_array($exp->status, ['draft', 'submitted'], true)) {
+                abort(409, 'Expense is not awaiting approval.');
             }
-        }
 
-        $now = now()->toDateTimeString();
-        $debitCode = match ($exp->category_kind) {
-            'asset' => '1200',
-            'loan_repayment' => '2000',
-            'owner_draw' => '3000',
-            default => '5000',
-        };
+            // Enforce submitter != approver above threshold unless explicit logged Sole-Owner Override (FIN05, AC1)
+            if ($exp->requires_dual_approval && (int) $exp->submitted_by === (int) $approver->getKey()) {
+                if (! $approver->isDesignatedOwner() || trim((string) $soleOwnerReason) === '') {
+                    abort(403, 'Dual approval required above threshold: submitter cannot self-approve without designated sole-owner audit override.');
+                }
+            }
 
-        $journal = $this->postBalancedJournal($approver, [
-            'idempotency_key' => "exp:{$exp->id}",
-            'entry_date' => $exp->incurred_date,
-            'source_type' => 'expense',
-            'source_id' => $exp->id,
-            'description' => "{$exp->expense_number} ({$exp->category_kind}) - {$exp->vendor_name}",
-            'original_currency' => $exp->currency,
-            'reporting_currency' => $exp->currency,
-            'fx_rate' => $exp->fx_rate,
-            'lines' => [
-                ['account_code' => $debitCode, 'debit' => (string) $exp->amount, 'credit' => '0'],
-                ['account_code' => '1000', 'debit' => '0', 'credit' => (string) $exp->amount],
-            ],
-        ]);
+            $now = now()->toDateTimeString();
+            $debitCode = match ($exp->category_kind) {
+                'asset' => '1200',
+                'loan_repayment' => '2000',
+                'owner_draw' => '3000',
+                default => '5000',
+            };
 
-        DB::table('finance_expenses')->where('id', $exp->id)->update([
-            'status' => 'posted',
-            'sole_owner_override' => (int) $exp->submitted_by === (int) $approver->getKey(),
-            'sole_owner_override_reason' => $soleOwnerReason,
-            'approved_by' => $approver->getKey(),
-            'approved_at' => $now,
-            'posted_journal_id' => $journal->id,
-            'updated_at' => $now,
-        ]);
+            $journal = $this->postBalancedJournal($approver, [
+                'idempotency_key' => "exp:{$exp->id}",
+                'entry_date' => $exp->incurred_date,
+                'source_type' => 'expense',
+                'source_id' => $exp->id,
+                'description' => "{$exp->expense_number} ({$exp->category_kind}) - {$exp->vendor_name}",
+                'original_currency' => $exp->currency,
+                'reporting_currency' => $exp->currency,
+                'fx_rate' => $exp->fx_rate,
+                'lines' => [
+                    ['account_code' => $debitCode, 'debit' => (string) $exp->amount, 'credit' => '0'],
+                    ['account_code' => '1000', 'debit' => '0', 'credit' => (string) $exp->amount],
+                ],
+            ]);
 
-        return DB::table('finance_expenses')->where('id', $exp->id)->first();
+            DB::table('finance_expenses')->where('id', $exp->id)->update([
+                'status' => 'posted',
+                'sole_owner_override' => (int) $exp->submitted_by === (int) $approver->getKey(),
+                'sole_owner_override_reason' => $soleOwnerReason,
+                'approved_by' => $approver->getKey(),
+                'approved_at' => $now,
+                'posted_journal_id' => $journal->id,
+                'updated_at' => $now,
+            ]);
+
+            return DB::table('finance_expenses')->where('id', $exp->id)->first();
+        });
     }
 
     public function closePeriod(User $actor, string $periodKey): void

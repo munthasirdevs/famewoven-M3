@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Enums\AccountStatus;
 use App\Models\GodAuditEvent;
 use App\Models\GodBackupSnapshot;
 use App\Models\GodChangeRequest;
@@ -919,9 +918,20 @@ class GodSettingsService
             throw new RuntimeException('Privacy retention proposal is no longer pending approval.');
         }
 
+        $settingKey = 'privacy_retention_'.$record->data_category.'_days';
+        $existingSetting = WorkspaceSetting::query()
+            ->where('workspace_id', $record->workspace_id)
+            ->where('setting_key', $settingKey)
+            ->lockForUpdate()
+            ->first();
+
         WorkspaceSetting::query()->updateOrCreate(
-            ['workspace_id' => $record->workspace_id, 'setting_key' => 'privacy_retention_'.$record->data_category.'_days'],
-            ['value' => (string) $record->proposed_days, 'version' => 1, 'updated_by' => $executor->getKey()]
+            ['workspace_id' => $record->workspace_id, 'setting_key' => $settingKey],
+            [
+                'value' => (string) $record->proposed_days,
+                'version' => $existingSetting !== null ? ((int) $existingSetting->version + 1) : 1,
+                'updated_by' => $executor->getKey(),
+            ]
         );
 
         $record->status = 'approved_applied';

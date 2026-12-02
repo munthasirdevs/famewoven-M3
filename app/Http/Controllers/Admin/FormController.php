@@ -161,7 +161,7 @@ class FormController extends Controller
     public function retrySync(Request $request, string $form, string $response): RedirectResponse
     {
         $this->forms->authorizeForm($request->user(), $form, true);
-        $ok = $this->forms->retrySheetSync($response);
+        $ok = $this->forms->retrySheetSync($response, $form);
 
         return back()->with('status', $ok ? 'Response synced to linked sheet.' : 'Sheet sync still failing; durable copy remains safe.');
     }

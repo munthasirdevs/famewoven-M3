@@ -72,7 +72,7 @@ class TrafficIngestionService
             return ['status' => 'quarantined', 'record' => null, 'reason' => 'invalid_timestamp'];
         }
 
-        $visitorId = (string) ($attributes['visitor_id'] ?? '');
+        $visitorId = is_string($attributes['visitor_id'] ?? null) ? trim($attributes['visitor_id']) : '';
         if (! $this->admitTrafficRate($request, $visitorId, $siteId)) {
             $this->quarantine($attributes, 'spike_rate_limit');
 
@@ -205,10 +205,6 @@ class TrafficIngestionService
 
     private function isInternalActor(Request $request): bool
     {
-        if ($request->headers->get('X-Famewoven-Internal') === '1') {
-            return true;
-        }
-
         $user = $request->user();
 
         return $user !== null && $user->staffRole() !== null;

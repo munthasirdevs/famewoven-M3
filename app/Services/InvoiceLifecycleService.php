@@ -401,12 +401,16 @@ class InvoiceLifecycleService
         });
     }
 
-    public function confirmPayment(User $actor, int $paymentId): stdClass
+    public function confirmPayment(User $actor, int $paymentId, ?int $expectedInvoiceId = null): stdClass
     {
         $workspaceId = Workspace::defaultId();
 
-        return DB::transaction(function () use ($actor, $workspaceId, $paymentId): stdClass {
-            $payment = DB::table('invoice_payments')->where('id', $paymentId)->lockForUpdate()->firstOrFail();
+        return DB::transaction(function () use ($actor, $workspaceId, $paymentId, $expectedInvoiceId): stdClass {
+            $paymentQuery = DB::table('invoice_payments')->where('id', $paymentId);
+            if ($expectedInvoiceId !== null) {
+                $paymentQuery->where('invoice_id', $expectedInvoiceId);
+            }
+            $payment = $paymentQuery->lockForUpdate()->firstOrFail();
             $invoice = DB::table('invoices')->where('workspace_id', $workspaceId)->where('id', $payment->invoice_id)->lockForUpdate()->firstOrFail();
 
             if ($payment->reversed_at !== null) {
@@ -439,7 +443,7 @@ class InvoiceLifecycleService
         });
     }
 
-    public function reversePayment(User $actor, int $paymentId, string $reason): stdClass
+    public function reversePayment(User $actor, int $paymentId, string $reason, ?int $expectedInvoiceId = null): stdClass
     {
         $workspaceId = Workspace::defaultId();
         $cleanReason = trim($reason);
@@ -447,8 +451,12 @@ class InvoiceLifecycleService
             throw ValidationException::withMessages(['reason' => 'A reason is required to reverse a payment allocation.']);
         }
 
-        return DB::transaction(function () use ($actor, $workspaceId, $paymentId, $cleanReason): stdClass {
-            $payment = DB::table('invoice_payments')->where('id', $paymentId)->lockForUpdate()->firstOrFail();
+        return DB::transaction(function () use ($actor, $workspaceId, $paymentId, $cleanReason, $expectedInvoiceId): stdClass {
+            $paymentQuery = DB::table('invoice_payments')->where('id', $paymentId);
+            if ($expectedInvoiceId !== null) {
+                $paymentQuery->where('invoice_id', $expectedInvoiceId);
+            }
+            $payment = $paymentQuery->lockForUpdate()->firstOrFail();
             $invoice = DB::table('invoices')->where('workspace_id', $workspaceId)->where('id', $payment->invoice_id)->lockForUpdate()->firstOrFail();
 
             if ($payment->reversed_at !== null) {
@@ -568,11 +576,22 @@ class InvoiceLifecycleService
                 throw ValidationException::withMessages(['amount' => 'Refund cannot exceed net confirmed receipts on this invoice.']);
             }
 
+            $paymentId = ! empty($input['payment_id']) ? (int) $input['payment_id'] : null;
+            if ($paymentId !== null) {
+                $paymentValid = DB::table('invoice_payments')
+                    ->where('id', $paymentId)
+                    ->where('invoice_id', $invoice->id)
+                    ->whereNotNull('confirmed_at')
+                    ->whereNull('reversed_at')
+                    ->exists();
+                abort_unless($paymentValid, 404, 'Confirmed payment not found for this invoice.');
+            }
+
             $now = now()->toDateTimeString();
             $refundId = DB::table('invoice_refunds')->insertGetId([
                 'workspace_id' => $workspaceId,
                 'invoice_id' => $invoice->id,
-                'payment_id' => $input['payment_id'] ?? null,
+                'payment_id' => $paymentId,
                 'amount' => (string) $amount,
                 'currency' => $invoice->currency,
                 'payment_method' => (string) ($input['payment_method'] ?? 'bank_transfer'),

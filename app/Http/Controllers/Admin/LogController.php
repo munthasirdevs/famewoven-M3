@@ -93,7 +93,16 @@ class LogController extends Controller
 
         if (File::exists($logPath)) {
             $fileSize = File::size($logPath);
-            $content = File::get($logPath);
+            $maxBytes = 524288; // Read at most the last 512 KB to avoid memory exhaustion on large log files
+            $handle = @fopen($logPath, 'rb');
+            $content = '';
+            if ($handle !== false) {
+                if ($fileSize > $maxBytes) {
+                    fseek($handle, -$maxBytes, SEEK_END);
+                }
+                $content = stream_get_contents($handle) ?: '';
+                fclose($handle);
+            }
             $pattern = '/^\[(?<date>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\] (?<env>\w+)\.(?<level>[A-Z]+): (?<message>.*?)(?=\n\[\d{4}-\d{2}-\d{2}|\z)/ms';
 
             if (preg_match_all($pattern, $content, $matches, PREG_SET_ORDER)) {

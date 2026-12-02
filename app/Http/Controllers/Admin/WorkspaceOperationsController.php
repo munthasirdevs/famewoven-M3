@@ -39,6 +39,8 @@ class WorkspaceOperationsController extends Controller
             'file' => ['required', 'file', 'max:10240'],
         ]);
 
+        $this->ensureEntityExistsInWorkspace($validated['entity_type'], $validated['entity_id']);
+
         $uploaded = $request->file('file');
         $bytes = file_get_contents($uploaded->getRealPath()) ?: '';
         $record = $this->files->uploadPrivateFile(
@@ -60,9 +62,42 @@ class WorkspaceOperationsController extends Controller
 
         return response($res['bytes'], 200, [
             'Content-Type' => $res['file']->detected_mime,
-            'Content-Disposition' => 'attachment; filename="'.addslashes($res['file']->original_name).'"',
+            'Content-Disposition' => $this->contentDispositionHeader((string) $res['file']->original_name),
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    private function contentDispositionHeader(string $originalName): string
+    {
+        $base = basename(str_replace(["\r", "\n", "\0"], '', $originalName));
+        $ascii = preg_replace('/[^A-Za-z0-9._\- ]+/', '_', $base) ?? '';
+        $ascii = trim(str_replace(['"', '\\', ';'], '_', $ascii));
+        if ($ascii === '' || $ascii === '.' || $ascii === '..') {
+            $ascii = 'download';
+        }
+        $ascii = substr($ascii, 0, 180);
+
+        $utf8Name = preg_replace('/[\x00-\x1F\x7F\/\\\\]+/', '_', $base) ?? $ascii;
+        $utf8Name = trim($utf8Name) !== '' ? substr($utf8Name, 0, 180) : $ascii;
+
+        return 'attachment; filename="'.$ascii.'"; filename*=UTF-8\'\''.rawurlencode($utf8Name);
+    }
+
+    private function ensureEntityExistsInWorkspace(string $entityType, string $entityId): void
+    {
+        $wsId = Workspace::defaultId();
+
+        $exists = match ($entityType) {
+            'document' => DB::table('documents')->where('workspace_id', $wsId)->where('id', $entityId)->whereNull('deleted_at')->exists(),
+            'sheet' => DB::table('sheet_workbooks')->where('workspace_id', $wsId)->where('id', $entityId)->whereNull('deleted_at')->exists(),
+            'work_task' => DB::table('work_tasks')->join('work_projects', 'work_projects.id', '=', 'work_tasks.project_id')->where('work_projects.workspace_id', $wsId)->where('work_tasks.id', $entityId)->exists(),
+            'form_response' => DB::table('form_responses')->join('forms', 'forms.id', '=', 'form_responses.form_id')->where('forms.workspace_id', $wsId)->where('form_responses.id', $entityId)->exists(),
+            'finance_expense' => DB::table('finance_expenses')->where('workspace_id', $wsId)->where('id', $entityId)->exists(),
+            'invoice' => DB::table('invoices')->where('workspace_id', $wsId)->where('id', $entityId)->exists(),
+            default => false,
+        };
+
+        abort_unless($exists, 404);
     }
 
     public function verifyBackup(Request $request): RedirectResponse

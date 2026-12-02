@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use stdClass;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 class DocumentService
 {
@@ -306,12 +308,21 @@ class DocumentService
             $detached = ! str_contains((string) ($doc->content_text ?? ''), trim($anchorQuote));
         }
 
+        $cleanParentId = $parentId !== null && trim($parentId) !== '' ? trim($parentId) : null;
+        if ($cleanParentId !== null) {
+            $parentExists = DB::table('document_comments')
+                ->where('document_id', $doc->id)
+                ->where('id', $cleanParentId)
+                ->exists();
+            abort_unless($parentExists, 404, 'Parent comment not found on this document.');
+        }
+
         $id = (string) Str::uuid();
         $now = now()->toDateTimeString();
         DB::table('document_comments')->insert([
             'id' => $id,
             'document_id' => $doc->id,
-            'parent_id' => $parentId,
+            'parent_id' => $cleanParentId,
             'author_user_id' => $actor->getKey(),
             'anchor_quote' => $anchorQuote ? Str::limit(trim($anchorQuote), 300, '') : null,
             'body' => Str::limit($cleanBody, 2000, ''),
@@ -451,13 +462,18 @@ class DocumentService
             return '';
         }
 
-        // Remove active scripts, styles, iframes, objects, remote image tags, and inline event handlers cleanly (8.04)
-        $clean = preg_replace('/<(script|style|iframe|object|embed|svg|form|input|img)\b[^>]*>.*?<\/\1>/is', '', $trimmed) ?? '';
-        $clean = preg_replace('/<(script|style|iframe|object|embed|svg|img|link|meta)\b[^>]*\/?>/is', '', $clean) ?? '';
-        $clean = preg_replace('/\son\w+\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+)/is', '', $clean) ?? '';
-        $clean = preg_replace('/\s(?:href|src)\s*=\s*(?:"|\')\s*(?:javascript|data|vbscript):[^"\']*(?:"|\')/is', '', $clean) ?? '';
+        $config = (new HtmlSanitizerConfig)
+            ->allowLinkSchemes(['https', 'http', 'mailto'])
+            ->allowElement('a', ['href', 'title'])
+            ->forceAttribute('a', 'rel', 'noopener noreferrer')
+            ->allowElement('ol', ['start'])
+            ->withMaxInputLength(500000);
 
-        return strip_tags($clean, '<p><br><h1><h2><h3><h4><strong><b><em><i><u><ul><ol><li><blockquote><pre><code><table><thead><tbody><tr><th><td><a>');
+        foreach (['p', 'br', 'h1', 'h2', 'h3', 'h4', 'strong', 'b', 'em', 'i', 'u', 'ul', 'li', 'blockquote', 'pre', 'code', 'table', 'thead', 'tbody', 'tr', 'th', 'td'] as $tag) {
+            $config = $config->allowElement($tag);
+        }
+
+        return trim((new HtmlSanitizer($config))->sanitize($trimmed));
     }
 
     public function htmlToPlainText(string $html): string

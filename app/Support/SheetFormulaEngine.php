@@ -332,14 +332,26 @@ final class SheetFormulaEngine
         }
 
         // Evaluate nested function calls & parenthesized arithmetic with Shunting-Yard + RPN
-        $resolved = preg_replace_callback('/\b([A-Za-z]+)\(([^()]*)\)/', function (array $m) use ($cells, &$memo, &$visiting, $depth): string {
-            [$v, $e] = self::evalFunction(strtoupper($m[1]), $m[2], $cells, $memo, $visiting, $depth + 1);
-            if ($e !== null) {
-                throw new \RuntimeException($e);
-            }
+        $resolved = $trimmed;
+        try {
+            for ($pass = 0; $pass < 25; $pass++) {
+                $replaced = 0;
+                $next = preg_replace_callback('/\b([A-Za-z]+)\(([^()]*)\)/', function (array $m) use ($cells, &$memo, &$visiting, $depth): string {
+                    [$v, $e] = self::evalFunction(strtoupper($m[1]), $m[2], $cells, $memo, $visiting, $depth + 1);
+                    if ($e !== null) {
+                        throw new \RuntimeException($e);
+                    }
 
-            return is_numeric((string) $v) ? (string) $v : '"'.str_replace('"', '', (string) $v).'"';
-        }, $trimmed);
+                    return is_numeric((string) $v) ? (string) $v : '"'.str_replace('"', '', (string) $v).'"';
+                }, $resolved, -1, $replaced);
+                if ($next === null || $replaced === 0) {
+                    break;
+                }
+                $resolved = $next;
+            }
+        } catch (\RuntimeException $err) {
+            return [null, $err->getMessage()];
+        }
 
         // If any top-level function call threw an error code
         $tokens = self::tokenizeArithmetic((string) $resolved);

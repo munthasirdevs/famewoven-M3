@@ -118,7 +118,7 @@ class InvoiceLifecycleController extends Controller
     public function confirmPayment(Request $request, int $invoice, int $payment): JsonResponse|RedirectResponse
     {
         Gate::authorize('view-staff-invoices');
-        $confirmed = $this->lifecycle->confirmPayment($request->user(), $payment);
+        $confirmed = $this->lifecycle->confirmPayment($request->user(), $payment, $invoice);
 
         if ($request->expectsJson()) {
             return response()->json(['payment' => $confirmed], 200, self::HEADERS);
@@ -131,7 +131,7 @@ class InvoiceLifecycleController extends Controller
     {
         Gate::authorize('view-staff-invoices');
         $validated = $request->validate(['reason' => ['required', 'string', 'max:255']]);
-        $reversed = $this->lifecycle->reversePayment($request->user(), $payment, $validated['reason']);
+        $reversed = $this->lifecycle->reversePayment($request->user(), $payment, $validated['reason'], $invoice);
 
         if ($request->expectsJson()) {
             return response()->json(['payment' => $reversed], 200, self::HEADERS);

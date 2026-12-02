@@ -357,9 +357,13 @@ class FormBuilderService
         ];
     }
 
-    public function retrySheetSync(string $responseId): bool
+    public function retrySheetSync(string $responseId, ?string $expectedFormId = null): bool
     {
-        $resp = DB::table('form_responses')->where('id', $responseId)->firstOrFail();
+        $query = DB::table('form_responses')->where('id', $responseId);
+        if ($expectedFormId !== null) {
+            $query->where('form_id', $expectedFormId);
+        }
+        $resp = $query->firstOrFail();
         $version = DB::table('form_versions')->where('id', $resp->form_version_id)->firstOrFail();
         $schema = json_decode($version->schema_json, true, 512, JSON_THROW_ON_ERROR)['questions'] ?? [];
         $answers = json_decode($resp->answers_json, true, 512, JSON_THROW_ON_ERROR) ?? [];

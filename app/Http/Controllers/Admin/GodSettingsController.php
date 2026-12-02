@@ -263,7 +263,9 @@ class GodSettingsController extends Controller
             'owners' => User::query()->where('is_designated_owner', true)->orderBy('id')->get(),
             'superAdminCandidates' => User::query()
                 ->where('status', 'active')
-                ->where('role', User::ROLE_SUPER_ADMIN)
+                ->whereHas('memberships', fn ($query) => $query
+                    ->inDefaultWorkspace()
+                    ->where('role', User::ROLE_SUPER_ADMIN))
                 ->where('is_designated_owner', false)
                 ->orderBy('name')
                 ->get(),

@@ -343,6 +343,8 @@ class SheetService
             abort(403, 'Export permission not granted on this workbook.');
         }
 
+        DB::table('sheet_tabs')->where('workbook_id', $workbookId)->where('id', $tabId)->firstOrFail();
+
         $cells = DB::table('sheet_cells')->where('tab_id', $tabId)->orderBy('row_index')->orderBy('col_index')->get();
         $grid = [];
         $maxCol = 0;
@@ -614,6 +616,7 @@ class SheetService
     public function buildGridWithFilter(User $actor, string $workbookId, int $tabId): array
     {
         $this->authorizeWorkbook($actor, $workbookId, self::ROLES);
+        DB::table('sheet_tabs')->where('workbook_id', $workbookId)->where('id', $tabId)->firstOrFail();
         $cells = DB::table('sheet_cells')->where('tab_id', $tabId)->orderBy('row_index')->orderBy('col_index')->get();
 
         $rows = [];
