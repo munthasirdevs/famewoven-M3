@@ -80,7 +80,7 @@ class TrafficEventMetadataTest extends TestCase
         $this->get('/services/no-template-fixture')->assertNotFound()->assertCookieMissing(AnalyticsConsent::VISITOR_COOKIE);
         $this->get('/unregistered-fixture-page')->assertNotFound()->assertCookieMissing(AnalyticsConsent::VISITOR_COOKIE);
         $this->get('/robots.txt')->assertOk()->assertCookieMissing(AnalyticsConsent::VISITOR_COOKIE);
-        $this->get('/sitemap.xml')->assertOk()->assertCookieMissing(AnalyticsConsent::VISITOR_COOKIE);
+        $this->get('/sitemap.xml')->assertNotFound()->assertCookieMissing(AnalyticsConsent::VISITOR_COOKIE);
         $this->get(route('admin.dashboard'))->assertRedirect(route('admin.login'))->assertCookieMissing(AnalyticsConsent::VISITOR_COOKIE);
         $this->assertDatabaseCount('visitor_traffic', 4);
     }

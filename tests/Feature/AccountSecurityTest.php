@@ -54,6 +54,7 @@ class AccountSecurityTest extends TestCase
 
     public function test_security_lists_only_the_owners_active_browser_sessions_and_approximate_details(): void
     {
+        config(['security.single_device_login' => false]);
         $start = $this->freezeSecond();
         $member = User::factory()->create(['role' => 'client']);
         $anotherMember = User::factory()->create(['role' => 'client']);
@@ -111,6 +112,7 @@ class AccountSecurityTest extends TestCase
 
     public function test_ending_other_sessions_is_owner_scoped_and_revokes_only_the_selected_browser(): void
     {
+        config(['security.single_device_login' => false]);
         $member = User::factory()->create(['role' => 'client']);
         $anotherMember = User::factory()->create(['role' => 'client']);
         $current = $this->signIn($member, Portal::Client);
@@ -135,6 +137,7 @@ class AccountSecurityTest extends TestCase
 
     public function test_ending_all_sessions_signs_out_the_account_across_portals_and_allows_a_new_sign_in(): void
     {
+        config(['security.single_device_login' => false]);
         $member = User::factory()->create(['role' => 'client']);
         $member->grantWorkspaceRole('business_partner');
         $anotherMember = User::factory()->create(['role' => 'client']);

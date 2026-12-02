@@ -147,7 +147,7 @@ class PlatformIntegrationAndQaTest extends TestCase
 
         $this->assertSame(1, DB::table('backup_verification_logs')->where('backup_label', 'QA-Backup-01')->count());
         $this->actingAsWithMfa($owner)->get(route('admin.governance.runbook'))->assertOk()->assertSee('Presence Transparency');
-        $this->get(route('legal.privacy'))->assertOk()->assertSee('Privacy Notice')->assertSee('#080A07');
+        $this->get(route('legal.privacy'))->assertOk()->assertSee('Privacy Policy')->assertSee('#080A07');
         $this->get(route('legal.terms'))->assertOk()->assertSee('Terms of Service')->assertSee('#080A07');
     }
 

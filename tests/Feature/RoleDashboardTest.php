@@ -252,7 +252,11 @@ class RoleDashboardTest extends TestCase
 
     public function test_demotion_revokes_dashboard_refresh_and_saved_governance_link_before_fresh_viewer_sign_in(): void
     {
-        config(['session.driver' => 'database', 'session.connection' => null]);
+        config([
+            'session.driver' => 'database',
+            'session.connection' => null,
+            'security.single_device_login' => false,
+        ]);
         $administrator = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
         $this->accessRequest(['name' => 'Private governance applicant fixture']);
