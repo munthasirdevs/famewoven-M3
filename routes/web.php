@@ -322,8 +322,11 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
     Route::get('/logs/activity', [LogController::class, 'activityLogs'])->name('logs.activity');
     Route::get('/logs/activity/export', [LogController::class, 'exportActivityLogs'])->name('logs.activity.export')->middleware('role:super_admin,admin');
 
-    // System Logs (Laravel Log Viewer)
+    // System Logs (Laravel Log Viewer) & IP Security
     Route::middleware(['role:super_admin,admin'])->group(function () {
+        Route::get('/logs/login-history', [\App\Http\Controllers\Admin\IpSecurityController::class, 'index'])->name('logs.login-history');
+        Route::post('/security/ip-rules', [\App\Http\Controllers\Admin\IpSecurityController::class, 'storeRule'])->name('security.ip-rules.store');
+        Route::delete('/security/ip-rules/{ipRule}', [\App\Http\Controllers\Admin\IpSecurityController::class, 'destroyRule'])->name('security.ip-rules.destroy');
         Route::get('/logs/system', [LogController::class, 'systemLogs'])->name('logs.system');
         Route::get('/logs/system/download', [LogController::class, 'downloadSystemLog'])->name('logs.system.download');
         Route::post('/logs/system/clear', [LogController::class, 'clearSystemLog'])->name('logs.system.clear');
@@ -341,7 +344,7 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
         Route::post('/onboarding/{onboarding}/approve', [OnboardingReviewController::class, 'approve'])->name('onboarding.approve');
         Route::post('/onboarding/{onboarding}/deny', [OnboardingReviewController::class, 'deny'])->name('onboarding.deny');
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
-        Route::post('/users', [UserController::class, 'store'])->name('users.store');
+        Route::post('/users', [UserController::class, 'store'])->middleware('throttle:staff-invite')->name('users.store');
         Route::patch('/users/{user}', [UserController::class, 'update'])->name('users.update');
         Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
     });
@@ -361,7 +364,7 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
     // God Settings (Feature 12 — Designated Owners Only)
     Route::middleware('can:manage-god-settings')->prefix('god-settings')->name('god-settings.')->group(function () {
         Route::get('/reauth', [GodSettingsController::class, 'reauthForm'])->name('reauth');
-        Route::post('/reauth', [GodSettingsController::class, 'reauthVerify'])->name('reauth.verify');
+        Route::post('/reauth', [GodSettingsController::class, 'reauthVerify'])->middleware('throttle:admin-reauth')->name('reauth.verify');
         Route::get('/', [GodSettingsController::class, 'index'])->name('index');
         Route::post('/propose', [GodSettingsController::class, 'propose'])->name('propose');
         Route::post('/proposals/{proposalId}/approve', [GodSettingsController::class, 'approve'])->name('proposals.approve');
@@ -374,19 +377,21 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
     // Staff Profile & Password
     Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
     Route::patch('/profile', [ProfileController::class, 'updateProfile'])->name('profile.update');
-    Route::patch('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+    Route::patch('/profile/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:password-update')->name('profile.password');
 
     // Staff and Role Management
     Route::middleware('role:super_admin,admin')->prefix('staff')->name('staff.')->group(function () {
         Route::get('/', [StaffController::class, 'index'])->name('index');
         Route::get('/invite', [StaffController::class, 'invite'])->name('invite');
-        Route::post('/invite', [StaffController::class, 'storeInvite'])->name('store-invite');
+        Route::post('/invite', [StaffController::class, 'storeInvite'])->middleware('throttle:staff-invite')->name('store-invite');
         Route::get('/{user}/access-review', [StaffController::class, 'accessReview'])->name('access-review');
         Route::post('/{user}/revoke', [StaffController::class, 'revoke'])->name('revoke');
         Route::post('/{user}/suspend', [StaffController::class, 'suspend'])->name('suspend');
         Route::post('/{user}/restore', [StaffController::class, 'restore'])->name('restore');
         Route::post('/{user}/temporary-access', [StaffController::class, 'grantTemporaryAccess'])->name('temporary-access');
         Route::post('/{user}/apply-role-changes', [StaffController::class, 'applyRoleChanges'])->name('apply-role-changes');
+        Route::post('/{user}/sessions/terminate-all', [StaffController::class, 'terminateAllSessions'])->name('sessions.terminate-all');
+        Route::post('/{user}/sessions/{sessionRecord}/terminate', [StaffController::class, 'terminateSession'])->whereUuid('sessionRecord')->name('sessions.terminate');
     });
 });
 
@@ -404,12 +409,12 @@ Route::get('/terms', fn () => view('legal.terms'))->name('legal.terms');
 Route::get('/cookie-preferences', fn () => view('legal.cookies'))->name('legal.cookies');
 
 Route::get('/contact', [InquiryController::class, 'showContact'])->name('contact');
-Route::post('/contact', [InquiryController::class, 'storeStrategyCall'])->name('contact.store');
+Route::post('/contact', [InquiryController::class, 'storeStrategyCall'])->middleware('throttle:public-forms')->name('contact.store');
 
 Route::get('/creators', [InquiryController::class, 'showCreators'])->name('creators');
-Route::post('/creators', [InquiryController::class, 'storeCreatorApplication'])->name('creators.store');
+Route::post('/creators', [InquiryController::class, 'storeCreatorApplication'])->middleware('throttle:public-forms')->name('creators.store');
 
-Route::post('/subscribe', [NewsletterController::class, 'store'])->name('newsletter.store');
+Route::post('/subscribe', [NewsletterController::class, 'store'])->middleware('throttle:public-forms')->name('newsletter.store');
 Route::get('/invoices/shared/{token}', [InvoiceLifecycleController::class, 'showShared'])
     ->where('token', '[A-Za-z0-9]{32,64}')
     ->name('invoices.shared');
@@ -432,6 +437,7 @@ Route::post('/privacy/analytics-delete', [AnalyticsRightsController::class, 'era
     ->name('privacy.analytics-delete');
 Route::post('/telemetry/events', TrafficCollectorController::class)
     ->withoutMiddleware(TrackVisitorTraffic::class)
+    ->middleware('throttle:telemetry-events')
     ->name('traffic.collect');
 
 // Services Catalog & Subpages
@@ -470,7 +476,10 @@ Route::get('/insights', function () {
 
 // SEO Endpoints
 Route::get('/robots.txt', function () {
-    return response(file_get_contents(public_path('robots.txt')), 200, ['Content-Type' => 'text/plain']);
+    $path = public_path('robots.txt');
+    abort_unless(is_file($path), 404);
+
+    return response(file_get_contents($path) ?: '', 200, ['Content-Type' => 'text/plain']);
 });
 
 // Fallback Route (404 Page)

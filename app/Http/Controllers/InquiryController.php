@@ -6,13 +6,19 @@ use App\Models\StrategyCall;
 use App\Models\CreatorApplication;
 use App\Services\ActivityLogger;
 use App\Support\PublicTrafficEvents;
+use App\Support\SiteConfig;
 use Illuminate\Http\Request;
 
 class InquiryController extends Controller
 {
     public function showContact()
     {
-        return view('contact');
+        return view('contact', [
+            'siteEmail' => SiteConfig::contactEmail(),
+            'sitePhone' => SiteConfig::contactPhone(),
+            'siteWhatsapp' => SiteConfig::whatsappDigits(),
+            'siteResponseTime' => SiteConfig::responseTimeLabel(),
+        ]);
     }
 
     public function storeStrategyCall(Request $request)
