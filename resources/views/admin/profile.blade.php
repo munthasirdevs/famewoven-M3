@@ -74,7 +74,7 @@
                 </div>
                 <div>
                     <h2 class="text-base font-semibold text-white font-['Space_Grotesk']">Security & Password</h2>
-                    <p class="text-xs text-white/50">Ensure your account uses a strong passphrase minimum 8 characters</p>
+                    <p class="text-xs text-white/50">Ensure your account uses a strong passphrase minimum 15 characters</p>
                 </div>
             </div>
 
@@ -91,12 +91,12 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label for="profile-new-password" class="workspace-label">New password</label>
-                        <input id="profile-new-password" type="password" name="password" autocomplete="new-password" required minlength="8"
+                        <input id="profile-new-password" type="password" name="password" autocomplete="new-password" required minlength="15"
                                class="workspace-field w-full">
                     </div>
                     <div>
                         <label for="profile-confirm-password" class="workspace-label">Confirm new password</label>
-                        <input id="profile-confirm-password" type="password" name="password_confirmation" autocomplete="new-password" required minlength="8"
+                        <input id="profile-confirm-password" type="password" name="password_confirmation" autocomplete="new-password" required minlength="15"
                                class="workspace-field w-full">
                     </div>
                 </div>

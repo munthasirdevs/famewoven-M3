@@ -143,6 +143,10 @@
             </td>
             <td class="py-4 px-6 text-right">
               <div class="flex items-center justify-end gap-2">
+                <a href="{{ route('admin.staff.access-review', $u->id) }}"
+                  class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-[#D4F54F] hover:text-[#F0FFB0] text-xs font-mono transition-colors">
+                  Sessions
+                </a>
                 <!-- Edit button toggle -->
                 <button onclick="document.getElementById('edit-user-{{ $u->id }}').classList.toggle('hidden')"
                   class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-[#9AA391] hover:text-[#F2F5EC] text-xs font-mono transition-colors">

@@ -22,6 +22,7 @@ class UserController extends Controller
         $dashboardDateRange = DashboardDateRange::fromRequest($request);
         $activeOnly = $request->query('status') === AccountStatus::Active->value;
         $users = User::staff()
+            ->with('memberships')
             ->when($activeOnly, fn ($query) => $query->where('status', AccountStatus::Active->value))
             ->latest()->orderByDesc('id')->paginate(20)
             ->appends([

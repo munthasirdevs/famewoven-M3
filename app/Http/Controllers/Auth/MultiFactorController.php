@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\LoginAttempt;
 use App\Models\User;
 use App\Services\AuthAudit;
+use App\Services\IpSecurityService;
 use App\Services\MultiFactorRecoveryCodes;
 use App\Services\MultiFactorSession;
 use App\Services\PasskeyVerifier;
@@ -69,7 +71,16 @@ class MultiFactorController extends Controller
                 throw InvalidPasskeyException::make();
             }
         } catch (InvalidPasskeyException) {
-            AuthAudit::failedMfa($this->state->portal($request), $user);
+            $portal = $this->state->portal($request);
+            AuthAudit::failedMfa($portal, $user);
+            app(IpSecurityService::class)->recordAttempt(
+                $request,
+                $portal,
+                (string) $user->email,
+                LoginAttempt::STATUS_FAILURE,
+                $user,
+                'invalid_passkey'
+            );
 
             throw $this->invalidCredential();
         }
@@ -96,7 +107,16 @@ class MultiFactorController extends Controller
         });
 
         if (! $consumed) {
-            AuthAudit::failedMfa($this->state->portal($request), $user);
+            $portal = $this->state->portal($request);
+            AuthAudit::failedMfa($portal, $user);
+            app(IpSecurityService::class)->recordAttempt(
+                $request,
+                $portal,
+                (string) $user->email,
+                LoginAttempt::STATUS_FAILURE,
+                $user,
+                'invalid_recovery_code'
+            );
 
             throw ValidationException::withMessages(['recovery_code' => 'This recovery code could not be used.']);
         }

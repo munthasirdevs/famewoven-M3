@@ -3,9 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
-use App\Models\WorkspaceMembership;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use App\Services\ActivityLogger;
 
@@ -62,8 +60,8 @@ class ScheduleQuarterlyAccessReview extends Command
         // Step 1: Identify all users with staff roles
         $this->info('[1/5] Identifying users with staff roles...');
         $staffUsers = User::whereHas('memberships', function ($query) {
-            $query->whereIn('role', config('auth.role_names.staff', ['editor', 'viewer', 'admin']));
-        })->with('memberships')->get();
+            $query->whereIn('role', config('auth.role_names.staff', array_keys(User::roles())));
+        })->with('memberships.workspace')->get();
 
         $this->info("Found {$staffUsers->count()} users with staff roles.");
 
@@ -293,8 +291,11 @@ class ScheduleQuarterlyAccessReview extends Command
     protected function rolesGrantingPermission($user, $permission)
     {
         $rolesGranting = [];
+        $memberships = $user->relationLoaded('memberships')
+            ? $user->memberships->filter(fn ($membership) => $membership->workspace?->slug === \App\Models\Workspace::DEFAULT_SLUG)
+            : $user->memberships()->inDefaultWorkspace()->get();
 
-        foreach ($user->memberships()->inDefaultWorkspace()->get() as $membership) {
+        foreach ($memberships as $membership) {
             $roleName = $membership->role;
 
             // Check if this role grants the permission
@@ -318,7 +319,7 @@ class ScheduleQuarterlyAccessReview extends Command
     {
         // Define role-based permissions
         $rolePermissionsMap = [
-            'super_admin' => ['manage-users', 'manage-staff', 'manage-workspaces', 'view-all-records', ' financial-approval', 'god-settings'],
+            'super_admin' => ['manage-users', 'manage-staff', 'manage-workspaces', 'view-all-records', 'financial-approval', 'god-settings'],
             'admin' => ['manage-users', 'manage-staff', 'manage-workspaces', 'view-all-records', 'edit-financial'],
             'editor' => ['view-assigned-work', 'edit-assigned-work', 'create-tasks'],
             'viewer' => ['view-assigned-work'],

@@ -67,7 +67,7 @@ class AuthController extends Controller
         ]);
     }
 
-    public function login(Request $request, MultiFactorSession $state, PortalSignIn $signIn, LoginThrottle $throttle, PortalSession $sessions)
+    public function login(Request $request, MultiFactorSession $state, PortalSignIn $signIn, LoginThrottle $throttle, PortalSession $sessions, \App\Services\IpSecurityService $ipSecurity)
     {
         $portal = Portal::forRequest($request);
         $credentials = $request->validate([
@@ -79,6 +79,14 @@ class AuthController extends Controller
         try {
             $validPassword = $throttle->verify($request, $credentials['email'], fn (): bool => $guard->validate($credentials));
         } catch (LoginRestricted $restriction) {
+            $ipSecurity->recordAttempt(
+                $request,
+                $portal,
+                (string) $credentials['email'],
+                \App\Models\LoginAttempt::STATUS_BLOCKED,
+                failureReason: 'throttled'
+            );
+
             return $this->retry($request, $portal, 'Sign-in is temporarily restricted. Try again shortly.', 429, $restriction->retryAfter);
         } catch (Throwable $error) {
             $throttle->reportUnavailable($error);
@@ -86,8 +94,10 @@ class AuthController extends Controller
             return $this->retry($request, $portal, 'Sign-in is temporarily unavailable. Try again shortly.', 503, 60);
         }
 
+        $attemptedUser = $guard->getLastAttempted();
+
         if ($validPassword) {
-            $user = $guard->getLastAttempted();
+            $user = $attemptedUser;
             if ($user instanceof User && $user->isActive() && $user->hasRole($portal->roles())) {
                 if (config('hashing.rehash_on_login', true)) {
                     $guard->getProvider()->rehashPasswordIfRequired($user, $credentials);
@@ -96,6 +106,13 @@ class AuthController extends Controller
                 if ($user->requiresMultiFactor() && $state->hasEnrollment($user)) {
                     $sessions->retireRecord($request);
                     $state->begin($request, $user, $portal, $throttle->origin($request));
+                    $ipSecurity->recordAttempt(
+                        $request,
+                        $portal,
+                        (string) $credentials['email'],
+                        \App\Models\LoginAttempt::STATUS_MFA_PENDING,
+                        $user
+                    );
 
                     return redirect()->route('mfa.show');
                 }
@@ -103,6 +120,22 @@ class AuthController extends Controller
                 return $signIn->complete($request, $user, $portal);
             }
         }
+
+        $failureReason = match (true) {
+            ! $validPassword => 'invalid_credentials',
+            ! ($attemptedUser instanceof User) => 'unknown_account',
+            ! $attemptedUser->isActive() => 'inactive_account',
+            default => 'role_mismatch',
+        };
+
+        $ipSecurity->recordAttempt(
+            $request,
+            $portal,
+            (string) $credentials['email'],
+            \App\Models\LoginAttempt::STATUS_FAILURE,
+            $attemptedUser instanceof User ? $attemptedUser : null,
+            $failureReason
+        );
 
         AuthAudit::failedSignIn($portal);
 

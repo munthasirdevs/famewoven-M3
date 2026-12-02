@@ -99,17 +99,34 @@
             @php
               $isCurrentDevice = (string) $record->id === (string) $currentSessionId;
               $sessionPortal = \App\Enums\Portal::tryFrom($record->portal);
-              $lastActive = \Illuminate\Support\Carbon::createFromTimestamp($record->last_activity_at, config('app.timezone'));
+              $tz = config('app.timezone');
+              $lastActive = \Illuminate\Support\Carbon::createFromTimestamp($record->last_activity_at, $tz);
+              $loginAt = \Illuminate\Support\Carbon::createFromTimestamp($record->created_at ?? $record->last_activity_at, $tz);
+              $meta = $sessionDetails[$record->id] ?? null;
+              $deviceName = $record->device_name ?: ($meta['device_name'] ?? 'Desktop');
+              $networkLabel = $isAdmin
+                  ? ($record->ip_address ?: 'Unavailable')
+                  : \App\Services\IpSecurityService::maskIp($record->ip_address);
             @endphp
             <li class="account-session-row" @if ($isCurrentDevice) data-current-session @endif>
               <div>
                 <h3>{{ $record->device_description }}</h3>
-                <p>{{ $sessionPortal?->viewData()['label'] ?? 'Workspace' }} portal</p>
+                <p>
+                  {{ $sessionPortal?->viewData()['label'] ?? 'Workspace' }} portal · {{ $deviceName }}
+                  · IP: {{ $networkLabel }}
+                  @if (!empty($record->country))
+                    · {{ $record->country }}
+                  @endif
+                </p>
                 @if ($isCurrentDevice)
                   <span class="account-session-current">This device</span>
                 @endif
               </div>
               <dl>
+                <dt>Signed in</dt>
+                <dd>
+                  <time datetime="{{ $loginAt->toIso8601String() }}">{{ $loginAt->format('M j, Y \a\t H:i T') }}</time>
+                </dd>
                 <dt>Last active</dt>
                 <dd id="account-session-activity-{{ $loop->index }}">
                   <time datetime="{{ $lastActive->toIso8601String() }}">{{ $lastActive->format('M j, Y \a\t H:i T') }}</time>

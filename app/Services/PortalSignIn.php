@@ -44,8 +44,15 @@ class PortalSignIn
             ]);
         }
 
-        $user->update(['last_login_at' => now(), 'last_login_ip' => $request->ip()]);
+        $user->forceFill(['last_login_at' => now(), 'last_login_ip' => $request->ip()])->save();
         AuthAudit::signIn($portal, $user, $verified);
+        app(IpSecurityService::class)->recordAttempt(
+            $request,
+            $portal,
+            (string) $user->email,
+            \App\Models\LoginAttempt::STATUS_SUCCESS,
+            $user
+        );
 
         $destination = $request->session()->pull('url.intended');
         $portalUrl = url($portal->value);

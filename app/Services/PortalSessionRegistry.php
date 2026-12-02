@@ -12,22 +12,184 @@ use Illuminate\Support\Str;
 
 class PortalSessionRegistry
 {
-    public function record(User $user, Portal $portal, ?string $userAgent, int $now, int $expiresAt): string
-    {
-        return $user->getConnection()->transaction(function () use ($user, $portal, $userAgent, $now, $expiresAt): string {
+    public function record(
+        User $user,
+        Portal $portal,
+        ?string $userAgent,
+        int $now,
+        int $expiresAt,
+        ?string $ipAddress = null,
+        ?string $country = null,
+        ?string $currentSessionId = null
+    ): string {
+        $meta = $this->deviceMetadata($userAgent);
+        $cleanIp = $ipAddress !== null && trim($ipAddress) !== ''
+            ? Str::limit(trim($ipAddress), 45, '')
+            : null;
+        $cleanCountry = $country !== null && trim($country) !== ''
+            ? Str::limit(trim($country), 80, '')
+            : null;
+
+        [$recordId, $replacedCount] = $user->getConnection()->transaction(function () use (
+            $user,
+            $portal,
+            $userAgent,
+            $now,
+            $expiresAt,
+            $meta,
+            $cleanIp,
+            $cleanCountry,
+            $currentSessionId
+        ): array {
             $current = $this->lockCurrentUser($user);
+            $replacedCount = 0;
+
+            if (config('security.single_device_login', true)) {
+                $replacedCount = $this->records($current)->where('expires_at', '>', $now)->count();
+                $this->records($current)->delete();
+
+                if (\Illuminate\Support\Facades\Schema::hasTable('sessions')) {
+                    \Illuminate\Support\Facades\DB::table('sessions')
+                        ->where('user_id', $current->getKey())
+                        ->when(
+                            $currentSessionId !== null && $currentSessionId !== '',
+                            static fn ($q) => $q->where('id', '!=', $currentSessionId)
+                        )
+                        ->delete();
+                }
+            }
+
             $record = $this->records($current)->create([
                 'id' => (string) Str::uuid(),
                 'user_id' => $current->getKey(),
                 'auth_epoch' => $current->auth_epoch,
                 'portal' => $portal->value,
                 'device_description' => $this->deviceDescription($userAgent),
+                'ip_address' => $cleanIp,
+                'device_name' => $meta['device_name'],
+                'browser' => $meta['browser'],
+                'os' => $meta['os'],
+                'country' => $cleanCountry,
+                'created_at' => $now,
                 'last_activity_at' => $now,
                 'expires_at' => $expiresAt,
             ]);
 
-            return $record->getKey();
+            return [$record->getKey(), $replacedCount];
         });
+
+        if ($replacedCount > 0) {
+            ActivityLogger::log(
+                'auth.session.replaced',
+                "Replaced {$replacedCount} previous active session(s) for {$user->email} under single-device policy.",
+                [
+                    'portal' => $portal->value,
+                    'replaced_count' => $replacedCount,
+                    'ip_address' => $cleanIp,
+                    'device_name' => $meta['device_name'],
+                    'browser' => $meta['browser'],
+                    'os' => $meta['os'],
+                ],
+                $user
+            );
+        }
+
+        return $recordId;
+    }
+
+    /**
+     * @return array{device_name: string, browser: string, os: string}
+     */
+    public function deviceMetadata(?string $userAgent): array
+    {
+        $deviceType = \App\Models\VisitorTraffic::detectDeviceType($userAgent);
+
+        return [
+            'device_name' => $deviceType === 'unknown' ? 'Desktop / Unknown' : ucfirst($deviceType),
+            'browser' => \App\Models\VisitorTraffic::detectBrowser($userAgent),
+            'os' => \App\Models\VisitorTraffic::detectOs($userAgent),
+        ];
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function sessionsForUser(User $user): array
+    {
+        $now = now()->timestamp;
+
+        return PortalSessionRecord::query()
+            ->where('user_id', $user->getKey())
+            ->where('auth_epoch', $user->auth_epoch)
+            ->where('expires_at', '>', $now)
+            ->orderByDesc('last_activity_at')
+            ->get()
+            ->map(static function (PortalSessionRecord $record): array {
+                $parts = explode(' · ', (string) $record->device_description);
+
+                return [
+                    'id' => $record->getKey(),
+                    'portal' => $record->portal,
+                    'device_description' => $record->device_description,
+                    'device_name' => $record->device_name ?: 'Desktop / Unknown',
+                    'browser' => $record->browser ?: ($parts[0] ?? 'Unknown browser'),
+                    'os' => $record->os ?: ($parts[1] ?? 'Unknown OS'),
+                    'ip_address' => $record->ip_address,
+                    'masked_ip' => IpSecurityService::maskIp($record->ip_address),
+                    'country' => $record->country,
+                    'login_at' => $record->created_at ?? $record->last_activity_at,
+                    'last_activity_at' => $record->last_activity_at,
+                    'expires_at' => $record->expires_at,
+                ];
+            })
+            ->all();
+    }
+
+    public function revokeForUserByAdmin(User $target, string $sessionRecordId, User $actor): bool
+    {
+        $record = PortalSessionRecord::query()
+            ->where('id', $sessionRecordId)
+            ->where('user_id', $target->getKey())
+            ->first();
+
+        if (! $record) {
+            return false;
+        }
+
+        $target->getConnection()->transaction(function () use ($target, $record): void {
+            $locked = $this->lockCurrentUser($target);
+            $remaining = $this->records($locked)
+                ->where('id', '!=', $record->getKey())
+                ->where('expires_at', '>', now()->timestamp)
+                ->count();
+
+            $record->delete();
+
+            // Single-device or no remaining active records -> wipe DB sessions and rotate auth_epoch for instant logout across all session drivers.
+            if ($remaining === 0) {
+                if (\Illuminate\Support\Facades\Schema::hasTable('sessions')) {
+                    \Illuminate\Support\Facades\DB::table('sessions')
+                        ->where('user_id', $locked->getKey())
+                        ->delete();
+                }
+                $locked->forceFill(['auth_epoch' => Str::random(48)])->save();
+                $target->auth_epoch = $locked->auth_epoch;
+            }
+        });
+
+        ActivityLogger::log(
+            'staff.session.terminated',
+            "Administrator {$actor->email} terminated an active session for {$target->email}.",
+            [
+                'target_user_id' => $target->getKey(),
+                'session_record_id' => $sessionRecordId,
+                'portal' => $record->portal,
+                'target_ip' => $record->ip_address,
+            ],
+            $actor
+        );
+
+        return true;
     }
 
     /** @return Collection<int, PortalSessionRecord> */

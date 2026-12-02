@@ -48,7 +48,13 @@ class ProfileController extends Controller
 
         $validated = $request->validate([
             'current_password' => 'required|current_password',
-            'password' => ['required', 'confirmed', Password::min(8)],
+            'password' => ['required', 'string', 'max:255', 'confirmed', Password::min(15),
+                static function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (config('hashing.driver') === 'bcrypt' && is_string($value) && strlen($value) > 72) {
+                        $fail('The password is too long for the configured password protection.');
+                    }
+                },
+            ],
         ]);
 
         $user->getConnection()->transaction(function () use ($user, $validated): void {

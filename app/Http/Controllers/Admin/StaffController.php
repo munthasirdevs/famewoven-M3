@@ -110,6 +110,7 @@ class StaffController extends Controller
             'allRoles' => $allRoles,
             'accessPreview' => $accessPreview,
             'tempGrants' => $tempGrants,
+            'activeSessions' => app(\App\Services\PortalSessionRegistry::class)->sessionsForUser($user),
         ]);
     }
 
@@ -333,6 +334,43 @@ class StaffController extends Controller
         ], $request->user());
 
         return back()->with('status', 'Staff account restored.');
+    }
+
+    public function terminateSession(User $user, string $sessionRecord, Request $request, \App\Services\PortalSessionRegistry $registry)
+    {
+        Gate::authorize('manage-general-settings');
+
+        $actor = $request->user();
+        if (! $actor->isSuperAdmin() && $user->isSuperAdmin()) {
+            abort(403, 'Only Super Admin may terminate a Super Admin session.');
+        }
+
+        if (! $registry->revokeForUserByAdmin($user, $sessionRecord, $actor)) {
+            abort(404);
+        }
+
+        return back()->with('status', 'Active session terminated immediately.');
+    }
+
+    public function terminateAllSessions(User $user, Request $request)
+    {
+        Gate::authorize('manage-general-settings');
+
+        $actor = $request->user();
+        if (! $actor->isSuperAdmin() && $user->isSuperAdmin()) {
+            abort(403, 'Only Super Admin may terminate Super Admin sessions.');
+        }
+
+        $this->invalidateUserSessions($user);
+
+        ActivityLogger::log(
+            'staff.sessions.terminated_all',
+            "Administrator {$actor->email} terminated all active sessions for {$user->email}.",
+            ['target_user_id' => $user->getKey()],
+            $actor
+        );
+
+        return back()->with('status', 'All active sessions terminated immediately.');
     }
 
     protected function invalidateUserSessions(User $user): void

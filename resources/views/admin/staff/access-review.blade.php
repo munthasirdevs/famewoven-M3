@@ -23,6 +23,63 @@
     <div>Permissions: <code>{{ implode(', ', array_keys(array_filter($effectivePermissions))) ?: 'None' }}</code></div>
   </div>
 
+  <div class="rounded-2xl bg-[#0E120C] border border-white/10 p-5 space-y-4 text-xs">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="font-mono uppercase text-[#9AA391]">Active Device Sessions</div>
+        <p class="text-[#9AA391] mt-1">Single-device policy {{ config('security.single_device_login', true) ? 'enabled' : 'disabled' }}. Terminating a session logs that device out immediately.</p>
+      </div>
+      @if(!empty($activeSessions))
+      <form method="POST" action="{{ route('admin.staff.sessions.terminate-all', $user->id) }}">
+        @csrf
+        <button type="submit" class="px-4 py-2 rounded-full border border-red-400/40 text-red-200 font-mono hover:bg-red-500/15 transition-colors">
+          Terminate All Sessions
+        </button>
+      </form>
+      @endif
+    </div>
+
+    @if(empty($activeSessions))
+      <p class="text-[#9AA391]">No active portal sessions recorded for this account.</p>
+    @else
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-white/10 text-[#9AA391] font-mono uppercase">
+              <th class="py-2 pr-4">Portal</th>
+              <th class="py-2 pr-4">Device / OS</th>
+              <th class="py-2 pr-4">Browser</th>
+              <th class="py-2 pr-4">IP / Country</th>
+              <th class="py-2 pr-4">Login Time</th>
+              <th class="py-2 pr-4">Last Activity</th>
+              <th class="py-2 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-white/10">
+            @foreach($activeSessions as $sess)
+            <tr>
+              <td class="py-2.5 pr-4 font-mono uppercase text-[#D4F54F]">{{ $sess['portal'] }}</td>
+              <td class="py-2.5 pr-4">{{ $sess['device_name'] }} · {{ $sess['os'] }}</td>
+              <td class="py-2.5 pr-4">{{ $sess['browser'] }}</td>
+              <td class="py-2.5 pr-4 font-mono">{{ $sess['ip_address'] ?: 'Unavailable' }}@if(!empty($sess['country'])) ({{ $sess['country'] }})@endif</td>
+              <td class="py-2.5 pr-4 font-mono text-[#9AA391]">{{ \Illuminate\Support\Carbon::createFromTimestamp((int) $sess['login_at'])->toDateTimeString() }}</td>
+              <td class="py-2.5 pr-4 font-mono text-[#9AA391]">{{ \Illuminate\Support\Carbon::createFromTimestamp((int) $sess['last_activity_at'])->diffForHumans() }}</td>
+              <td class="py-2.5 text-right">
+                <form method="POST" action="{{ route('admin.staff.sessions.terminate', ['user' => $user->id, 'sessionRecord' => $sess['id']]) }}">
+                  @csrf
+                  <button type="submit" class="px-3 py-1 rounded-full bg-red-500/20 text-red-200 border border-red-400/30 font-mono hover:bg-red-500/30">
+                    Terminate
+                  </button>
+                </form>
+              </td>
+            </tr>
+            @endforeach
+          </tbody>
+        </table>
+      </div>
+    @endif
+  </div>
+
   <div class="grid gap-4 md:grid-cols-2">
     @foreach ($accessPreview as $preview)
       <div class="rounded-2xl bg-[#0E120C] border border-white/10 p-4 text-xs space-y-2">

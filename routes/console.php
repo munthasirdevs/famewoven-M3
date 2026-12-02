@@ -73,3 +73,6 @@ Artisan::command('work:run-recurrences', function (): int {
 })->purpose('Create due recurring Work tasks');
 
 Schedule::command('work:run-recurrences')->everyMinute();
+
+Schedule::command('access:check-expired')->daily();
+Schedule::command('access:review-schedule')->monthly();

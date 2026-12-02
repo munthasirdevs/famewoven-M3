@@ -21,7 +21,18 @@ class PortalSession
     public function start(Request $request, User $user, Portal $portal): void
     {
         $now = now()->timestamp;
-        $id = $this->registry->record($user, $portal, $request->userAgent(), $now, $now + $this->idleSeconds($user));
+        $country = app(IpSecurityService::class)->resolveCountry($request);
+        $sessionId = $request->hasSession() ? $request->session()->getId() : null;
+        $id = $this->registry->record(
+            $user,
+            $portal,
+            $request->userAgent(),
+            $now,
+            $now + $this->idleSeconds($user),
+            $request->ip(),
+            $country,
+            $sessionId
+        );
 
         $request->session()->put(self::KEY, [
             'record_id' => $id,
