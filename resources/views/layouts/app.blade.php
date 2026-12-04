@@ -37,19 +37,10 @@
 
   @yield('schema')
 
-  <link rel="stylesheet" href="{{ asset('css/tailwind.css') }}">
-
-  <link rel="preload" href="{{ asset('fonts/inter-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{ asset('css/site.css') }}">
   <link rel="preload" href="{{ asset('fonts/space-grotesk-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ asset('css/fonts.css') }}">
 
-  <!-- GSAP & ScrollTrigger -->
-  <script defer src="{{ asset('js/vendor/gsap.min.js') }}"></script>
-  <script defer src="{{ asset('js/vendor/ScrollTrigger.min.js') }}"></script>
-
-  <!-- Project Styles -->
-  <link rel="stylesheet" href="{{ asset('css/glass.css') }}">
-  <link rel="stylesheet" href="{{ asset('css/style.css') }}">
   @stack('styles')
 </head>
 
@@ -61,20 +52,6 @@
   <!-- Custom Cursor -->
   <div id="custom-cursor-dot" aria-hidden="true"></div>
   <div id="custom-cursor-ring" aria-hidden="true"></div>
-
-  @if(request()->is('/') && (!isset($hideLoader) || !$hideLoader))
-  <!-- Loading Screen (Session controlled) -->
-  <div id="loader" class="fixed inset-0 z-[999] bg-[#080A07] grid place-items-center">
-    <div class="text-center px-4 max-w-lg w-full">
-      <div id="loader-word" class="font-head text-4xl sm:text-6xl md:text-7xl font-bold tracking-tight select-none overflow-hidden pb-1" style="perspective: 800px;">
-        <span class="loader-letter inline-block text-[#F2F5EC]">F</span><span class="loader-letter inline-block text-[#F2F5EC]">a</span><span class="loader-letter inline-block text-[#F2F5EC]">m</span><span class="loader-letter inline-block text-[#F2F5EC]">e</span><span class="loader-letter loader-lime inline-block text-[#D4F54F]">w</span><span class="loader-letter loader-lime inline-block text-[#D4F54F]">o</span><span class="loader-letter loader-lime inline-block text-[#D4F54F]">v</span><span class="loader-letter loader-lime inline-block text-[#D4F54F]">e</span><span class="loader-letter loader-lime inline-block text-[#D4F54F]">n</span>
-      </div>
-      <div id="loader-bar-wrap" class="w-48 sm:w-64 h-[2px] bg-white/10 mt-6 sm:mt-8 mx-auto overflow-hidden rounded-full">
-        <div id="loader-bar" class="h-full w-full bg-gradient-to-r from-[#D4F54F] to-[#7CB83A] origin-left scale-x-0"></div>
-      </div>
-    </div>
-  </div>
-  @endif
 
   <!-- Header Navigation -->
   @include('components.header')
@@ -94,12 +71,9 @@
   @include('components.cookie-banner')
 
   <!-- Scripts -->
-  <script defer src="{{ asset('js/loader.js') }}"></script>
   <script defer src="{{ asset('js/header.js') }}"></script>
-  <script defer src="{{ asset('js/hero.js') }}"></script>
+  @stack('page-scripts')
   <script defer src="{{ asset('js/scroll.js') }}"></script>
-  <script defer src="{{ asset('js/brand-video.js') }}"></script>
-  <script defer src="{{ asset('js/main.js') }}"></script>
   
   <script>
     document.addEventListener('DOMContentLoaded', function () {
@@ -166,6 +140,25 @@
     });
   </script>
   @stack('scripts')
+  @php
+    $vitalsPage = \App\Support\PublicTrafficEvents::forRequest(request())['path'] ?? null;
+    $vitalsSampleRate = config('performance.rum_sample_rate');
+  @endphp
+  @if($vitalsPage && $vitalsSampleRate > 0 && !\App\Support\AnalyticsConsent::signalsBlock(request()) && \App\Support\AnalyticsConsent::choice(request()) === \App\Support\AnalyticsConsent::ANALYTICS)
+    <script>
+      if (Math.random() < @js($vitalsSampleRate)) {
+        window.addEventListener('load', () => {
+          import(@js(\Illuminate\Support\Facades\Vite::asset('resources/js/public-vitals.js')))
+            .then(({ collectVitals }) => collectVitals({
+              endpoint: @js(request()->getBaseUrl().route('telemetry.web-vitals', absolute: false)),
+              page: @js($vitalsPage),
+              token: @js(csrf_token()),
+            }))
+            .catch(() => {});
+        }, { once: true });
+      }
+    </script>
+  @endif
 </body>
 
 </html>

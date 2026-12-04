@@ -129,7 +129,12 @@
 @section('content')
 <div class="about-page">
   <section class="about-hero" aria-labelledby="about-title">
-    <img class="about-hero__image" src="{{ asset('images/about-crowd.jpeg') }}" width="2594" height="1632" alt="Creators standing together in a W formation" fetchpriority="high">
+    <picture>
+      <source type="image/webp"
+        srcset="{{ asset('images/about-crowd-768.webp') }} 768w, {{ asset('images/about-crowd-1280.webp') }} 1280w, {{ asset('images/about-crowd-1920.webp') }} 1920w"
+        sizes="(max-width: 767px) max(100vw, 640px), 100vw">
+      <img class="about-hero__image" src="{{ asset('images/about-crowd.jpeg') }}" width="2594" height="1632" alt="Creators standing together in a W formation" fetchpriority="high">
+    </picture>
     <div class="about-container about-hero__content">
       <p class="about-eyebrow">About Famewoven</p>
       <h1 id="about-title"><span class="about-hero__line">Creator partnerships,</span><span class="about-hero__line">built for measurable growth.</span></h1>

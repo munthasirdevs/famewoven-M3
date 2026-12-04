@@ -68,6 +68,9 @@
         <dt class="font-semibold">Optional analytics</dt>
         <dd id="cookie-analytics-purpose" class="mt-1 text-[#AAB6A2]">
           Famewoven uses first-party analytics only with your permission. We count successful visits to public pages and strategy inquiries or creator applications after they are saved.
+          @if(config('performance.rum_sample_rate') > 0)
+            We also sample public page speed and browser-reported connection categories to see where the site is slow. These samples are recorded without a visitor or account identifier.
+          @endif
         </dd>
         <dd class="mt-2 text-[#AAB6A2]">
           Records include event identifiers and types, event and receipt times, the public page path, traffic source and referring site, broad device and browser details, masked IP addresses, site-specific analytics identifiers, and the opt-in policy version.

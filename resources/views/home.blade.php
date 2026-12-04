@@ -1,5 +1,15 @@
 @extends('layouts.app')
 
+@push('page-scripts')
+  <script defer src="{{ asset('js/brand-video.js') }}"></script>
+  <script defer src="{{ asset('js/home-motion.js') }}" data-scripts="{{ json_encode([
+    asset('js/vendor/gsap.min.js'),
+    asset('js/vendor/ScrollTrigger.min.js'),
+    asset('js/hero.js'),
+    asset('js/home-scroll.js'),
+  ], JSON_THROW_ON_ERROR) }}"></script>
+@endpush
+
 @section('title', 'Famewoven — Where Influence Is Woven | Creator Marketing Agency')
 @section('description', 'Famewoven weaves brands into creator culture, and tracks every dollar of it. Creator marketing, influencer campaigns, UGC production, and paid amplification for high-growth AI and tech companies.')
 
@@ -94,7 +104,7 @@
   <!-- Hero Visual Backdrop: Neon Lime Planetary Horizon -->
   <div class="absolute inset-0 pointer-events-none z-0 overflow-hidden">
     <picture>
-      <source srcset="{{ asset('images/Neon_Lime_Planetary_Horizon.webp') }}" type="image/webp">
+      <source srcset="{{ asset('images/Neon_Lime_Planetary_Horizon-768.webp') }} 768w, {{ asset('images/Neon_Lime_Planetary_Horizon.webp') }} 1672w" sizes="100vw" type="image/webp">
       <img id="hero-bg-img" src="{{ asset('images/Neon_Lime_Planetary_Horizon.png') }}" width="1672" height="941" alt="Famewoven neon lime planetary horizon hero visual" class="w-full h-full object-cover object-center select-none opacity-85" loading="eager" fetchpriority="high">
     </picture>
     <!-- Top gradient to protect header/navbar contrast -->
@@ -220,13 +230,13 @@
 
       <!-- Native Video Element -->
       <video id="brand-showcase-video"
-        poster="{{ asset('images/Neon_Lime_Planetary_Horizon.png') }}"
+        poster="{{ asset('images/Neon_Lime_Planetary_Horizon-768.webp') }}"
+        data-src="{{ asset('videos/famewoven.mp4') }}"
         class="w-full h-full object-cover rounded-xl sm:rounded-2xl transition-transform duration-700 group-hover:scale-[1.01]"
         playsinline
         webkit-playsinline
         loop
-        preload="metadata">
-        <source src="{{ asset('videos/famewoven.mp4') }}" type="video/mp4">
+        preload="none">
         Your browser does not support the video tag.
       </video>
 

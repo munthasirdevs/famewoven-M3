@@ -22,6 +22,13 @@
     let isVideoInView = false;
     let hasUserInteracted = false;
 
+    function prepareVideo() {
+      if (video.dataset.src) {
+        video.src = video.dataset.src;
+        delete video.dataset.src;
+      }
+    }
+
     // Update sound button UI state
     function updateSoundUI(isUnmuted) {
       if (!soundText || !soundDot || !iconUnmuted || !iconMuted) return;
@@ -42,6 +49,7 @@
 
     // Play video with audio policy handling
     function playVideo() {
+      prepareVideo();
       const promise = video.play();
       if (promise !== undefined) {
         promise.then(function () {
@@ -64,6 +72,7 @@
 
     // Attempt unmuting with playback
     function tryEnableSound() {
+      prepareVideo();
       video.muted = false;
       const promise = video.play();
       if (promise !== undefined) {
@@ -101,6 +110,7 @@
         hasUserInteracted = true;
 
         if (video.muted) {
+          prepareVideo();
           video.muted = false;
           video.play().then(function () {
             updateSoundUI(true);
@@ -125,9 +135,10 @@
     });
 
     // IntersectionObserver to autoplay when scrolling to the video
+    if (!('IntersectionObserver' in window)) return;
     const observer = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
-        if (entry.isIntersecting) {
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.25) {
           isVideoInView = true;
           if (hasUserInteracted) {
             video.muted = false;
