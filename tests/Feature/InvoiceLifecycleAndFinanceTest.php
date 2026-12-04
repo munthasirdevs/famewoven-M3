@@ -170,6 +170,54 @@ class InvoiceLifecycleAndFinanceTest extends TestCase
         $this->assertStringContainsString('Page 2 of ', $multiPdf);
     }
 
+    public function test_invoice_sheet_saves_appearance_and_number_and_issues_the_reviewed_revision(): void
+    {
+        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $this->approvePolicy('sheet-usd', 'USD', 2, 'none', null);
+        $items = [['id' => (string) Str::uuid(), 'description' => 'Creative production', 'quantity' => '2', 'unit_price' => '75.00']];
+        $id = $this->makeSavedDraft($admin, 'USD', 'sheet-usd', $items);
+        $this->actingAsWithMfa($admin);
+
+        $editor = $this->get(route('admin.invoice-drafts.edit', $id))->assertOk()
+            ->assertSeeText('Light mode')->assertSeeText('Dark mode')->assertSeeText('Create invoice');
+        $suggested = $editor->viewData('suggestedInvoiceNumber');
+        $this->assertMatchesRegularExpression('/^INV-\d{4}-\d+$/', $suggested);
+        $editor->assertSee($suggested)->assertSee('data-invoice-theme="light"', false);
+        $draft = array_replace($editor->viewData('draft')->document, [
+            'invoice_number' => 'fw-edited-01',
+            'invoice_theme' => 'dark',
+            'payment_platform' => 'Example payment platform',
+            'prepared_by' => 'Example preparer',
+        ]);
+        $this->patchJson(route('admin.invoice-drafts.autosave', $id), [
+            'base_revision' => 2, 'save_id' => (string) Str::uuid(), 'draft' => $draft,
+        ], ['X-Invoice-Sheet' => '1'])->assertOk()->assertJsonPath('calculation.total', '150.00');
+        $this->get(route('admin.invoice-drafts.preview', $id))->assertOk()
+            ->assertSee('data-invoice-theme="dark"', false)->assertSeeText('FW-EDITED-01')->assertSeeText('Example payment platform');
+        $this->assertDatabaseCount('invoices', 0);
+
+        $issue = route('admin.invoice-drafts.issue', $id);
+        $this->postJson($issue, ['issue_id' => (string) Str::uuid(), 'draft_revision' => 2])
+            ->assertUnprocessable()->assertJsonValidationErrors('draft_revision');
+        $issued = $this->postJson($issue, ['issue_id' => (string) Str::uuid(), 'draft_revision' => 3])
+            ->assertCreated()->assertJsonPath('invoice.invoice_number', 'FW-EDITED-01')
+            ->assertJsonPath('invoice.pdf_status', 'ready')->json('invoice');
+        $this->get(route('admin.invoices.show', $issued['id']))->assertOk()
+            ->assertSee('data-invoice-theme="dark"', false)->assertSeeText('Creative production');
+        $pdf = $this->get(route('admin.invoices.pdf', $issued['id']))->assertOk();
+        $pdfBytes = file_get_contents($pdf->getFile()->getPathname());
+        $this->assertStringContainsString('0.063 0.082 0.063 rg', $pdfBytes);
+        $this->assertStringContainsString('Example payment platform', $pdfBytes);
+
+        $secondId = $this->makeSavedDraft($admin, 'USD', 'sheet-usd', $items);
+        $this->patchJson(route('admin.invoice-drafts.autosave', $secondId), [
+            'base_revision' => 2, 'save_id' => (string) Str::uuid(), 'draft' => $draft,
+        ])->assertOk();
+        $this->postJson(route('admin.invoice-drafts.issue', $secondId), ['issue_id' => (string) Str::uuid(), 'draft_revision' => 3])
+            ->assertUnprocessable()->assertJsonValidationErrors('invoice_number');
+        $this->assertDatabaseCount('invoices', 1);
+    }
+
     public function test_payments_reversals_credits_write_offs_and_void_guards(): void
     {
         $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);

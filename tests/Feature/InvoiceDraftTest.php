@@ -23,6 +23,39 @@ class InvoiceDraftTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_invoice_index_renders_the_editable_sheet_and_creates_a_draft_only_when_requested(): void
+    {
+        $this->actingAsWithMfa($this->owner());
+        $url = route('admin.invoices.index');
+        $page = $this->get($url)->assertOk()->assertSeeText('Light mode')->assertSeeText('Dark mode')
+            ->assertSeeText('Save draft')->assertSeeText('Preview')->assertSeeText('Create invoice');
+        $this->assertPrivateNoStore($page);
+        $html = $this->html($page);
+        $this->assertCount(1, $html->query('//*[@data-invoice-draft-editor]//form[@data-draft-form]'));
+        $this->assertMatchesRegularExpression('/^INV-\d{4}-\d+$/', $html->evaluate('string(//*[@data-draft-field="invoice_number"]/@value)'));
+        $this->assertCount(1, $html->query('//*[@data-draft-field="customer_name"]'));
+        $this->assertDatabaseCount('invoice_drafts', 0);
+
+        $creationId = $html->evaluate('string(//*[@data-invoice-draft-editor]/@data-draft-creation-id)');
+        $created = $this->postJson(route('admin.invoice-drafts.store'), ['creation_id' => $creationId])->assertCreated();
+        $this->postJson(route('admin.invoice-drafts.store'), ['creation_id' => $creationId])->assertCreated()->assertExactJson($created->json());
+        $this->assertDatabaseCount('invoice_drafts', 1);
+
+        $document = array_replace($page->viewData('invoiceEditor')['draft']->document, [
+            'customer_name' => 'Inline editor customer',
+            'invoice_number' => 'fw-inline-01',
+            'invoice_theme' => 'dark',
+        ]);
+        $this->patchJson($created->json('save_url'), $this->draftPayload(1, $document))
+            ->assertOk()->assertJsonPath('revision', 2);
+        $this->get($created->json('editor_url'))->assertOk()
+            ->assertSee('data-invoice-theme="dark"', false)->assertSee('FW-INLINE-01')->assertSee('Inline editor customer');
+        $this->get($created->json('preview_url'))->assertOk()->assertSeeText('Inline editor customer');
+        $this->get(route('admin.invoices.index', ['view' => 'register']))->assertOk()
+            ->assertDontSee('data-invoice-draft-editor', false)->assertSeeText('Invoice list');
+        $this->assertDatabaseCount('invoices', 0);
+    }
+
     public function test_draft_autosaves_exact_values_and_line_item_changes_without_creating_an_invoice(): void
     {
         Mail::fake();
@@ -231,8 +264,11 @@ class InvoiceDraftTest extends TestCase
             'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_X_CSRF_TOKEN' => $headers['X-CSRF-TOKEN'],
         ], content: '{"draft":')->assertUnprocessable();
         $invalid = $payload;
-        $invalid['draft']['invoice_number'] = 'UNASSIGNED-DRAFT';
+        $invalid['draft']['total'] = '0.01';
         $this->patchJson($autosave, $invalid, $headers)->assertUnprocessable()->assertJsonValidationErrors('draft');
+        $invalid = $payload;
+        $invalid['draft']['invoice_number'] = 'invalid / number';
+        $this->patchJson($autosave, $invalid, $headers)->assertUnprocessable()->assertJsonValidationErrors('draft.invoice_number');
         $this->assertDatabaseCount('invoice_draft_saves', 0);
         $this->assertDatabaseHas('invoice_drafts', ['id' => $draftId, 'revision' => 1]);
         $this->patchJson($autosave, $payload, $headers)->assertOk()->assertJsonPath('revision', 2);
@@ -258,14 +294,14 @@ class InvoiceDraftTest extends TestCase
 
     private function document(string $customer, array $items = []): array
     {
-        return [
+        return array_replace(\App\Support\InvoiceDrafts::DOCUMENT, [
             'customer_name' => $customer, 'project_reference' => 'SAMPLE-PROJECT', 'currency' => 'USD',
             'layout' => 'detailed', 'issue_date' => '2026-10-01', 'due_date' => '2026-10-31',
             'terms' => 'Example terms & delivery', 'notes' => 'Transfer draft service notes for review.', 'items' => $items,
             'customer_billing_address' => '', 'customer_contact_name' => '', 'customer_billing_email' => '',
             'customer_tax_id' => '', 'customer_reference' => '', 'service_start_date' => '', 'service_end_date' => '',
             'calculation_policy' => '', 'discount_kind' => '', 'discount_value' => '',
-        ];
+        ]);
     }
 
     private function line(string $description, string $quantity, string $unitPrice): array

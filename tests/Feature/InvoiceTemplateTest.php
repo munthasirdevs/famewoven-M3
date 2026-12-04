@@ -25,25 +25,25 @@ class InvoiceTemplateTest extends TestCase
 
     private const MONEY = ['subtotal' => '25,000.00', 'discount' => '2,500.00', 'tax' => '1,125.00', 'total' => '23,625.00'];
 
-    public function test_all_three_layouts_preview_the_same_financial_sample_and_required_fields(): void
+    public function test_gallery_offers_one_design_and_preserves_legacy_template_previews(): void
     {
         $this->actingAsWithMfa($this->owner());
         $gallery = $this->get(route('admin.invoice-templates.index'))->assertOk();
         $this->assertPrivateNoStore($gallery);
         $xpath = $this->document($gallery);
         $this->assertCount(1, $xpath->query('//*[@data-invoice-template-gallery]'));
-        $this->assertCount(3, $xpath->query('//*[@data-invoice-template-gallery]//*[@data-invoice-template]'));
+        $this->assertCount(1, $xpath->query('//*[@data-invoice-template-gallery]//*[@data-invoice-template]'));
+        $this->assertCount(1, $xpath->query('//*[@data-invoice-template-gallery]//*[@data-invoice-template="standard"]'));
 
         $options = [
-            'standard' => ['Standard', 'roomy', 'project_reference'],
-            'detailed' => ['Detailed Services', 'standard', 'service_period'],
-            'compact' => ['Compact', 'compact', 'notes'],
+            'standard' => ['roomy', 'project_reference'],
+            'detailed' => ['standard', 'service_period'],
+            'compact' => ['compact', 'notes'],
         ];
         $previews = [];
-        foreach ($options as $layout => [$label, $spacing, $optional]) {
+        foreach ($options as $layout => [$spacing, $optional]) {
             $link = '//*[@data-invoice-template="'.$layout.'"]//a[@href="'.route('admin.invoice-templates.edit', $layout).'"]';
-            $this->assertCount(1, $xpath->query($link));
-            $gallery->assertSeeText($label);
+            $this->assertCount($layout === 'standard' ? 1 : 0, $xpath->query($link));
 
             $edit = $this->get(route('admin.invoice-templates.edit', $layout))->assertOk();
             $action = $this->attribute($edit, '//form[@data-invoice-template-edit and @method="POST"]/@action');
