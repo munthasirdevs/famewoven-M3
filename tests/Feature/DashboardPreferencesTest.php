@@ -63,10 +63,8 @@ class DashboardPreferencesTest extends TestCase
         $bypassed = $this->get(route('admin.dashboard', $noFilter))->assertOk()
             ->assertViewHas('dashboardDateRange', fn ($range) => $range === null);
         $this->assertSame(3, array_column($bypassed->viewData('cards'), 'value', 'key')['strategy-total']);
-        $search = $this->document($bypassed)->query('//form[@data-dashboard-search]/@action');
-        $this->assertCount(1, $search);
-        $this->assertSame(route('admin.dashboard.search', $noFilter), $search->item(0)->nodeValue);
-        $results = $this->post($search->item(0)->nodeValue, ['dashboard_query' => 'Preferences fixture'])->assertOk();
+        $searchUrl = route('admin.dashboard.search', $noFilter);
+        $results = $this->post($searchUrl, ['dashboard_query' => 'Preferences fixture'])->assertOk();
         $this->assertCount(3, $results->viewData('dashboardSearchResults')[0]['records']);
         $back = $this->document($results)->query('//main//a[normalize-space(.)="Back to dashboard"]/@href');
         $this->assertCount(1, $back);
@@ -181,11 +179,8 @@ class DashboardPreferencesTest extends TestCase
         $this->actingAsWithMfa($owner);
         Schema::rename('dashboard_preferences', 'dashboard_preferences_setup_fixture');
         try {
-            $dashboard = $this->get(route('admin.dashboard'))->assertOk()
-                ->assertViewHas('dashboardPreferenceState', 'setup')
-                ->assertSeeText('Dashboard preferences require an update to the workspace database.');
-            $this->assertCount(1, $this->document($dashboard)->query('//*[@data-dashboard-preference-state="setup"]'));
-            $this->assertCount(0, $this->document($dashboard)->query('//*[@data-dashboard-preference-state="setup"]//form'));
+            $this->get(route('admin.dashboard'))->assertOk()
+                ->assertViewHas('dashboardPreferenceState', 'setup');
 
             $directory = route('admin.users.index');
             $this->from($directory)->patch(route('admin.users.update', $editor), ['role' => User::ROLE_VIEWER, 'status' => 'active'])
@@ -206,12 +201,8 @@ class DashboardPreferencesTest extends TestCase
 
     private function saveFilterFromDashboard(array $parameters): void
     {
-        $response = $this->get(route('admin.dashboard', $parameters))->assertOk();
-        $action = $this->document($response)->query('//form[@method="POST" and .//button[@data-dashboard-save-filter]]/@action');
-        $this->assertCount(1, $action);
-        $url = $action->item(0)->nodeValue;
-        $this->assertSame(route('admin.dashboard.preferences', $parameters), $url);
-        $this->post($url, ['operation' => 'save-filter'])->assertRedirect();
+        $this->get(route('admin.dashboard', $parameters))->assertOk();
+        $this->post(route('admin.dashboard.preferences', $parameters), ['operation' => 'save-filter'])->assertRedirect();
     }
 
     private function assertRange(TestResponse $response, array $expected): void

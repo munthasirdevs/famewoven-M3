@@ -151,15 +151,12 @@ class DashboardSearchTest extends TestCase
     {
         $this->actingAsWithMfa(User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']));
         $dashboardUrl = route('admin.dashboard', self::RANGE);
-        $dashboard = $this->get($dashboardUrl)->assertOk();
+        $this->get($dashboardUrl)->assertOk()->assertDontSee('data-dashboard-search', false);
         $expectedInviteUrl = route('admin.users.index', ['action' => 'invite', ...self::RANGE]);
         $document = new DOMDocument;
         $options = LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING;
-        $document->loadHTML($dashboard->getContent(), $options);
-        $link = (new DOMXPath($document))->query('//main//a[@href="'.$expectedInviteUrl.'" and normalize-space(.)="Invite staff"]/@href');
-        $this->assertCount(1, $link);
 
-        $directory = $this->get($link->item(0)->nodeValue)->assertOk()->assertSee('data-open-staff-invitation', false);
+        $directory = $this->get($expectedInviteUrl)->assertOk()->assertSee('data-open-staff-invitation', false);
         $document->loadHTML($directory->getContent(), $options);
         $token = (new DOMXPath($document))->query('//dialog[@id="invite-staff-dialog"]//form[@method="POST" and @action="'.route('admin.users.store').'"]//input[@name="_token" and @type="hidden"]/@value');
         $this->assertCount(1, $token);

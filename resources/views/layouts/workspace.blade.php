@@ -111,14 +111,6 @@
         </div>
         @if ($workspaceIsAdmin)
           <div class="fw-topbar-right">
-            <a class="fw-topbar-shortcut" href="{{ route('admin.dashboard') }}#dashboard-search-heading">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" stroke-width="2"/>
-                <path stroke-linecap="round" stroke-width="2" d="m20 20-3.5-3.5"/>
-              </svg>
-              <span>Search workspace</span>
-              <kbd class="fw-topbar-kbd">&#8984;K</kbd>
-            </a>
             @if ($canManageWorkspace)
               <a class="fw-topbar-icon-btn" href="{{ route('admin.notifications.index') }}" aria-label="Notifications" title="Notifications">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">

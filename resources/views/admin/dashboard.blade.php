@@ -100,20 +100,6 @@
     :is([data-dashboard-refresh-metrics], [data-dashboard-refresh], [data-dashboard-sign-in])[hidden] { display: none; }
     .dashboard-preview-action { display: inline-block; margin-top: .4rem; color: var(--workspace-accent); text-decoration: underline; text-underline-offset: .2em; }
     .dashboard-read-only { color: var(--workspace-muted); font-size: .8rem; margin: 0; }
-    :is(.dashboard-definitions, .dashboard-preferences) { padding-block: .5rem; }
-    :is(.dashboard-definitions, .dashboard-preferences) summary { padding-block: .4rem; font-size: .8125rem; font-weight: 600; cursor: pointer; }
-    .dashboard-preferences [autofocus]:focus { outline: 2px solid var(--workspace-accent); outline-offset: 3px; }
-    .dashboard-definitions dl { margin: .25rem 0 0; }
-    .dashboard-definitions dl > div { padding-block: .6rem; border-top: 1px solid var(--workspace-line); }
-    .dashboard-definitions dt { font-weight: 600; font-size: .8125rem; }
-    .dashboard-definitions dd { margin: .1rem 0 0; color: var(--workspace-muted); font-size: .78rem; }
-    .dashboard-preference-body { display: grid; gap: 1.25rem; padding-block: .6rem; }
-    .dashboard-preference-body h2 { margin-bottom: .4rem; font-weight: 700; font-size: .875rem; }
-    .dashboard-widget-order { list-style: decimal; margin: 0; padding-inline-start: 1.4rem; }
-    .dashboard-widget-order li { padding-block: .6rem; border-top: 1px solid var(--workspace-line); }
-    .dashboard-widget-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; }
-    .dashboard-widget-row > span { overflow-wrap: anywhere; }
-    .dashboard-filter-preferences { display: grid; gap: .45rem; }
   </style>
 @endpush
 
@@ -504,33 +490,6 @@
         </div>
       </section>
     </div>
-
-    {{-- Search, Preferences & Definitions --}}
-    @include('admin.partials.dashboard-search-form', [
-      'heading' => 'Search workspace records',
-      'inviteStaff' => $dashboardMode === 'administrator',
-      'protectedOnDashboard' => true,
-    ])
-
-    @include('admin.partials.dashboard-preferences')
-
-    <details class="workspace-panel dashboard-definitions" data-dashboard-definitions data-dashboard-protected>
-      <summary>How these metrics are counted</summary>
-      <dl>
-        @foreach ($cards as $card)
-          <div>
-            <dt>{{ $card['label'] }}</dt>
-            <dd data-dashboard-definition="{{ $card['key'] }}">{{ $card['definition'] }}</dd>
-          </div>
-        @endforeach
-        @foreach ($moduleCards ?? [] as $mCard)
-          <div>
-            <dt>{{ $mCard['label'] }}</dt>
-            <dd data-dashboard-module-definition="{{ $mCard['key'] }}">{{ $mCard['definition'] }}</dd>
-          </div>
-        @endforeach
-      </dl>
-    </details>
   </div>
 @endsection
 

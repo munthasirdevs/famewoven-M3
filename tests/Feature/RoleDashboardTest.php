@@ -79,8 +79,7 @@ class RoleDashboardTest extends TestCase
         $this->assertCount(count($expected), $xpath->query('//*[@data-dashboard-card]'));
         $actual = $response->viewData('cards');
         $this->assertEqualsCanonicalizing(array_keys($expected), array_column($actual, 'key'));
-        $this->assertCount(1, $xpath->query('//details[@data-dashboard-definitions]/summary[normalize-space(.)]'));
-        $this->assertCount(count($expected), $xpath->query('//*[@data-dashboard-definition]'));
+        $this->assertCount(0, $xpath->query('//*[@data-dashboard-definitions]'));
         $definitionTerms = [
             'access-requests' => ['verified', 'awaiting approval', 'default workspace', 'all saved dates'],
             'active-staff' => ['active account', 'default workspace', 'each person counts once'],
@@ -99,12 +98,9 @@ class RoleDashboardTest extends TestCase
             $this->assertCount(1, $xpath->query($renderedCard.'/descendant-or-self::a[@href="'.route($route, $parameters).'"]'));
             $this->assertCount(1, $xpath->query($renderedCard.'//*[@data-dashboard-value and normalize-space(.)="'.$value.'"]'));
 
-            $definition = $xpath->query('//details[@data-dashboard-definitions]//dd[@data-dashboard-definition="'.$card['key'].'"]');
-            $this->assertCount(1, $definition);
             $this->assertIsString($card['definition']);
             $this->assertNotSame('', trim($card['definition']));
             $this->assertSame(strip_tags($card['definition']), $card['definition']);
-            $this->assertSame($card['definition'], trim($definition->item(0)->textContent));
             foreach ($definitionTerms[$card['key']] as $term) {
                 $this->assertStringContainsString($term, strtolower($card['definition']), $card['key']);
             }
