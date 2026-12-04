@@ -1,58 +1,92 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Famewoven
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Famewoven's web platform and internal Command Center — combining the public agency website, creator and brand intake workflows, multi-portal authentication, and operations workspace built with Laravel 13, PHP 8.3+, and Tailwind CSS 4.
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Key Capabilities
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+### Public Website & Intake
+- **Agency Pages**: Home, About, Services (14 specialized creator & X campaign service pages), Work & Case Studies, Insights, Contact, Creators application, and legal pages (Privacy, Terms, Cookies).
+- **Lead & Creator Intake**: Strategy call booking (`strategy_calls`), creator vetting applications (`creator_applications`), newsletter subscriptions (`newsletter_subscriptions`), and custom public forms.
+- **Privacy-First Analytics**: Consent-gated public traffic collection (`visitor_traffic`), bot/internal classification, masked IP storage, daily aggregation, retention purging, and data access/erasure endpoints.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### Multi-Portal Workspace & Admin Command Center
+- **Four Isolated Portals**: `admin` (Staff Command Center), `client`, `partner` (`business_partner`), and `influencer`, each with scoped login, session tracking, and role enforcement.
+- **Real-Time Admin Dashboard**: Role-scoped KPI cards with 7-day sparklines, 14-day dual-series pipeline & traffic activity chart, report date filtering, recent strategy inquiries & creator applications, calendar widget, and versioned caching (`DashboardCache`).
+- **Operations & Collaboration**:
+  - **Projects & Tasks**: Task workflows, review states, subtasks, dependencies, recurrences, checklists, comments, presence tracking, and client-scoped task visibility.
+  - **Sheets, Forms & Documents**: Collaborative spreadsheet workbooks with formula engine & CSV import/export, dynamic form builder, and revisioned rich-text documents with PDF export.
+  - **Billing & Finance**: Invoicing workspace, templates, draft autosave/conflict resolution, payment/credit/refund lifecycle, journals, expenses, and financial exports.
+- **Profile & Security Management**:
+  - **Profile Photo Upload**: Authenticated avatar upload, removal, and serving (`admin.profile.avatar.*`) displayed in the topbar and profile settings.
+  - **Governance & Audit**: Activity audit logs, login attempt history, IP allowlist/blocklist rules, suspicious-IP detection, staff access reviews, general settings, and owner-gated God Settings with re-authentication.
 
-## Learning Laravel
+### Security Architecture
+- **Multi-Factor & Passkeys**: WebAuthn passkeys (`laravel/passkeys`) and recovery codes for privileged accounts.
+- **Single-Device & One-IP Protection**:
+  - `single_device_login`: Enforces one active session per account at sign-in.
+  - `single_ip_session`: Binds active portal sessions to the sign-in IP and terminates sessions if the IP changes mid-session.
+  - `allowed_login_ip`: Per-account One-IP lock configurable from the staff Profile page.
+- **Hardening**: Strict security headers (CSP, `X-Frame-Options: DENY`, `nosniff`), origin/CSRF verification, password throttling, and no self-service password reset on the `/admin/login` portal.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+---
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Tech Stack
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+- **Backend**: PHP `^8.3`, Laravel `^13.0`, `laravel/passkeys`, `brick/math`, `league/commonmark`, `symfony/html-sanitizer`
+- **Frontend**: Blade, Tailwind CSS `^4.0`, Vite `^7.0`, GSAP, local variable fonts (`Inter`, `Space Grotesk`, `JetBrains Mono`)
+- **Database & Testing**: MySQL (production/local) and SQLite (`:memory:` in PHPUnit), PHPUnit `^12.5`
 
-## Agentic Development
+---
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Local Setup
+
+1. **Install dependencies & initialize environment**:
+   ```bash
+   composer run setup
+   ```
+   Or manually:
+   ```bash
+   composer install
+   cp .env.example .env
+   php artisan key:generate
+   php artisan migrate --force
+   npm install
+   npm run build
+   ```
+
+2. **Start development servers**:
+   ```bash
+   composer run dev
+   ```
+   This starts `php artisan serve`, queue worker (`queue:listen`), `pail` logs, and `npm run dev`.
+
+---
+
+## Running Tests
+
+Clear cached configuration and run the full PHPUnit test suite:
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+composer run test
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Or run targeted suites directly:
 
-## Contributing
+```bash
+php artisan test tests/Feature/AdminAuthTest.php
+php artisan test tests/Feature/AdminEnhancementsTest.php
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+---
 
-## Code of Conduct
+## Project Contacts
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- **Brand**: Famewoven
+- **Email**: [connect@famewoven.com](mailto:connect@famewoven.com)
+- **Leadership**:
+  - **Zayven Knox** — Founder
+  - **Cyrus Rex** — Creative Director
+  - **Munthasir Rahman** — CTO
+  - **Irfan S. Mahi** — COO
