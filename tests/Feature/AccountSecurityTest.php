@@ -60,7 +60,7 @@ class AccountSecurityTest extends TestCase
         $anotherMember = User::factory()->create(['role' => 'client']);
         $expired = $this->signIn($member, Portal::Client, self::SAFARI);
 
-        $this->travelTo($start->copy()->addSeconds(1800));
+        $this->travelTo($start->copy()->addDays(7));
         $current = $this->signIn($member, Portal::Client);
         $active = $this->signIn($member, Portal::Client, self::CHROME);
         $missingRecord = $this->signIn($member, Portal::Client, self::EDGE);
@@ -103,7 +103,7 @@ class AccountSecurityTest extends TestCase
 
         $this->travelTo($start->copy()->addSeconds(60));
         $this->get('/client/security')->assertOk();
-        $this->getJson('/auth/session')->assertOk()->assertJsonPath('expires_at', $start->timestamp + 1800);
+        $this->getJson('/auth/session')->assertOk()->assertJsonPath('expires_at', $start->copy()->addDays(7)->timestamp);
         $this->assertSame($start->timestamp, $record->value('last_activity_at'));
 
         $this->postJson('/auth/session/activity', [], ['X-CSRF-TOKEN' => session()->token()])->assertOk();

@@ -13,6 +13,38 @@ class SheetsTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_large_grid_edits_are_batched_and_grid_coordinates_remain_accessible(): void
+    {
+        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $sheets = app(SheetService::class);
+        $workbook = $sheets->createWorkbook($owner, 'Large grid');
+        $tab = DB::table('sheet_tabs')->where('workbook_id', $workbook->id)->orderBy('sort_order')->first();
+        $edits = array_map(static fn (int $row): array => [
+            'row_index' => $row,
+            'col_index' => $row === 35 ? 25 : 1,
+            'raw_value' => "Value for row {$row}",
+        ], range(1, 35));
+
+        DB::enableQueryLog();
+        try {
+            $sheets->updateCells($owner, $workbook->id, $tab->id, $workbook->revision, $edits);
+            $this->assertLessThan(42, count(DB::getQueryLog()));
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        $url = route('admin.sheets.show', ['workbook' => $workbook->id, 'tab' => $tab->id]);
+        $this->actingAsWithMfa($owner)->get($url)->assertOk()
+            ->assertSee('Value for row 30')
+            ->assertDontSee('Value for row 35')
+            ->assertSee('Next rows')
+            ->assertSee('Next columns');
+        $this->get($url.'&grid_rows=2&grid_columns=2')->assertOk()
+            ->assertSee('Value for row 35')
+            ->assertDontSee('Value for row 30');
+    }
+
     public function test_workbook_lifecycle_duplication_isolation_and_archive_read_only(): void
     {
         $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);

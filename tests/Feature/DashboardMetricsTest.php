@@ -20,7 +20,8 @@ class DashboardMetricsTest extends TestCase
         $administrator = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->actingAsWithMfa($administrator);
         $session = PortalSessionRecord::query()->where('user_id', $administrator->id)->sole();
-        $this->travelTo($initial->copy()->addSeconds(899));
+        $deadline = $initial->copy()->addDays(7);
+        $this->travelTo($deadline->copy()->subSecond());
 
         $endpoint = route('admin.dashboard.metrics');
         $response = $this->getJson($endpoint, ['Sec-Fetch-Mode' => 'same-origin'])->assertOk()
@@ -30,9 +31,9 @@ class DashboardMetricsTest extends TestCase
         $this->assertTrue($response->headers->hasCacheControlDirective('private'));
         $this->assertTrue($response->headers->hasCacheControlDirective('no-store'));
         $this->assertSame($initial->timestamp, $session->refresh()->last_activity_at);
-        $this->assertSame($initial->timestamp + 900, $session->expires_at);
+        $this->assertSame($deadline->timestamp, $session->expires_at);
 
-        $this->travelTo($initial->copy()->addSeconds(900));
+        $this->travelTo($deadline);
         $this->getJson($endpoint)->assertUnauthorized()->assertJsonMissingPath('cards');
     }
 

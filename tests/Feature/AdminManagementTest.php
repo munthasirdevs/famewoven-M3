@@ -2,13 +2,19 @@
 
 namespace Tests\Feature;
 
+use App\Enums\OnboardingStatus;
+use App\Enums\Portal;
 use App\Models\ActivityLog;
 use App\Models\CreatorApplication;
 use App\Models\NewsletterSubscription;
+use App\Models\OnboardingRequest;
 use App\Models\StrategyCall;
 use App\Models\User;
+use DOMDocument;
+use DOMXPath;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class AdminManagementTest extends TestCase
@@ -333,5 +339,136 @@ class AdminManagementTest extends TestCase
         $passwordResponse->assertRedirect();
         $this->editor->refresh();
         $this->assertTrue(Hash::check(self::UPDATED_PASSWORD, $this->editor->password));
+    }
+
+    public function test_manual_records_join_the_public_intake_lists(): void
+    {
+        Notification::fake();
+        $client = [
+            'name' => 'Website prospect',
+            'company_name' => 'Example Brand',
+            'email' => 'website-client@example.test',
+            'phone' => '+1 555 0100',
+            'goal' => 'Product launch',
+            'budget' => '50k',
+            'details' => 'Planning a new creator campaign.',
+        ];
+        $creator = [
+            'name' => 'Website creator',
+            'email' => 'website-creator@example.test',
+            'handle' => '@website',
+            'follower_count' => 20000,
+            'preferred_contact' => 'Email',
+        ];
+
+        $this->postJson(route('contact.store'), $client)->assertOk();
+        $this->postJson(route('creators.store'), $creator)->assertOk();
+        $this->postJson(route('newsletter.store'), ['email' => 'website-subscriber@example.test'])->assertOk();
+
+        $this->actingAsInPortal($this->editor);
+
+        $this->post(route('admin.strategy-calls.store'), [
+            'name' => 'Manual prospect', 'email' => 'manual-client@example.test', 'status' => 'closed',
+        ] + $client)->assertRedirect(route('admin.strategy-calls.index'));
+        $this->post(route('admin.creators.store'), [
+            'name' => 'Manual creator', 'email' => 'manual-creator@example.test', 'handle' => '@manual', 'status' => 'active',
+        ] + $creator)->assertRedirect(route('admin.creators.index'));
+        $this->post(route('admin.subscribers.store'), [
+            'email' => 'Manual-Subscriber@Example.Test', 'consent' => '1', 'ip_address' => '192.0.2.1',
+        ])->assertRedirect(route('admin.subscribers.index'));
+
+        $this->get(route('admin.strategy-calls.index'))->assertOk()->assertSeeText('Add client')
+            ->assertSeeText('Website prospect')->assertSeeText('Manual prospect');
+        $this->get(route('admin.creators.index'))->assertOk()->assertSeeText('Add creator')
+            ->assertSeeText('Website creator')->assertSeeText('Manual creator');
+        $this->get(route('admin.subscribers.index'))->assertOk()->assertSeeText('Add subscriber')
+            ->assertSeeText('website-subscriber@example.test')->assertSeeText('manual-subscriber@example.test');
+        $this->assertDatabaseHas('strategy_calls', ['email' => 'manual-client@example.test', 'status' => 'pending']);
+        $this->assertDatabaseHas('creator_applications', [
+            'email' => 'manual-creator@example.test', 'status' => 'pending', 'audience_size' => '15k-75k', 'platform' => 'x',
+        ]);
+        $this->assertDatabaseHas('newsletter_subscriptions', [
+            'email' => 'manual-subscriber@example.test', 'status' => 'subscribed', 'ip_address' => null,
+        ]);
+        $this->assertDatabaseCount('users', 4);
+        Notification::assertNothingSent();
+    }
+
+    public function test_only_editors_and_admins_can_add_records_and_subscriber_consent_is_required(): void
+    {
+        $this->actingAsInPortal($this->viewer);
+
+        foreach (['strategy-calls', 'creators', 'subscribers'] as $area) {
+            $this->post(route("admin.{$area}.store"))->assertForbidden();
+        }
+        $this->get(route('admin.strategy-calls.index'))->assertOk()->assertDontSeeText('Add client');
+        $this->get(route('admin.creators.index'))->assertOk()->assertDontSeeText('Add creator');
+        $this->get(route('admin.subscribers.index'))->assertOk()->assertDontSeeText('Add subscriber');
+
+        $this->actingAsInPortal($this->editor);
+        $this->postJson(route('admin.subscribers.store'), ['email' => 'opt-out@example.test'])
+            ->assertUnprocessable()->assertJsonValidationErrors('consent');
+        $this->assertDatabaseCount('newsletter_subscriptions', 0);
+
+        $this->postJson(route('newsletter.store'), ['email' => 'opt-out@example.test'])->assertOk();
+        $subscriber = NewsletterSubscription::query()->sole();
+        $this->patch(route('admin.subscribers.toggle', $subscriber))->assertRedirect();
+        $this->postJson(route('admin.subscribers.store'), ['email' => 'OPT-OUT@example.test', 'consent' => '1'])
+            ->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->assertDatabaseHas('newsletter_subscriptions', ['email' => 'opt-out@example.test', 'status' => 'unsubscribed']);
+    }
+
+    public function test_portal_signups_are_visible_with_the_existing_access_permissions(): void
+    {
+        Notification::fake();
+
+        $portalHistoryRoutes = [
+            'admin.strategy-calls.access' => Portal::Client,
+            'admin.strategy-calls.partner-access' => Portal::Partner,
+            'admin.creators.access' => Portal::Influencer,
+        ];
+        foreach ($portalHistoryRoutes as $portal) {
+            $this->post(route($portal->routeName('signup.submit')), [
+                'name' => ucfirst($portal->value).' portal applicant',
+                'email' => $portal->value.'-portal@example.test',
+            ])->assertRedirect()->assertSessionDoesntHaveErrors();
+        }
+
+        $this->actingAsInPortal($this->editor);
+        foreach (array_keys($portalHistoryRoutes) as $route) {
+            $this->get(route($route))->assertForbidden();
+        }
+
+        $this->actingAsWithMfa($this->admin)->get(route('admin.strategy-calls.index'))->assertOk()
+            ->assertSee(route('admin.strategy-calls.access'))->assertSee(route('admin.strategy-calls.partner-access'));
+        $this->get(route('admin.creators.index'))->assertOk()->assertSee(route('admin.creators.access'));
+
+        foreach ($portalHistoryRoutes as $route => $portal) {
+            $history = $this->get(route($route))->assertOk()
+                ->assertSeeText(ucfirst($portal->value).' portal applicant')->assertSeeText('Pending verification')
+                ->assertSee(route('admin.onboarding.index', ['portal' => $portal->value]));
+            foreach (array_diff(array_keys($portalHistoryRoutes), [$route]) as $otherRoute) {
+                $history->assertDontSeeText(ucfirst($portalHistoryRoutes[$otherRoute]->value).' portal applicant');
+            }
+        }
+
+        OnboardingRequest::query()->update(['status' => OnboardingStatus::PendingApproval->value, 'verified_at' => now()]);
+        $this->get(route('admin.onboarding.index', ['portal' => 'partner']))->assertOk()
+            ->assertSeeText('Partner portal applicant')->assertDontSeeText('Client portal applicant')
+            ->assertDontSeeText('Influencer portal applicant');
+    }
+
+    public function test_forms_and_telemetry_navigation_contains_the_three_intake_lists(): void
+    {
+        $response = $this->actingAsInPortal($this->viewer)->get(route('admin.strategy-calls.index'))->assertOk();
+        $document = new DOMDocument;
+        $document->loadHTML($response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
+        $labels = (new DOMXPath($document))->query(
+            '//nav//p[normalize-space(.)="Forms & Telemetry"]/following-sibling::ul[1]/li/a/span[@class="fw-nav-label"]'
+        );
+
+        $this->assertSame(['Creators', 'Clients', 'Subscribers'], array_map(
+            static fn ($label) => trim($label->textContent), iterator_to_array($labels)
+        ));
     }
 }

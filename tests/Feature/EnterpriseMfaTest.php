@@ -147,6 +147,32 @@ class EnterpriseMfaTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_remember_me_is_issued_only_after_mfa_and_restores_the_verified_session(): void
+    {
+        config(['session.driver' => 'database', 'session.connection' => null]);
+        $account = $this->account(User::ROLE_ADMIN);
+        $this->enrollPasskey($account);
+        $codes = app(MultiFactorRecoveryCodes::class)->issue($account);
+        $remember = config('session.cookie').'-remember';
+
+        $this->post('/admin/login', ['email' => $account->email, 'password' => self::PASSWORD, 'remember' => '1'])
+            ->assertRedirect(route('mfa.show'))->assertCookieMissing($remember);
+        $this->assertGuest();
+
+        $this->withCookie(config('session.cookie'), session()->getId());
+        $cookie = $this->post(route('mfa.recovery'), ['recovery_code' => $codes[0]])
+            ->assertRedirect(route('admin.dashboard'))->getCookie($remember, false);
+        $this->assertNotNull($cookie);
+
+        $this->app['auth']->forgetGuards();
+        $this->app['cookie']->flushQueuedCookies();
+        session()->flush();
+        session()->setId(null);
+        $this->withCookie(config('session.cookie'), session()->getId())->withUnencryptedCookie($remember, $cookie->getValue())
+            ->get('/admin/dashboard')->assertOk()->assertSessionHas('mfa.verified.user_id', $account->id);
+        $this->assertAuthenticatedAs($account);
+    }
+
     private function assertPermittedDashboard(string $mode): void
     {
         OnboardingRequest::query()->create([

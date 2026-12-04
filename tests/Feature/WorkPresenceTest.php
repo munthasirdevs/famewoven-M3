@@ -127,6 +127,22 @@ class WorkPresenceTest extends TestCase
         $this->assertDatabaseHas('work_presence', ['user_id' => $assignee->id, 'auth_epoch' => $assignee->auth_epoch, 'interacted_at' => null]);
     }
 
+    public function test_project_contacts_keep_the_response_shape_across_bounded_pages(): void
+    {
+        $owner = $this->staff(User::ROLE_EDITOR);
+        $project = $this->project($owner);
+        for ($index = 1; $index <= 25; $index++) {
+            $assignee = $this->staff(User::ROLE_VIEWER);
+            $assignee->update(['name' => sprintf('Contact %02d', $index)]);
+            $this->task($project, ['assignee_user_id' => $assignee->id]);
+        }
+
+        $this->actingAsWithMfa($owner);
+        $this->contacts($project)->assertOk()->assertJsonCount(25, 'contacts')->assertHeader('X-Contacts-Has-More', '1');
+        $this->getJson(route('admin.work.presence.project', ['project' => $project, 'contacts_page' => 2]), ['Sec-Fetch-Mode' => 'cors'])
+            ->assertOk()->assertJsonCount(1, 'contacts')->assertHeader('X-Contacts-Has-More', '0');
+    }
+
     public function test_unavailable_presence_storage_returns_unknown_without_mutating_task_state(): void
     {
         $owner = $this->staff(User::ROLE_EDITOR);

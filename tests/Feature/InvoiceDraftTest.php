@@ -23,11 +23,20 @@ class InvoiceDraftTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_invoice_index_renders_the_editable_sheet_and_creates_a_draft_only_when_requested(): void
+    public function test_invoice_register_opens_a_separate_editor_and_creates_a_draft_only_when_requested(): void
     {
         $this->actingAsWithMfa($this->owner());
         $url = route('admin.invoices.index');
-        $page = $this->get($url)->assertOk()->assertSeeText('Light mode')->assertSeeText('Dark mode')
+        $register = $this->get($url)->assertOk()
+            ->assertSeeTextInOrder(['Drafts', 'New entry', 'Search', 'Invoice list'])
+            ->assertSee(route('admin.invoices.create'))
+            ->assertSee('type="search"', false)
+            ->assertDontSee('data-invoice-draft-editor', false)
+            ->assertDontSee('aria-label="Billing sections"', false);
+        $this->assertPrivateNoStore($register);
+
+        $page = $this->get(route('admin.invoices.create'))->assertOk()->assertSeeText('Light mode')->assertSeeText('Dark mode')
+            ->assertSeeTextInOrder(['Income', 'Expense', 'Pending', 'Paid'])
             ->assertSeeText('Save draft')->assertSeeText('Preview')->assertSeeText('Create invoice');
         $this->assertPrivateNoStore($page);
         $html = $this->html($page);
@@ -41,18 +50,24 @@ class InvoiceDraftTest extends TestCase
         $this->postJson(route('admin.invoice-drafts.store'), ['creation_id' => $creationId])->assertCreated()->assertExactJson($created->json());
         $this->assertDatabaseCount('invoice_drafts', 1);
 
-        $document = array_replace($page->viewData('invoiceEditor')['draft']->document, [
+        $document = array_replace($page->viewData('draft')->document, [
             'customer_name' => 'Inline editor customer',
             'invoice_number' => 'fw-inline-01',
             'invoice_theme' => 'dark',
         ]);
         $this->patchJson($created->json('save_url'), $this->draftPayload(1, $document))
             ->assertOk()->assertJsonPath('revision', 2);
-        $this->get($created->json('editor_url'))->assertOk()
-            ->assertSee('data-invoice-theme="dark"', false)->assertSee('FW-INLINE-01')->assertSee('Inline editor customer');
-        $this->get($created->json('preview_url'))->assertOk()->assertSeeText('Inline editor customer');
+        $paidEditorUrl = $created->json('editor_url').'?payment_state=paid';
+        $this->get($paidEditorUrl)->assertOk()
+            ->assertSee('data-invoice-theme="dark"', false)->assertSee('FW-INLINE-01')->assertSee('Inline editor customer')
+            ->assertSee('name="payment_state" form="invoice-issue-form" value="paid" checked', false);
+        $this->get($created->json('preview_url').'?payment_state=paid')->assertOk()
+            ->assertSeeText('Inline editor customer')->assertSee($paidEditorUrl);
         $this->get(route('admin.invoices.index', ['view' => 'register']))->assertOk()
             ->assertDontSee('data-invoice-draft-editor', false)->assertSeeText('Invoice list');
+        $this->get(route('admin.invoices.create', ['entry_type' => 'expense', 'payment_state' => 'paid']))->assertOk()
+            ->assertSee('name="payment_state" form="finance-expense-form" value="paid" checked', false)
+            ->assertSeeText('Record expense')->assertDontSee('data-invoice-draft-editor', false);
         $this->assertDatabaseCount('invoices', 0);
     }
 
@@ -64,10 +79,8 @@ class InvoiceDraftTest extends TestCase
         $this->actingAsWithMfa($this->owner());
         $index = $this->get(route('admin.invoice-drafts.index'))->assertOk();
         $this->assertPrivateNoStore($index);
-        $createForm = $this->html($index)->query('//form[@data-invoice-draft-create]');
-        $this->assertCount(1, $createForm);
-        $this->assertSame('post', strtolower($createForm->item(0)->getAttribute('method')));
-        $this->assertSame(route('admin.invoice-drafts.store'), $createForm->item(0)->getAttribute('action'));
+        $this->assertCount(1, $this->html($index)->query('//a[@href="'.route('admin.invoices.create').'"]'));
+        $index->assertDontSee('aria-label="Billing sections"', false);
         $creationId = Str::uuid()->toString();
         $draftId = $this->createDraft($creationId);
         $this->assertSame($draftId, $this->createDraft($creationId));

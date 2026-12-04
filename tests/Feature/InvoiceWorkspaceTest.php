@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Enums\Portal;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\FinanceService;
+use App\Support\InvoiceWorkspace;
 use Carbon\CarbonImmutable;
 use DOMDocument;
 use DOMXPath;
@@ -58,6 +60,8 @@ class InvoiceWorkspaceTest extends TestCase
             return $allowFinance && $candidate->is($financeReader);
         });
         $this->actingAsWithMfa($financeReader)->get($detail)->assertOk()->assertSee('INV-STAFF-READ-FIXTURE');
+        $this->get(route('admin.invoices.create'))->assertForbidden();
+        $this->get(route('admin.invoices.create', ['entry_type' => 'expense']))->assertOk()->assertSeeText('Record expense');
         $allowFinance = false;
         $this->get($index)->assertForbidden()->assertDontSee('INV-STAFF-READ-FIXTURE');
         $this->get($detail)->assertForbidden()->assertDontSee('INV-STAFF-READ-FIXTURE');
@@ -162,11 +166,12 @@ class InvoiceWorkspaceTest extends TestCase
         $this->assertSame('verification_required', $rows[$legacy]->payment_state);
         $this->assertNull($rows[$legacy]->outstanding);
 
-        $totals = $response->viewData('currencyTotals');
+        $asOf = now()->toDateTimeString();
+        $totals = InvoiceWorkspace::currencyTotals(InvoiceWorkspace::scope(null, $asOf), $asOf);
         $this->assertEqualsCanonicalizing(['EUR', 'USD'], array_keys($totals));
         $this->assertSame(['issued_total' => '10.40', 'outstanding' => '0.20', 'unverified_count' => 0], $totals['USD']);
         $this->assertSame(['issued_total' => '12.20', 'outstanding' => null, 'unverified_count' => 1], $totals['EUR']);
-        $response->assertSee('data-invoice-currency="USD"', false)->assertSee('data-invoice-currency="EUR"', false)
+        $response->assertDontSeeText('Totals by currency')
             ->assertSeeText('Verification required')->assertDontSee('9999.99')->assertDontSee('9,999.99');
         $this->assertDatabaseHas('invoices', ['id' => $unpaid, 'balance_due' => '9999.99']);
     }
@@ -188,7 +193,7 @@ class InvoiceWorkspaceTest extends TestCase
         $this->actingAsWithMfa($this->account(User::ROLE_SUPER_ADMIN));
         $result = $this->get(route('admin.invoices.index', $query))->assertOk();
         $this->assertEqualsCanonicalizing([$start, $end], $result->viewData('invoices')->pluck('id')->all());
-        $this->assertSame(['issued_total' => '24.68', 'outstanding' => '24.68', 'unverified_count' => 0], $result->viewData('currencyTotals')['USD']);
+        $result->assertSee('name="q"', false)->assertSee('"North_10%!"', false);
         $this->get(route('admin.invoices.index', ['q' => 'INV-FILTER-START']))->assertOk()
             ->assertViewHas('invoices', fn ($invoices): bool => $invoices->pluck('id')->all() === [$start]);
     }
@@ -265,6 +270,77 @@ class InvoiceWorkspaceTest extends TestCase
         } finally {
             Schema::rename('invoices_outage_fixture', 'invoices');
         }
+    }
+
+    public function test_staff_register_filters_invoices_and_expenses_and_only_offers_safe_completions(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-06-02 10:00:00'));
+        $owner = $this->account(User::ROLE_SUPER_ADMIN);
+        $pending = $this->invoice('INV-OPEN');
+        $paid = $this->invoice('INV-CONFIRMED', ['status' => 'paid', 'paid_amount' => '5.00', 'balance_due' => '0.00']);
+        $this->invoice('INV-LEGACY-PAID', ['status' => 'paid', 'paid_amount' => '5.00', 'balance_due' => '0.00']);
+        $awaiting = $this->invoice('INV-AWAITING-RECEIPT');
+        $legacyPending = $this->invoice('INV-LEGACY-OPEN');
+        DB::table('finance_ledger_events')->insert([
+            'workspace_id' => Workspace::defaultId(),
+            'event_key' => 'issue:'.$pending,
+            'event_type' => 'issue',
+            'invoice_id' => $pending,
+            'debit_account' => 'accounts_receivable',
+            'credit_account' => 'earned_revenue',
+            'currency' => 'USD',
+            'amount' => '5.00',
+            'reason' => 'Issued register fixture',
+            'created_at' => now(),
+        ]);
+        $this->payment($paid, '5.00', 'USD', confirmed: true);
+        $this->payment($awaiting, '2.00', 'USD', confirmed: false);
+
+        $finance = app(FinanceService::class);
+        $expenseData = [
+            'incurred_date' => '2026-06-02',
+            'amount' => '25.00',
+            'currency' => 'BDT',
+            'description' => 'Production expense',
+        ];
+        $unpaidExpense = $finance->createExpense($owner, $expenseData + ['vendor_name' => 'Awaiting supplier']);
+        $paidExpense = $finance->createExpense($owner, $expenseData + ['vendor_name' => 'Settled supplier']);
+        $finance->approveAndPostExpense($owner, $paidExpense->id);
+
+        $this->actingAsWithMfa($owner);
+        $pendingPage = $this->get(route('admin.invoices.index', ['payment' => 'pending']))->assertOk();
+        $this->assertEqualsCanonicalizing([$pending, $awaiting, $legacyPending], $pendingPage->viewData('invoices')->pluck('id')->all());
+        $this->assertNull($pendingPage->viewData('expenses'));
+        $pendingPage
+            ->assertSee('data-completion-amount="5.00"', false)
+            ->assertSee(route('admin.invoices.complete-payment', $pending))
+            ->assertDontSee(route('admin.invoices.complete-payment', $awaiting))
+            ->assertDontSee(route('admin.invoices.complete-payment', $legacyPending))
+            ->assertSeeText('Review payment');
+
+        $paidPage = $this->get(route('admin.invoices.index', ['payment' => 'paid']))->assertOk();
+        $this->assertSame([$paid], $paidPage->viewData('invoices')->pluck('id')->all());
+        $this->assertNull($paidPage->viewData('expenses'));
+        $paidPage->assertSee('data-register-status="paid"', false)->assertDontSee('data-billing-complete ', false);
+        $pendingExpenses = $this->get(route('admin.invoices.index', ['entry_type' => 'expense', 'payment' => 'pending', 'q' => 'Awaiting supplier']))->assertOk()
+            ->assertSeeText('Awaiting supplier')->assertDontSee('INV-OPEN')->assertDontSeeText('Settled supplier')
+            ->assertSee(route('admin.finance.expenses.approve', $unpaidExpense->id));
+        $this->assertSame([$unpaidExpense->id], $pendingExpenses->viewData('expenses')->pluck('id')->all());
+        $paidExpenses = $this->get(route('admin.invoices.index', ['entry_type' => 'expense', 'payment' => 'paid']))->assertOk();
+        $this->assertSame([$paidExpense->id], $paidExpenses->viewData('expenses')->pluck('id')->all());
+        $this->get(route('admin.invoices.index', ['entry_type' => 'income']))->assertOk()
+            ->assertSee('INV-OPEN')->assertDontSeeText('Awaiting supplier');
+
+        $this->post(route('admin.invoices.complete-payment', $pending), [
+            'expected_outstanding' => '5.00', 'register_entry_type' => 'income', 'register_payment' => 'pending',
+        ], ['Referer' => url('/')])->assertRedirect(route('admin.invoices.index', [
+            'view' => 'register', 'entry_type' => 'income', 'payment' => 'pending',
+        ]))->assertSessionHasNoErrors();
+        $this->post(route('admin.finance.expenses.approve', $unpaidExpense->id), [
+            'register_entry_type' => 'expense', 'register_payment' => 'pending',
+        ], ['Referer' => url('/')])->assertRedirect(route('admin.invoices.index', [
+            'view' => 'register', 'entry_type' => 'expense', 'payment' => 'pending',
+        ]))->assertSessionHasNoErrors();
     }
 
     private function account(string $role): User

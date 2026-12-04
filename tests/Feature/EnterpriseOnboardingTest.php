@@ -36,18 +36,20 @@ class EnterpriseOnboardingTest extends TestCase
     public function test_expired_session_cannot_authorize_an_existing_identity_to_accept_an_invitation(): void
     {
         Notification::fake();
-        $this->freezeSecond();
+        $start = $this->freezeSecond();
         $administrator = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
         $client = User::factory()->create(['role' => 'client']);
         $url = $this->inviteStaff($administrator, $client->email);
+        $invitation = OnboardingRequest::query()->sole();
+        $invitation->update(['expires_at' => $start->copy()->addDays(8)]);
         $this->post('/admin/logout');
         $this->post('/client/login', ['email' => $client->email, 'password' => 'password'])->assertRedirect('/client');
 
-        $this->travel(30)->minutes();
+        $this->travelTo($start->copy()->addDays(7));
         $this->from($url)->post($url)->assertRedirect()->assertSessionHasErrors('current_password');
         $this->assertGuest();
         $this->assertFalse($client->hasRole(User::ROLE_EDITOR));
-        $this->assertSame(OnboardingStatus::PendingVerification, OnboardingRequest::query()->sole()->status);
+        $this->assertSame(OnboardingStatus::PendingVerification, $invitation->refresh()->status);
     }
 
     public function test_staff_role_is_granted_only_after_the_invited_address_is_verified(): void

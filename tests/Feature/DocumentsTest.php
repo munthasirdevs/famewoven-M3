@@ -13,6 +13,32 @@ class DocumentsTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_document_search_paginates_summaries_without_fetching_document_bodies(): void
+    {
+        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $docs = app(DocumentService::class);
+
+        for ($index = 1; $index <= 27; $index++) {
+            $document = $docs->createDocument($owner, "Project document {$index}", '<p>Quarterly scope</p>');
+            DB::table('documents')->where('id', $document->id)->update(['updated_at' => now()->addSeconds($index)]);
+        }
+        $docs->createDocument($owner, 'Unrelated document', '<p>Other material</p>');
+
+        $this->actingAsWithMfa($owner)->get(route('admin.documents.index', ['q' => 'Quarterly']))
+            ->assertOk()
+            ->assertSee('Project document 27')
+            ->assertDontSee('Project document 1</h3>', false)
+            ->assertViewHas('documents', static fn ($page): bool => $page->count() === 25
+                && $page->hasMorePages()
+                && ! property_exists($page->items()[0], 'content_html'));
+
+        $this->get(route('admin.documents.index', ['q' => 'Quarterly', 'page' => 2]))
+            ->assertOk()
+            ->assertSee('Project document 1</h3>', false)
+            ->assertDontSee('Unrelated document')
+            ->assertViewHas('documents', static fn ($page): bool => $page->count() === 2);
+    }
+
     public function test_document_lifecycle_html_sanitization_pdf_white_page_and_word_cap(): void
     {
         $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
