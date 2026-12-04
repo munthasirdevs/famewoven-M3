@@ -2,6 +2,12 @@
   @push('styles')
     <style>
       .invoice-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+      .invoice-register-disclosure { width: min(100%, 62rem); box-sizing: border-box; margin: 1.25rem auto 0; }
+      .invoice-register-disclosure summary { font-weight: 700; }
+      .invoice-register-disclosure[open] summary { margin-block-end: 1rem; }
+      .invoice-register-disclosure { width: min(100%, 62rem); box-sizing: border-box; margin: 1.25rem auto 0; }
+      .invoice-register-disclosure summary { font-weight: 700; }
+      .invoice-register-disclosure[open] summary { margin-block-end: 1rem; }
       .invoice-workspace h2 { margin: 0; font-size: 1.125rem; font-weight: 700; }
       .invoice-workspace p { margin: 0; }
       .invoice-workspace a { overflow-wrap: anywhere; }

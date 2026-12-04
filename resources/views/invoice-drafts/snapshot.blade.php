@@ -2,6 +2,8 @@
   $label = $version === 'winning' ? 'Saved revision '.$conflict->current_revision : 'Proposed version';
   $display = static fn (string $value): string => trim($value) === '' ? 'Not entered' : $value;
   $fields = [
+      'invoice_number' => 'Invoice number',
+      'invoice_theme' => 'Invoice appearance',
       'customer_name' => 'Customer name',
       'customer_contact_name' => 'Contact name',
       'customer_billing_email' => 'Billing email',
@@ -10,7 +12,6 @@
       'customer_reference' => 'Customer reference',
       'project_reference' => 'Project reference',
       'currency' => 'Currency code',
-      'layout' => 'Layout',
       'issue_date' => 'Issue date',
       'due_date' => 'Due date',
       'service_start_date' => 'Service start date',
@@ -18,6 +19,11 @@
       'calculation_policy' => 'Calculation policy ID',
       'discount_kind' => 'Discount type',
       'discount_value' => 'Discount value',
+      'payment_platform' => 'Bank / platform',
+      'payment_account_name' => 'Account holder name',
+      'payment_account_reference' => 'Account no. / IBAN / email',
+      'prepared_by' => 'Prepared by',
+      'authorized_by' => 'Authorized by',
   ];
 @endphp
 
@@ -35,7 +41,7 @@
     @foreach ($fields as $field => $label)
       <div>
         <dt>{{ $label }}</dt>
-        <dd class="draft-text" data-draft-snapshot-field="{{ $field }}">{{ $field === 'layout' ? (\App\Support\InvoiceTemplates::LAYOUTS[$snapshot['layout']]['name'] ?? 'Standard') : $display($snapshot[$field]) }}</dd>
+        <dd class="draft-text" data-draft-snapshot-field="{{ $field }}">{{ $display($snapshot[$field]) }}</dd>
       </div>
     @endforeach
   </dl>

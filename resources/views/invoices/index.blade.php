@@ -8,11 +8,17 @@
 @php($invoiceIndexUrl = route($portal->routeName('invoices.index')))
 
 @section('content')
+  @if ($invoiceEditor !== null)
+    @include('invoice-drafts.editor', $invoiceEditor)
+  @endif
   <div class="invoice-workspace" data-invoice-register>
     @if ($invoiceAudience === 'staff')
       @canany(['manage-invoice-templates', 'manage-invoice-drafts'])
         <div class="invoice-actions">
           @can('manage-invoice-drafts')
+            @if ($invoiceEditor === null)
+              <a class="workspace-action workspace-action--primary" href="{{ $invoiceIndexUrl }}">New invoice</a>
+            @endif
             <a class="workspace-action" href="{{ route('admin.invoice-drafts.index') }}">Invoice drafts</a>
           @endcan
           @can('manage-invoice-templates')
@@ -21,7 +27,6 @@
         </div>
       @endcanany
     @endif
-    @include('invoices.filters')
 
     @if (count($currencyTotals) > 0)
       <section class="workspace-panel invoice-register" aria-labelledby="invoice-totals-heading">

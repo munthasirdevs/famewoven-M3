@@ -32,7 +32,7 @@ class InvoiceTemplateController extends Controller
     {
         return $this->inAdminPortal($request, function (): Response {
             $workspaceId = Workspace::defaultId();
-            $templates = array_map(fn (string $layout): array => InvoiceTemplates::template($workspaceId, $layout, includeHistory: true), array_keys(InvoiceTemplates::LAYOUTS));
+            $templates = [InvoiceTemplates::template($workspaceId, 'standard', includeHistory: true)];
 
             return $this->view('index', ['templates' => $templates]);
         });

@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Enums\Portal;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\InvoiceLifecycleService;
 use App\Services\PortalSession;
 use App\Support\InvoiceCalculationPolicies;
+use App\Support\InvoiceDocument;
 use App\Support\InvoiceDrafts;
 use App\Support\InvoiceTemplates;
 use Closure;
@@ -30,6 +32,11 @@ class InvoiceDraftController extends Controller
     private const MAX_SNAPSHOT_BYTES = 2_000_000;
 
     private const TEXT_LIMITS = [
+        'draft.payment_platform' => 160,
+        'draft.payment_account_name' => 160,
+        'draft.payment_account_reference' => 180,
+        'draft.prepared_by' => 160,
+        'draft.authorized_by' => 160,
         'draft.customer_name' => 255,
         'draft.customer_billing_address' => 1000,
         'draft.customer_contact_name' => 255,
@@ -44,6 +51,11 @@ class InvoiceDraftController extends Controller
     ];
 
     private const SINGLE_LINE_FIELDS = [
+        'draft.payment_platform',
+        'draft.payment_account_name',
+        'draft.payment_account_reference',
+        'draft.prepared_by',
+        'draft.authorized_by',
         'draft.customer_contact_name',
         'draft.customer_billing_email',
         'draft.customer_tax_id',
@@ -52,6 +64,8 @@ class InvoiceDraftController extends Controller
     ];
 
     private const STRUCTURED_FIELDS = [
+        'draft.invoice_number',
+        'draft.invoice_theme',
         'draft.customer_billing_email',
         'draft.currency',
         'draft.layout',
@@ -82,6 +96,18 @@ class InvoiceDraftController extends Controller
             $data = $this->validateBody($this->body($request), ['creation_id' => ['required', 'string', 'uuid']], 'creation_id', route('admin.invoice-drafts.index'));
             $id = $this->mutate($actor, fn (int $workspaceId, int $actorId): string => InvoiceDrafts::create($workspaceId, $actorId, strtolower($data['creation_id'])));
 
+            if ($request->expectsJson()) {
+                $draftRoute = ['draft' => $id];
+
+                return response()->json([
+                    'save_url' => route('admin.invoice-drafts.autosave', $draftRoute),
+                    'preview_url' => route('admin.invoice-drafts.preview', $draftRoute),
+                    'issue_url' => route('admin.invoice-drafts.issue', $draftRoute),
+                    'conflict_url' => route('admin.invoice-drafts.conflicts.show', $draftRoute + ['save' => 'SAVE-ID']),
+                    'editor_url' => route('admin.invoices.index', $draftRoute),
+                ], 201, InvoiceDrafts::HEADERS);
+            }
+
             return $this->editRedirect($id);
         });
     }
@@ -90,14 +116,7 @@ class InvoiceDraftController extends Controller
     {
         return $this->inAdminPortal($request, function () use ($draft): Response {
             $workspaceId = Workspace::defaultId();
-            $record = InvoiceDrafts::record($workspaceId, strtolower($draft));
-
-            return $this->view('edit', [
-                'draft' => InvoiceDrafts::presentation($record),
-                'layouts' => array_map(static fn (array $layout): string => $layout['name'], InvoiceTemplates::LAYOUTS),
-                'calculationPolicies' => InvoiceCalculationPolicies::choices($workspaceId),
-                'draftConflicts' => InvoiceDrafts::conflictHistory($record),
-            ]);
+            return $this->view('edit', InvoiceDrafts::editor($workspaceId, InvoiceDrafts::record($workspaceId, strtolower($draft))));
         });
     }
 
@@ -110,6 +129,8 @@ class InvoiceDraftController extends Controller
             return $this->view('preview', [
                 'draft' => $saved,
                 'template' => InvoiceTemplates::template($workspaceId, $saved->document['layout']),
+                'suggestedInvoiceNumber' => app(InvoiceLifecycleService::class)->nextInvoiceNumber($workspaceId),
+                'seller' => InvoiceDocument::seller($workspaceId),
             ] + InvoiceCalculationPolicies::preview($workspaceId, $saved->document));
         });
     }
@@ -150,7 +171,11 @@ class InvoiceDraftController extends Controller
                 'revision' => (int) $receipt->current_revision,
                 'saved_at' => Date::parse($receipt->created_at)->toIso8601String(),
                 'save_id' => $receipt->save_id,
-            ], 200, InvoiceDrafts::HEADERS);
+            ] + ($request->header('X-Invoice-Sheet') === '1' ? InvoiceCalculationPolicies::preview(
+                Workspace::defaultId(),
+                array_replace(InvoiceDrafts::DOCUMENT, array_filter($data['draft'], static fn ($value) => $value !== null),
+                    ['currency' => strtoupper($data['draft']['currency'] ?? '')]),
+            ) : []), 200, InvoiceDrafts::HEADERS);
         });
     }
 
@@ -308,6 +333,8 @@ class InvoiceDraftController extends Controller
             'save_id' => ['required', 'string', 'uuid'],
             'draft' => ['required', 'array:'.implode(',', array_keys(InvoiceDrafts::DOCUMENT))],
             ...$text,
+            'draft.invoice_number' => ['nullable', 'string', 'max:50', 'regex:/\A[A-Za-z0-9][A-Za-z0-9._-]*\z/'],
+            'draft.invoice_theme' => ['nullable', 'string', Rule::in(['light', 'dark'])],
             'draft.currency' => ['nullable', 'string', 'regex:/\A[A-Za-z]{3}\z/'],
             'draft.layout' => ['nullable', 'string', Rule::in(array_keys(InvoiceTemplates::LAYOUTS))],
             'draft.issue_date' => ['nullable', 'string', 'date_format:Y-m-d'],

@@ -15,19 +15,13 @@
       @foreach ($templates as $template)
         <li class="workspace-panel template-stack" data-invoice-template="{{ $template['layout'] }}">
           <div>
-            <h2>{{ $template['name'] }}</h2>
-            <p class="template-muted">
-              @switch($template['layout'])
-                @case('standard') Billing details followed by line items and totals. @break
-                @case('detailed') More room for service descriptions and billing details. @break
-                @case('compact') Condensed billing details and line items. @break
-              @endswitch
-            </p>
+            <h2>Famewoven invoice</h2>
+            <p class="template-muted">The shared layout for light and dark invoices.</p>
           </div>
 
           <p>{{ $template['revision'] === 0 ? 'Default layout' : 'Current published revision '.$template['revision'] }}</p>
           <div class="template-actions">
-            <a class="workspace-action workspace-action--primary" href="{{ route('admin.invoice-templates.edit', ['layout' => $template['layout']]) }}">Edit {{ $template['name'] }}</a>
+            <a class="workspace-action workspace-action--primary" href="{{ route('admin.invoice-templates.edit', ['layout' => $template['layout']]) }}">Template settings</a>
           </div>
 
           @if ($template['history']->isNotEmpty())

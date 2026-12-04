@@ -15,6 +15,9 @@
 @endphp
 
 <form class="workspace-panel invoice-filter" method="GET" action="{{ $invoiceIndexUrl }}" aria-labelledby="invoice-filter-heading" data-invoice-filters>
+  @if ($isStaff)
+    <input type="hidden" name="view" value="register">
+  @endif
   <h2 id="invoice-filter-heading">Search and filter invoices</h2>
   @if ($errors->any())
     <p class="invoice-error-summary" role="alert">Check the highlighted filters and submit again.</p>

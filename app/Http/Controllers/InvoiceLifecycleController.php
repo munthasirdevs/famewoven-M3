@@ -33,6 +33,7 @@ class InvoiceLifecycleController extends Controller
 
         $validated = $request->validate([
             'issue_id' => ['required', 'uuid'],
+            'draft_revision' => ['nullable', 'integer', 'min:1'],
             'client_id' => ['nullable', 'integer', 'exists:users,id'],
             'simulate_pdf_failure' => ['nullable', 'boolean'],
         ]);
@@ -42,7 +43,8 @@ class InvoiceLifecycleController extends Controller
             strtolower($draft),
             strtolower($validated['issue_id']),
             isset($validated['client_id']) ? (int) $validated['client_id'] : null,
-            (bool) ($validated['simulate_pdf_failure'] ?? false)
+            (bool) ($validated['simulate_pdf_failure'] ?? false),
+            isset($validated['draft_revision']) ? (int) $validated['draft_revision'] : null,
         );
 
         if ($request->expectsJson()) {

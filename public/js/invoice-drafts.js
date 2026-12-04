@@ -16,6 +16,11 @@
   const validation = editor.querySelector('[data-draft-errors]');
   const errors = editor.querySelector('[data-draft-error-list]');
   const signIn = editor.querySelector('[data-draft-sign-in]');
+  const saveButton = editor.querySelector('[data-draft-save]');
+  const preview = editor.querySelector('[data-draft-preview-link]');
+  const create = editor.querySelector('[data-draft-create-invoice]');
+  const issueForm = editor.querySelector('[data-invoice-issue-form]');
+  const themeOptions = Array.from(editor.querySelectorAll('[data-invoice-theme-option]'));
   const fields = new Map(Array.from(form.querySelectorAll('[data-draft-field]'), (field) => [field.dataset.draftField, field]));
   const actionLabels = { duplicate: 'Duplicate', up: 'Move up', down: 'Move down', remove: 'Remove' };
   const lineLimit = 100;
@@ -29,6 +34,7 @@
   let paused = false;
   let stopped = false;
   let warn = false;
+  let afterSave;
 
   function sameOriginUrl(raw) {
     try {
@@ -39,9 +45,14 @@
     }
   }
 
-  const endpoint = sameOriginUrl(editor.dataset.draftSaveUrl);
-  const conflictPattern = editor.dataset.draftConflictUrl;
-  if (!endpoint || !conflictPattern?.includes('SAVE-ID') || !sameOriginUrl(conflictPattern)
+  let endpoint = editor.dataset.draftSaveUrl ? sameOriginUrl(editor.dataset.draftSaveUrl) : null;
+  let conflictPattern = editor.dataset.draftConflictUrl;
+  let previewTarget = preview.getAttribute('href');
+  let savedEditorUrl;
+  const storeUrl = editor.dataset.draftStoreUrl ? sameOriginUrl(editor.dataset.draftStoreUrl) : null;
+  const creationId = editor.dataset.draftCreationId;
+  const usableDraft = endpoint && conflictPattern?.includes('SAVE-ID') && sameOriginUrl(conflictPattern);
+  if ((!usableDraft && !(storeUrl && creationId))
     || !Number.isSafeInteger(revision) || revision < 0 || !globalThis.crypto?.randomUUID) {
     announce('failed', 'Save failed. Reload the draft in a supported browser to edit.');
     return;
@@ -54,10 +65,13 @@
   function snapshot() {
     const data = Object.fromEntries(Array.from(fields, ([name, field]) => [name, field.value]));
     if (/^[A-Za-z]{3}$/.test(data.currency)) data.currency = data.currency.toUpperCase();
-    data.items = Array.from(lines.children, (line) => ({
-      id: line.dataset.lineId,
-      ...Object.fromEntries(lineFields(line)),
-    }));
+    const number = fields.get('invoice_number');
+    if (number && number.value === number.dataset.invoiceNumberSuggestion) data.invoice_number = '';
+    data.items = Array.from(lines.children).flatMap((line) => {
+      const values = Object.fromEntries(lineFields(line));
+      if (line.hasAttribute('data-draft-placeholder') && Object.values(values).every((value) => value.trim() === '')) return [];
+      return [{ id: line.dataset.lineId, ...values }];
+    });
     return JSON.stringify(data);
   }
 
@@ -111,11 +125,12 @@
     });
   }
 
-  function addLine(source) {
+  function addLine(source, initial = false) {
     if (lines.children.length >= lineLimit) return;
 
     const line = lineTemplate.content.firstElementChild.cloneNode(true);
     line.dataset.lineId = globalThis.crypto.randomUUID();
+    if (initial) line.setAttribute('data-draft-placeholder', '');
     if (source) {
       for (const [name, value] of lineFields(source)) line.querySelector('[data-line-field="' + name + '"]').value = value;
       source.after(line);
@@ -123,6 +138,7 @@
       lines.append(line);
     }
     refreshLines();
+    if (initial) return;
     line.querySelector('[data-line-field="description"]').focus();
     scheduleSave();
   }
@@ -162,6 +178,10 @@
 
     rejected = undefined;
     clearValidation();
+    if (!endpoint) {
+      announce('new', current === committed ? 'Unsaved' : 'Unsaved changes');
+      return;
+    }
     if (current === committed) {
       announce('saved', 'Saved');
       return;
@@ -169,6 +189,50 @@
 
     announce('waiting', 'Changes waiting to save');
     debounce = window.setTimeout(() => void save(), 650);
+  }
+
+  function updateAmounts(calculation, problem) {
+    for (const amount of form.querySelectorAll('[data-invoice-total]')) {
+      const value = calculation?.[amount.dataset.invoiceTotal];
+      amount.textContent = value === undefined ? '—' : value + ' ' + calculation.currency;
+    }
+    let index = 0;
+    for (const line of lines.children) {
+      const omitted = line.hasAttribute('data-draft-placeholder') && lineFields(line).every(([, value]) => value.trim() === '');
+      line.querySelector('[data-invoice-line-amount]').textContent = omitted ? '—' : (calculation?.line_amounts?.[index++] ?? '—');
+    }
+    form.querySelector('[data-invoice-calculation-problem]').textContent = problem ?? '';
+  }
+
+  function finishAction() {
+    if (!afterSave || pending || inFlight || snapshot() !== committed) return;
+    const action = afterSave;
+    afterSave = undefined;
+    if (action === 'preview') {
+      location.assign(previewTarget);
+    } else if (action === 'issue') {
+      issueForm.elements.draft_revision.value = revision;
+      create.disabled = true;
+      window.removeEventListener('beforeunload', guardLeave);
+      issueForm.requestSubmit();
+    }
+  }
+
+  function flush(action) {
+    if (paused || stopped) return;
+    const current = snapshot();
+    if (current === rejected) {
+      afterSave = undefined;
+      status.focus();
+      return;
+    }
+    afterSave = action;
+    if (endpoint && current === committed && !pending && !inFlight) {
+      announce('saved', 'Saved');
+      finishAction();
+    } else {
+      void save();
+    }
   }
 
   function writeErrors(validationErrors, attempt) {
@@ -199,6 +263,8 @@
 
   function lockEditor() {
     paused = true;
+    afterSave = undefined;
+    for (const control of [saveButton, create, ...themeOptions]) control.disabled = true;
     for (const field of form.querySelectorAll('input, textarea')) field.readOnly = true;
     for (const control of form.querySelectorAll('select, button')) control.disabled = true;
   }
@@ -230,6 +296,7 @@
     pending = undefined;
     committed = undefined;
     rejected = undefined;
+    afterSave = undefined;
     observer.disconnect();
     updateLeave('');
     clearValidation();
@@ -250,22 +317,42 @@
     signIn.hidden = !expired;
   }
 
-  async function requestSave(attempt, request) {
-    const token = form.querySelector('[name="_token"]')?.value;
-    if (!token) throw new Error('Missing CSRF token');
-
-    const response = await fetch(endpoint, {
-      method: 'PATCH',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token },
+  async function sendDraftRequest(url, method, body, token, signal) {
+    const response = await fetch(url, {
+      method,
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': token, 'X-Invoice-Sheet': '1' },
       credentials: 'same-origin',
       mode: 'same-origin',
       cache: 'no-store',
       redirect: 'error',
-      signal: request.signal,
-      body: attempt.body,
+      signal,
+      body,
     });
     if ([401, 403, 404].includes(response.status)) return { code: response.status };
     return { code: response.status, data: await response.json() };
+  }
+
+  async function requestSave(attempt, request) {
+    const token = form.querySelector('[name="_token"]')?.value;
+    if (!token) throw new Error('Missing CSRF token');
+
+    if (!endpoint) {
+      const result = await sendDraftRequest(storeUrl, 'POST', JSON.stringify({ creation_id: creationId }), token, request.signal);
+      if (result.code !== 201) return result;
+
+      const links = ['save_url', 'conflict_url', 'preview_url', 'issue_url', 'editor_url']
+        .map((key) => typeof result.data?.[key] === 'string' ? sameOriginUrl(result.data[key]) : null);
+      const [saveUrl, conflictUrl, previewUrl, issueUrl, editorUrl] = links;
+      if (links.some((url) => !url) || !conflictUrl.href.includes('SAVE-ID')) throw new Error('Invalid draft links');
+
+      endpoint = saveUrl;
+      conflictPattern = conflictUrl.href;
+      previewTarget = previewUrl.href;
+      issueForm.action = issueUrl.href;
+      savedEditorUrl = editorUrl.href;
+    }
+
+    return sendDraftRequest(endpoint, 'PATCH', attempt.body, token, request.signal);
   }
 
   function isValidation(data) {
@@ -281,7 +368,7 @@
     window.clearTimeout(debounce);
     if (!pending) {
       const current = snapshot();
-      if (current === committed || current === rejected) return;
+      if ((endpoint && current === committed) || current === rejected) return;
 
       const id = globalThis.crypto.randomUUID();
       pending = {
@@ -330,9 +417,15 @@
       editor.dataset.draftRevision = String(revision);
       committed = attempt.document;
       pending = undefined;
+      if (savedEditorUrl) {
+        history.replaceState(history.state, '', savedEditorUrl);
+        savedEditorUrl = undefined;
+      }
       announce('saved', 'Saved');
       showRetry(false);
+      if (snapshot() === committed) updateAmounts(data.calculation, data.calculationProblem);
       scheduleSave();
+      finishAction();
       return;
     }
 
@@ -350,6 +443,7 @@
 
     if (code === 422 && isValidation(data)) {
       pending = undefined;
+      afterSave = undefined;
       writeErrors(data.errors, attempt);
       showRetry(false);
       return;
@@ -358,6 +452,7 @@
     announce('failed', navigator.onLine === false
       ? 'Save failed. Reconnect and retry.'
       : 'Save failed. Retry to confirm your changes.');
+    afterSave = undefined;
     showRetry(true);
     updateLeave();
   }
@@ -368,14 +463,39 @@
   observer.observe(document.body, { childList: true });
 
   form.addEventListener('submit', (event) => event.preventDefault());
-  form.addEventListener('input', scheduleSave);
+  form.addEventListener('input', () => {
+    updateAmounts(null, '');
+    scheduleSave();
+  });
   add.addEventListener('click', () => addLine());
   lines.addEventListener('click', (event) => {
     const button = event.target.closest('[data-line-action]');
     if (button && !button.disabled && !paused) changeLine(button.closest('[data-draft-line]'), button.dataset.lineAction);
   });
   retry.addEventListener('click', () => void save());
+  saveButton.addEventListener('click', () => flush());
+  preview.addEventListener('click', (event) => {
+    if (preview instanceof HTMLAnchorElement && (paused || stopped || (snapshot() === committed && !pending && !inFlight))) return;
+    event.preventDefault();
+    flush('preview');
+  });
+  create.addEventListener('click', () => flush('issue'));
+  for (const button of themeOptions) {
+    button.addEventListener('click', () => {
+      if (paused || stopped) return;
+      const theme = button.dataset.invoiceThemeOption;
+      fields.get('invoice_theme').value = theme;
+      form.dataset.invoiceTheme = theme;
+      for (const option of themeOptions) option.setAttribute('aria-pressed', String(option === button));
+      scheduleSave();
+    });
+    button.disabled = false;
+  }
   document.addEventListener('portal-session-expired', () => stop('Your session ended. Sign in again to open saved drafts.', { expired: true }), { once: true });
   refreshLines();
+  if (lines.children.length === 0) addLine(null, true);
+  saveButton.disabled = false;
+  create.disabled = false;
+  if (preview instanceof HTMLButtonElement) preview.disabled = false;
   inputs.disabled = false;
 })();

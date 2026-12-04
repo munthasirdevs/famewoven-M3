@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Portal;
+use App\Models\Workspace;
 use App\Services\PortalSession;
+use App\Support\InvoiceDocument;
+use App\Support\InvoiceDrafts;
 use App\Support\InvoiceWorkspace;
 use Closure;
 use Illuminate\Database\Query\Builder;
@@ -13,6 +16,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -47,9 +51,19 @@ class InvoiceWorkspaceController extends Controller
             $scope = $this->scope($request, $portal, $asOf);
             $invoiceFilters = $this->filters($request, $portal);
             $filtered = InvoiceWorkspace::filter($scope, $invoiceFilters, $asOf);
+            $registerOnly = $request->query('view') === 'register' || $invoiceFilters !== [] || $request->has('page');
+            $invoiceEditor = null;
+            if ($portal === Portal::Admin && ! $registerOnly && $request->user()->can('manage-invoice-drafts')) {
+                $workspaceId = Workspace::defaultId();
+                $draft = $request->query('draft');
+                abort_unless($draft === null || (is_string($draft) && Str::isUuid($draft)), 404);
+                $record = $draft === null ? null : InvoiceDrafts::record($workspaceId, strtolower($draft));
+                $invoiceEditor = InvoiceDrafts::editor($workspaceId, $record);
+            }
 
             return [
-                'invoices' => InvoiceWorkspace::page($filtered, $invoiceFilters, $asOf),
+                'invoices' => InvoiceWorkspace::page($filtered, $invoiceFilters, $asOf)->appends($registerOnly && $portal === Portal::Admin ? ['view' => 'register'] : []),
+                'invoiceEditor' => $invoiceEditor,
                 'invoiceFilters' => $invoiceFilters,
                 'invoiceClientOptions' => $portal === Portal::Admin ? InvoiceWorkspace::clientOptions($scope) : [],
                 'currencyTotals' => InvoiceWorkspace::currencyTotals($filtered, $asOf),
@@ -66,6 +80,7 @@ class InvoiceWorkspaceController extends Controller
 
             return [
                 'invoice' => $invoice,
+                'invoiceDocument' => InvoiceDocument::issued(DB::table('invoices')->where('id', $invoice->id)->firstOrFail()),
                 'payments' => DB::table('invoice_payments')->where('invoice_id', $invoice->id)->orderByDesc('id')->get(),
                 'credits' => DB::table('invoice_credits')->where('invoice_id', $invoice->id)->orderByDesc('id')->get(),
                 'refunds' => $isStaff ? DB::table('invoice_refunds')->where('invoice_id', $invoice->id)->orderByDesc('id')->get() : collect(),

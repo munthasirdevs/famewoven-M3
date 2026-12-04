@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Services\InvoiceLifecycleService;
 use Brick\Math\BigDecimal;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
@@ -18,6 +19,13 @@ class InvoiceDrafts
     public const MAX_ITEMS = 100;
 
     private const OPTIONAL_DEFAULTS = [
+        'invoice_number' => '',
+        'invoice_theme' => 'light',
+        'payment_platform' => '',
+        'payment_account_name' => '',
+        'payment_account_reference' => '',
+        'prepared_by' => '',
+        'authorized_by' => '',
         'customer_billing_address' => '',
         'customer_contact_name' => '',
         'customer_billing_email' => '',
@@ -108,6 +116,29 @@ class InvoiceDrafts
             return $existing;
         }
 
+        $document = self::defaults($workspaceId);
+
+        return self::insert($workspaceId, $actorId, json_encode($document, JSON_THROW_ON_ERROR), ['creation_id' => $creationId]);
+    }
+
+    public static function editor(int $workspaceId, ?stdClass $record = null): array
+    {
+        $draft = $record === null
+            ? (object) ['id' => null, 'revision' => 1, 'document' => self::defaults($workspaceId)]
+            : self::presentation($record);
+
+        return [
+            'draft' => $draft,
+            'creationId' => $record === null ? (string) Str::uuid() : null,
+            'suggestedInvoiceNumber' => app(InvoiceLifecycleService::class)->nextInvoiceNumber($workspaceId),
+            'seller' => InvoiceDocument::seller($workspaceId),
+            'calculationPolicies' => InvoiceCalculationPolicies::choices($workspaceId),
+            'draftConflicts' => $record === null ? null : self::conflictHistory($record),
+        ] + InvoiceCalculationPolicies::preview($workspaceId, $draft->document);
+    }
+
+    private static function defaults(int $workspaceId): array
+    {
         $document = self::DOCUMENT;
         $overrides = \Illuminate\Support\Facades\Schema::hasTable('workspace_settings')
             ? DB::table('workspace_settings')
@@ -132,7 +163,7 @@ class InvoiceDrafts
             }
         }
 
-        return self::insert($workspaceId, $actorId, json_encode($document, JSON_THROW_ON_ERROR), ['creation_id' => $creationId]);
+        return $document;
     }
 
     public static function save(int $workspaceId, int $actorId, string $id, string $saveId, int $baseRevision, array $input, string $requestHash): ?stdClass
@@ -239,6 +270,8 @@ class InvoiceDrafts
         }
 
         $document['currency'] = strtoupper($document['currency']);
+        $document['invoice_number'] = strtoupper($document['invoice_number']);
+        $document['invoice_theme'] = $document['invoice_theme'] === 'dark' ? 'dark' : 'light';
         $document['layout'] = $document['layout'] === '' ? self::DOCUMENT['layout'] : $document['layout'];
         $retainedUnits = array_change_key_case(array_column($retained['items'] ?? [], 'unit', 'id'));
         $document['items'] = array_map(static function (array $item) use ($retainedUnits): array {

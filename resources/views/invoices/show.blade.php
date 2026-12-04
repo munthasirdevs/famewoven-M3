@@ -21,12 +21,13 @@
       @endif
     </div>
 
-    @if (session('success'))
-      <p class="workspace-panel" role="status">{{ session('success') }}</p>
-    @endif
-    @if (session('error'))
-      <p class="workspace-panel" role="alert">{{ session('error') }}</p>
-    @endif
+    @include('invoices.sheet', [
+      'sheetMode' => 'issued',
+      'document' => $invoiceDocument,
+      'seller' => $invoiceDocument,
+      'invoiceNumber' => $invoiceDocument['invoice_number'],
+      'calculation' => $invoiceDocument,
+    ])
 
     <section class="workspace-panel invoice-details" aria-labelledby="invoice-detail-heading">
       <h2 class="invoice-number" id="invoice-detail-heading">{{ $invoice->invoice_number }}</h2>

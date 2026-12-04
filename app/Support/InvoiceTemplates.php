@@ -17,7 +17,7 @@ class InvoiceTemplates
     public const OPTIONAL_FIELDS = ['project_reference', 'service_period', 'notes'];
 
     public const LAYOUTS = [
-        'standard' => ['name' => 'Standard', 'spacing' => 'standard', 'optional_fields' => ['project_reference', 'notes']],
+        'standard' => ['name' => 'Standard', 'spacing' => 'standard', 'optional_fields' => self::OPTIONAL_FIELDS],
         'detailed' => ['name' => 'Detailed Services', 'spacing' => 'roomy', 'optional_fields' => self::OPTIONAL_FIELDS],
         'compact' => ['name' => 'Compact', 'spacing' => 'compact', 'optional_fields' => []],
     ];

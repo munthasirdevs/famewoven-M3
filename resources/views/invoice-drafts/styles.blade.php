@@ -33,17 +33,6 @@
       .draft-facts dd { margin: 0; overflow-wrap: anywhere; }
       .draft-snapshot-lines > li { padding-block: .75rem; border-block-start: 1px solid var(--workspace-line); }
       .draft-snapshot-lines h4 { margin-block-end: .5rem; }
-      .draft-workspace .draft-preview-paper {
-        --sample-paper: var(--workspace-surface);
-        --sample-ink: var(--workspace-text);
-        --sample-muted: var(--workspace-muted);
-        --sample-rule: var(--workspace-control-line);
-        --sample-tint: var(--workspace-raised);
-        color-scheme: dark;
-      }
-      .draft-preview-status { color: var(--workspace-accent); }
-      .draft-preview-paper .sample-total { padding-block-start: var(--sample-row-gap); }
-      .draft-preview-paper .draft-preview-customer { display: grid; gap: var(--sample-row-gap); margin-block-start: var(--sample-row-gap); }
       @media (min-width: 46rem) {
         .draft-list-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
         .draft-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; }
