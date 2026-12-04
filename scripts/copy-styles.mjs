@@ -2,13 +2,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const manifest = JSON.parse(fs.readFileSync('public/build/manifest.json', 'utf8'));
-const asset = manifest['resources/css/app.css']?.file;
-if (!asset) throw new Error('Vite did not produce the Tailwind stylesheet.');
+for (const [entry, destination] of [
+  ['resources/css/app.css', 'public/css/tailwind.css'],
+  ['resources/css/site.css', 'public/css/site.css'],
+]) {
+  const asset = manifest[entry]?.file;
+  if (!asset) throw new Error(`Vite did not produce ${entry}.`);
 
-const source = path.join('public/build', asset);
-const destination = 'public/css/tailwind.css';
-fs.copyFileSync(source, destination);
-console.log(`Copied ${source} to ${destination}`);
+  const source = path.join('public/build', asset);
+  fs.copyFileSync(source, destination);
+  console.log(`Copied ${source} to ${destination}`);
+}
 
 const vendorFiles = [
   ['node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2', 'public/fonts/inter-latin.woff2'],

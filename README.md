@@ -62,6 +62,24 @@ Famewoven's web platform and internal Command Center — combining the public ag
    ```
    This starts `php artisan serve`, queue worker (`queue:listen`), `pail` logs, and `npm run dev`.
 
+### Local performance preview
+
+Use the production-built styles and a loopback PHP server with Zend OPcache enabled when available.
+
+```bash
+npm run build
+composer run serve:fast
+node scripts/performance-audit.mjs http://127.0.0.1:8000 4g 3 --check-public-assets
+```
+
+Pass a different port with `composer run serve:fast -- 8021` if port 8000 is busy. The preview revalidates PHP files on each request so edits remain visible.
+
+### Production performance
+
+Enable Zend OPcache in the PHP runtime that serves requests. Run `php artisan optimize` after installing the release and its environment configuration. Reload the PHP workers when switching releases if timestamp validation is disabled. Deploy the generated `public/css/site.css` with the Vite build.
+
+If Redis is available, set `SESSION_BLOCK_STORE=redis` on all web instances to move session locks off the SQL database. Keep the lock store shared across instances. The session driver can be configured independently.
+
 ---
 
 ## Running Tests
