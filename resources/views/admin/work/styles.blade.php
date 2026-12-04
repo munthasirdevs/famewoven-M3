@@ -28,16 +28,9 @@
       .work-view-links [aria-current="page"] { border-color: var(--workspace-accent); color: var(--workspace-accent); }
       .work-checkbox { display: flex; align-items: center; gap: .5rem; min-block-size: 2.75rem; cursor: pointer; }
       .work-checkbox input { appearance: auto; flex: 0 0 auto; inline-size: 1.125rem; block-size: 1.125rem; accent-color: var(--workspace-accent); }
-      .work-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .875rem; align-items: start; }
-      .work-board-column, .work-board-card { min-inline-size: 0; padding: .75rem; border: 1px solid var(--workspace-line); border-radius: .625rem; }
-      .work-board-column { background: var(--workspace-raised); }
-      .work-board-card { background: var(--workspace-surface); }
-      .work-board-card form { padding-block-start: .625rem; border-block-start: 1px solid var(--workspace-line); }
-      .work-board-card select { font-size: .875rem; }
       .work-calendar-picker { inline-size: min(100%, 18rem); min-inline-size: 0; }
       .work-calendar-picker .workspace-field { font-size: .875rem; }
       .work-calendar-picker-form { align-items: end; }
-      .work-calendar-day { padding-block: .5rem; }
       .work-transition-details { border-block-start: 1px solid var(--workspace-line); }
       .work-transition-details summary { cursor: pointer; padding-block: .75rem; font-weight: 700; overflow-wrap: anywhere; }
       .work-transition-details form { padding-block-end: .5rem; }
@@ -55,8 +48,6 @@
       }
       @media (max-width: 30rem) {
         .work-page .workspace-panel, .work-page .workspace-field { padding-inline: clamp(.375rem, 3vw, 1rem); }
-        .work-board-column, .work-board-card { padding-inline: clamp(.375rem, 3vw, .75rem); }
-        .work-page .work-calendar-controls { padding-inline: .25rem; }
         .work-page .work-calendar-picker .workspace-field { padding-inline: .125rem; }
       }
     </style>
