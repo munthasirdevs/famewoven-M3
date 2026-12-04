@@ -1,0 +1,52 @@
+@props(['creationId' => null])
+
+@php
+  $currency = request()->query('currency');
+  $expenseScope = is_string($currency) && preg_match('/\A[A-Z]{3}\z/', $currency) ? ['currency' => $currency] : [];
+  $expenseUrl = route('admin.finance.section', ['section' => 'expenses', ...$expenseScope]).'#finance-expense-entry';
+@endphp
+
+<details class="billing-entry finance-input" data-finance-disclosure data-billing-entry>
+  <summary class="billing-entry-trigger">
+    <span aria-hidden="true">+</span>
+    New entry
+  </summary>
+  <div class="finance-input-menu billing-entry-menu">
+    <button type="button" data-billing-entry-choice aria-haspopup="dialog" aria-controls="billing-entry-dialog">
+      <strong>New entry</strong>
+    </button>
+    <a href="{{ route('admin.invoices.index', ['view' => 'register', 'entry_type' => 'income', 'payment' => 'pending']) }}">
+      <strong>Pending invoices</strong>
+    </a>
+  </div>
+</details>
+
+<dialog class="billing-dialog" id="billing-entry-dialog" aria-labelledby="billing-entry-title">
+  <div class="billing-dialog-heading">
+    <h2 id="billing-entry-title">What would you like to record?</h2>
+    <form method="dialog">
+      <button class="billing-dialog-close" type="submit" aria-label="Close new entry" autofocus>×</button>
+    </form>
+  </div>
+  <div class="billing-entry-options">
+    @can('manage-invoice-drafts')
+      <form method="POST" action="{{ route('admin.invoice-drafts.store') }}" data-invoice-draft-create>
+        @csrf
+        <input type="hidden" name="creation_id" value="{{ $creationId ?? \Illuminate\Support\Str::uuid() }}">
+        <button class="billing-entry-option" type="submit">
+          <strong>Income</strong>
+          <small>Create a customer invoice</small>
+        </button>
+      </form>
+    @else
+      <a class="billing-entry-option" href="{{ route('admin.finance.section', 'journals') }}#finance-journal-entry">
+        <strong>Income</strong>
+        <small>Post a revenue journal</small>
+      </a>
+    @endcan
+    <a class="billing-entry-option" href="{{ $expenseUrl }}">
+      <strong>Expense</strong>
+      <small>Record a cost for approval</small>
+    </a>
+  </div>
+</dialog>
