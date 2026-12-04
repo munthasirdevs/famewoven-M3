@@ -28,3 +28,19 @@
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteRule ^ index.php [L]
 </IfModule>
+
+<IfModule mod_filter.c>
+    <IfModule mod_deflate.c>
+        AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript application/javascript application/json application/xml text/xml image/svg+xml
+    </IfModule>
+</IfModule>
+
+# Only content-hashed Vite output is immutable. The other public filenames
+# can be replaced by a deployment and need to revalidate.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(?:css|js|mjs|woff2|ico|svg|png|jpe?g|webp|avif|mp4)$">
+        FileETag MTime Size
+        Header set Cache-Control "public, max-age=3600, must-revalidate"
+        Header set Cache-Control "public, max-age=31536000, immutable" "expr=%{REQUEST_URI} =~ m#(?:^|/)build/assets/[^/]+-[A-Za-z0-9_-]{8,}\.(?:css|js|mjs|woff2|svg|png|jpe?g|webp|avif)$#"
+    </FilesMatch>
+</IfModule>

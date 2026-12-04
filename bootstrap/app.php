@@ -3,6 +3,7 @@
 use App\Http\Middleware\EnforceHttps;
 use App\Http\Middleware\EnforceScopedMaintenance;
 use App\Http\Middleware\EnsureUserRole;
+use App\Http\Middleware\RecordRequestTrace;
 use App\Http\Middleware\TrackVisitorTraffic;
 use App\Http\Middleware\VerifyPortalRequestForgery;
 use Illuminate\Foundation\Application;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prepend(RecordRequestTrace::class);
         $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
 
         $middleware->web(

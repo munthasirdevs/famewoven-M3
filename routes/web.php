@@ -8,6 +8,7 @@ use App\Http\Controllers\TrafficCollectorController;
 use App\Http\Controllers\ClientWorkController;
 use App\Http\Controllers\InquiryController;
 use App\Http\Controllers\PublicFormController;
+use App\Http\Controllers\PublicVitalsController;
 use App\Http\Controllers\InvoiceDraftController;
 use App\Http\Controllers\InvoiceLifecycleController;
 use App\Http\Controllers\InvoiceWorkspaceController;
@@ -177,9 +178,11 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
 
     Route::middleware('can:view-staff-invoices')->prefix('invoices')->name('invoices.')->group(function () {
         Route::get('/', [InvoiceWorkspaceController::class, 'staffIndex'])->name('index');
+        Route::get('/create', [InvoiceDraftController::class, 'create'])->name('create');
         Route::get('/{invoice}', [InvoiceWorkspaceController::class, 'staffShow'])->whereNumber('invoice')->name('show');
         Route::get('/{invoice}/pdf', [InvoiceLifecycleController::class, 'downloadPdf'])->whereNumber('invoice')->name('pdf');
         Route::post('/{invoice}/pdf/retry', [InvoiceLifecycleController::class, 'retryPdf'])->whereNumber('invoice')->name('pdf.retry');
+        Route::post('/{invoice}/complete-payment', [InvoiceLifecycleController::class, 'completePayment'])->whereNumber('invoice')->name('complete-payment');
         Route::post('/{invoice}/payments', [InvoiceLifecycleController::class, 'recordPayment'])->whereNumber('invoice')->name('payments.store');
         Route::post('/{invoice}/payments/{payment}/confirm', [InvoiceLifecycleController::class, 'confirmPayment'])->whereNumber(['invoice', 'payment'])->name('payments.confirm');
         Route::post('/{invoice}/payments/{payment}/reverse', [InvoiceLifecycleController::class, 'reversePayment'])->whereNumber(['invoice', 'payment'])->name('payments.reverse');
@@ -193,6 +196,9 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
     // Feature 10: Finance System (strictly restricted to authorized finance/super_admin gate)
     Route::middleware('can:view-staff-invoices')->prefix('finance')->name('finance.')->group(function () {
         Route::get('/', [FinanceController::class, 'index'])->name('index');
+        Route::get('/reports/pdf', [FinanceController::class, 'downloadReportPdf'])->name('reports.pdf');
+        Route::get('/{section}', [FinanceController::class, 'section'])
+            ->whereIn('section', ['income', 'expenses', 'pending', 'reports', 'journals', 'periods', 'bank'])->name('section');
         Route::post('/sync-invoices', [FinanceController::class, 'syncInvoices'])->name('sync-invoices');
         Route::post('/journals', [FinanceController::class, 'postJournal'])->name('journals.store');
         Route::post('/expenses', [FinanceController::class, 'storeExpense'])->name('expenses.store');
@@ -291,20 +297,30 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
     Route::post('/security/sessions/{sessionRecord}', [AccountSecurityController::class, 'revoke'])
         ->whereUuid('sessionRecord')->name('security.revoke');
 
-    // Strategy Inquiries
-    Route::get('/strategy-calls', [StrategyCallController::class, 'index'])->name('strategy-calls.index');
+    // Client intake
+    Route::get('/clients', [StrategyCallController::class, 'index'])->name('strategy-calls.index');
+    Route::post('/clients', [StrategyCallController::class, 'store'])->name('strategy-calls.store')->middleware('role:super_admin,admin,editor');
+    Route::get('/clients/access', [OnboardingReviewController::class, 'portalRequests'])->defaults('intakePortal', Portal::Client->value)
+        ->name('strategy-calls.access')->middleware('role:super_admin,admin');
+    Route::get('/clients/partner-access', [OnboardingReviewController::class, 'portalRequests'])->defaults('intakePortal', Portal::Partner->value)
+        ->name('strategy-calls.partner-access')->middleware('role:super_admin,admin');
+    Route::get('/strategy-calls', [StrategyCallController::class, 'index'])->name('strategy-calls.legacy-index');
     Route::get('/strategy-calls/export', [StrategyCallController::class, 'export'])->name('strategy-calls.export')->middleware('role:super_admin,admin');
     Route::get('/strategy-calls/{strategyCall}', [StrategyCallController::class, 'show'])->name('strategy-calls.show');
     Route::patch('/strategy-calls/{strategyCall}', [StrategyCallController::class, 'update'])->name('strategy-calls.update')->middleware('role:super_admin,admin,editor');
 
     // Creator Applications
     Route::get('/creators', [CreatorApplicationController::class, 'index'])->name('creators.index');
+    Route::post('/creators', [CreatorApplicationController::class, 'store'])->name('creators.store')->middleware('role:super_admin,admin,editor');
+    Route::get('/creators/access', [OnboardingReviewController::class, 'portalRequests'])->defaults('intakePortal', Portal::Influencer->value)
+        ->name('creators.access')->middleware('role:super_admin,admin');
     Route::get('/creators/export', [CreatorApplicationController::class, 'export'])->name('creators.export')->middleware('role:super_admin,admin');
     Route::get('/creators/{creator}', [CreatorApplicationController::class, 'show'])->name('creators.show');
     Route::patch('/creators/{creator}', [CreatorApplicationController::class, 'update'])->name('creators.update')->middleware('role:super_admin,admin,editor');
 
     // Newsletter Subscribers
     Route::get('/subscribers', [SubscriberController::class, 'index'])->name('subscribers.index');
+    Route::post('/subscribers', [SubscriberController::class, 'store'])->name('subscribers.store')->middleware('role:super_admin,admin,editor');
     Route::get('/subscribers/export', [SubscriberController::class, 'export'])->name('subscribers.export')->middleware('role:super_admin,admin');
     Route::patch('/subscribers/{subscriber}/toggle', [SubscriberController::class, 'toggle'])->name('subscribers.toggle')->middleware('role:super_admin,admin,editor');
     Route::delete('/subscribers/{subscriber}', [SubscriberController::class, 'destroy'])->name('subscribers.destroy')->middleware('role:super_admin,admin');
@@ -433,6 +449,9 @@ Route::get('/documents/shared/{token}', [DocumentController::class, 'showShared'
 Route::post('/privacy/analytics-preference', AnalyticsPreferenceController::class)
     ->withoutMiddleware(TrackVisitorTraffic::class)
     ->name('privacy.analytics-preference');
+Route::post('/telemetry/web-vitals', PublicVitalsController::class)
+    ->withoutMiddleware(TrackVisitorTraffic::class)
+    ->middleware('throttle:30,1,web-vitals:')->name('telemetry.web-vitals');
 Route::get('/privacy/analytics-data', [AnalyticsRightsController::class, 'export'])
     ->withoutMiddleware(TrackVisitorTraffic::class)
     ->name('privacy.analytics-data');
