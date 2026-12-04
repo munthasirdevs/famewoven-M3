@@ -15,6 +15,8 @@
     ])
     : ['calls' => null, 'creators' => null, 'traffic' => null];
   $sessionPortalMatches = app(\App\Services\PortalSession::class)->portal(request()) === $workspacePortal;
+  $useBillingLayout = $workspaceIsAdmin && $sessionPortalMatches && $workspaceUser->can('view-staff-invoices')
+    && request()->routeIs('admin.finance.*', 'admin.invoices.*', 'admin.invoice-drafts.*', 'admin.invoice-templates.*');
 
   $navGroups = $workspaceIsAdmin ? [
     ['links' => [
@@ -31,10 +33,10 @@
       ['title' => 'Finance System', 'route' => 'admin.finance.index', 'match' => 'admin.finance.*'],
     ]]] : []),
     ['title' => 'Forms & Telemetry', 'links' => [
-      ['title' => 'Strategy Inquiries', 'route' => 'admin.strategy-calls.index', 'match' => 'admin.strategy-calls.*',
-       'count' => $sidebarCounts['calls']],
-      ['title' => 'Creators Vetting', 'route' => 'admin.creators.index', 'match' => 'admin.creators.*',
+      ['title' => 'Creators', 'route' => 'admin.creators.index', 'match' => 'admin.creators.*',
        'count' => $sidebarCounts['creators']],
+      ['title' => 'Clients', 'route' => 'admin.strategy-calls.index', 'match' => 'admin.strategy-calls.*',
+       'count' => $sidebarCounts['calls']],
       ['title' => 'Subscribers', 'route' => 'admin.subscribers.index', 'match' => 'admin.subscribers.*'],
     ]],
     ['title' => 'Logs & Intelligence', 'links' => [
@@ -89,11 +91,14 @@
   @if ($workspaceIsAdmin)
     <link rel="stylesheet" href="{{ asset('css/admin-dashboard.css') }}">
   @endif
+  @if ($useBillingLayout)
+    <link rel="stylesheet" href="{{ asset('css/finance-dashboard.css') }}">
+  @endif
   @stack('styles')
 </head>
 
 <body class="workspace-body bg-[#080A07] text-[#F2F5EC] min-h-screen selection:bg-[#D4F54F] selection:text-[#101210]">
-  <div class="workspace-shell {{ $workspaceIsAdmin ? 'fw-admin-shell' : '' }}" data-workspace-shell>
+  <div class="workspace-shell {{ $workspaceIsAdmin ? 'fw-admin-shell' : '' }} {{ $useBillingLayout ? 'billing-shell' : '' }}" data-workspace-shell>
     <a class="workspace-skip-link" href="#workspace-main">Skip to main content</a>
     <div class="workspace-backdrop" data-workspace-backdrop aria-hidden="true"></div>
     @include('layouts.partials.workspace-sidebar')
@@ -151,6 +156,9 @@
 
   @include('portals.session', ['sessionSignInUrl' => route($workspacePortal->routeName('login'))])
   <script src="{{ asset('js/workspace-navigation.js') }}" defer></script>
+  @if ($useBillingLayout)
+    <script src="{{ asset('js/finance-dashboard.js') }}" defer></script>
+  @endif
   @stack('scripts')
 </body>
 </html>

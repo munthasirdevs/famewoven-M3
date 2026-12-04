@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\FormBuilderService;
-use App\Services\SheetService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -14,16 +13,12 @@ use Illuminate\View\View;
 
 class FormController extends Controller
 {
-    public function __construct(
-        private readonly FormBuilderService $forms,
-        private readonly SheetService $sheets,
-    ) {}
+    public function __construct(private readonly FormBuilderService $forms) {}
 
     public function index(Request $request): View
     {
         return view('admin.forms.index', [
             'forms' => $this->forms->listAccessible($request->user()),
-            'sheets' => $this->sheets->listAccessible($request->user()),
         ]);
     }
 
@@ -80,7 +75,7 @@ class FormController extends Controller
             'perm' => $perm,
             'questions' => $questions,
             'collaborators' => $collaborators,
-            'staff' => User::where('status', 'active')->orderBy('name')->get(),
+            'staff' => User::where('status', 'active')->orderBy('name')->get(['id', 'name', 'email']),
             'effectiveStatus' => $this->forms->resolveEffectiveStatus($formRow),
         ]);
     }

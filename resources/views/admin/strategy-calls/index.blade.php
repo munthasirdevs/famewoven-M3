@@ -1,17 +1,19 @@
 @extends('admin.layouts.app')
 
-@section('title', 'Strategy Inquiries')
-@section('header_title', 'Inbound Strategy Calls')
+@section('title', 'Clients')
+@section('header_title', 'Clients')
 
 @section('content')
   @include('admin.partials.dashboard-record-range', ['dateRange' => $dashboardDateRange ?? null])
 <div class="space-y-6">
+  @if (auth()->user()->isAdmin())
+    @include('admin.intake.tabs', ['intake' => 'Clients'])
+  @endif
 
   <!-- Header & Actions -->
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div>
-      <div class="label-caps text-[#D4F54F] mb-1">Commercial Inbound</div>
-      <h2 class="font-head text-2xl font-bold text-[#F2F5EC]">Strategy Briefs</h2>
+      <h2 class="font-head text-2xl font-bold text-[#F2F5EC]">Strategy inquiries</h2>
     </div>
     <div class="flex items-center gap-3">
       <a href="{{ route('admin.strategy-calls.export') }}"
@@ -21,6 +23,18 @@
       </a>
     </div>
   </div>
+
+  <x-workspace.intake-form title="Add client" :action="route('admin.strategy-calls.store')" submit="Save client">
+    <div class="grid gap-4 sm:grid-cols-2">
+      <x-workspace.intake-field name="name" label="Contact name" :required="true" maxlength="255" />
+      <x-workspace.intake-field name="company_name" label="Company or brand" :required="true" maxlength="255" />
+      <x-workspace.intake-field name="email" label="Work email" type="email" :required="true" maxlength="255" />
+      <x-workspace.intake-field name="phone" label="Phone or WhatsApp" type="tel" :required="true" maxlength="50" />
+      <x-workspace.intake-field name="goal" label="Campaign goal" :required="true" maxlength="255" />
+      <x-workspace.intake-field name="budget" label="Estimated budget" :required="true" maxlength="255" />
+    </div>
+    <x-workspace.intake-field name="details" label="Campaign details" type="textarea" :required="true" rows="4" />
+  </x-workspace.intake-form>
 
   <!-- Filter & Search Bar -->
   <div class="glass p-4 rounded-2xl border border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4">

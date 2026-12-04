@@ -11,12 +11,12 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Database\QueryException;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Symfony\Component\HttpFoundation\Response;
 
 class DashboardNotificationController extends Controller
 {
@@ -85,12 +85,12 @@ class DashboardNotificationController extends Controller
         ));
     }
 
-    public function read(Request $request): RedirectResponse
+    public function read(Request $request): Response
     {
         $redirect = redirect()->route('admin.notifications.index');
         try {
             if ($this->setupMissing()) {
-                return $redirect;
+                return $request->expectsJson() ? response()->noContent(503) : $redirect;
             }
 
             $reviewer = $request->user();
@@ -104,7 +104,15 @@ class DashboardNotificationController extends Controller
         } catch (QueryException $error) {
             $this->reportUnavailable($error);
 
+            if ($request->expectsJson()) {
+                return response()->noContent(503);
+            }
+
             return $redirect->with('error', 'Notifications are temporarily unavailable. Try again shortly.');
+        }
+
+        if ($request->expectsJson()) {
+            return response()->noContent();
         }
 
         return $redirect->with('success', $marked > 0

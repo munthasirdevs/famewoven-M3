@@ -4,13 +4,32 @@
 @section('header_title', 'Access requests')
 
 @section('content')
-  @php($reviewParameters = $dashboardDateRange?->destinationParameters() ?? [])
+  @php
+    $rangeParameters = $dashboardDateRange?->destinationParameters() ?? [];
+    $reviewParameters = $rangeParameters + ($portal ? ['portal' => $portal->value] : []);
+    $historyRoute = match ($portal) {
+      \App\Enums\Portal::Client => 'admin.strategy-calls.access',
+      \App\Enums\Portal::Partner => 'admin.strategy-calls.partner-access',
+      \App\Enums\Portal::Influencer => 'admin.creators.access',
+      default => null,
+    };
+  @endphp
   @include('admin.partials.dashboard-record-range', ['dateRange' => $dashboardDateRange ?? null])
   <div class="space-y-6">
     <header class="flex flex-wrap items-center justify-between gap-4">
-      <p class="text-sm text-[#9AA391]">Review verified requests for influencer, business partner, and client access.</p>
-      <a class="text-sm font-semibold text-[#D4F54F] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D4F54F]"
-        href="{{ route('admin.users.index') }}">Staff directory</a>
+      <p class="text-sm text-[#9AA391]">
+        @if ($portal)
+          Review verified requests for {{ strtolower($portal->viewData()['label']) }} portal access.
+        @else
+          Review verified requests for influencer, business partner, and client access.
+        @endif
+      </p>
+      @if ($historyRoute)
+        <a class="workspace-action" href="{{ route($historyRoute, $rangeParameters) }}">Portal access history</a>
+      @else
+        <a class="text-sm font-semibold text-[#D4F54F] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D4F54F]"
+          href="{{ route('admin.users.index') }}">Staff directory</a>
+      @endif
     </header>
 
     @error('email')

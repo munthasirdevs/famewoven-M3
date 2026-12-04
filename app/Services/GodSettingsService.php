@@ -13,6 +13,7 @@ use App\Models\Workspace;
 use App\Models\WorkspacePrivacyProposal;
 use App\Models\WorkspaceSetting;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -119,12 +120,26 @@ class GodSettingsService
      */
     public function policyValues(): array
     {
-        $persisted = Schema::hasTable('god_setting_policies')
-            ? GodSettingPolicy::query()->pluck('value', 'policy_key')->all()
-            : [];
+        return $this->readPolicyValues(self::POLICY_CATALOG);
+    }
+
+    private function readPolicyValues(array $catalog): array
+    {
+        try {
+            $persisted = GodSettingPolicy::query()
+                ->whereIn('policy_key', array_keys($catalog))
+                ->pluck('value', 'policy_key')
+                ->all();
+        } catch (QueryException $error) {
+            if (Schema::hasTable('god_setting_policies')) {
+                throw $error;
+            }
+
+            $persisted = [];
+        }
 
         $out = [];
-        foreach (self::POLICY_CATALOG as $key => $meta) {
+        foreach ($catalog as $key => $meta) {
             $out[$key] = array_key_exists($key, $persisted) ? (string) $persisted[$key] : (string) $meta['default'];
         }
 
@@ -493,11 +508,12 @@ class GodSettingsService
      */
     public function evaluateMaintenanceGate(Request $request): array
     {
-        if (! Schema::hasTable('god_setting_policies')) {
-            return ['blocked' => false, 'scope' => 'public', 'message' => ''];
-        }
-
-        $policies = $this->policyValues();
+        $policies = $this->readPolicyValues(array_intersect_key(self::POLICY_CATALOG, [
+            'maintenance_enabled' => true,
+            'maintenance_scope' => true,
+            'maintenance_expires_at' => true,
+            'maintenance_message' => true,
+        ]));
         if (($policies['maintenance_enabled'] ?? '0') !== '1') {
             return ['blocked' => false, 'scope' => 'public', 'message' => ''];
         }

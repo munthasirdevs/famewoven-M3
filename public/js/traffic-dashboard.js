@@ -18,7 +18,7 @@
 
   function setText(selector, value) {
     const el = root.querySelector(selector);
-    if (el && typeof value === 'string') {
+    if (el && typeof value === 'string' && el.textContent !== value) {
       el.textContent = value;
     }
   }
@@ -38,7 +38,7 @@
     setText('[data-metric="recent_activity"]', data.kpis.recent_activity_display);
     setText('[data-metric="conversions"]', data.kpis.conversions_display);
 
-    if (updatedEl && data.last_updated_display) {
+    if (updatedEl && data.last_updated_display && updatedEl.textContent !== data.last_updated_display) {
       updatedEl.textContent = data.last_updated_display;
     }
     if (delayEl) {
@@ -72,12 +72,15 @@
 
     inFlight = true;
     if (refreshButton) refreshButton.disabled = true;
+    const request = new AbortController();
+    const timeout = window.setTimeout(() => request.abort(), 10000);
 
     try {
       const response = await fetch(snapshotUrl, {
         method: 'GET',
         credentials: 'same-origin',
         cache: 'no-store',
+        signal: request.signal,
         headers: { Accept: 'application/json' },
       });
 
@@ -91,6 +94,7 @@
     } catch {
       markStale();
     } finally {
+      window.clearTimeout(timeout);
       inFlight = false;
       if (refreshButton) refreshButton.disabled = false;
     }

@@ -24,18 +24,19 @@
           <h2 id="notification-group-title" class="text-lg font-bold">Access requests awaiting review</h2>
           <p class="mt-2 text-sm text-[#AAB6A2]">
             {{ $pendingCount }} {{ \Illuminate\Support\Str::plural('request', $pendingCount) }} awaiting review
-            <span aria-hidden="true">·</span> {{ $unreadCount ? $unreadCount.' unread' : 'All read' }}
+            <span aria-hidden="true">·</span> <span data-notification-unread>{{ $unreadCount ? $unreadCount.' unread' : 'All read' }}</span>
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-3">
           <a class="workspace-action workspace-action--primary" href="{{ route('admin.onboarding.index') }}">Review access requests</a>
           @if ($unreadCount > 0)
-            <form method="POST" action="{{ route('admin.notifications.read') }}">
+            <form method="POST" action="{{ route('admin.notifications.read') }}" data-notification-mark-read>
               @csrf
               <button class="workspace-action" type="submit">Mark current requests as read</button>
             </form>
           @endif
         </div>
+        <p class="text-sm text-[#FFB4AB]" role="status" data-notification-read-status hidden></p>
       </section>
     @endif
 
@@ -65,3 +66,9 @@
     @endif
   </div>
 @endsection
+
+@if($notificationState === 'ready' && $unreadCount > 0)
+  @push('scripts')
+    <script src="{{ asset('js/dashboard-notifications.js') }}" defer></script>
+  @endpush
+@endif

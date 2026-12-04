@@ -7,7 +7,10 @@ use App\Models\NewsletterSubscription;
 use App\Services\ActivityLogger;
 use App\Support\DashboardDateRange;
 use App\Support\SpreadsheetCsv;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class SubscriberController extends Controller
 {
@@ -35,6 +38,29 @@ class SubscriberController extends Controller
         ];
 
         return view('admin.subscribers.index', compact('subscribers', 'counts', 'dashboardDateRange'));
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+            'consent' => ['accepted'],
+        ]);
+
+        DB::transaction(function () use ($validated): void {
+            $subscriber = NewsletterSubscription::firstOrCreate(
+                ['email' => strtolower(trim($validated['email']))],
+                ['status' => NewsletterSubscription::STATUS_SUBSCRIBED],
+            );
+
+            if (! $subscriber->wasRecentlyCreated) {
+                throw ValidationException::withMessages(['email' => 'This email already has a subscription record.']);
+            }
+
+            ActivityLogger::log('admin.subscriber_add', 'Added a subscriber with confirmed consent', ['id' => $subscriber->id]);
+        });
+
+        return redirect()->route('admin.subscribers.index')->with('success', 'Subscriber added.');
     }
 
     public function toggle(NewsletterSubscription $subscriber)

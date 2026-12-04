@@ -63,5 +63,6 @@
             </div>
         @endforelse
     </div>
+    {{ $documents->links() }}
 </div>
 @endsection

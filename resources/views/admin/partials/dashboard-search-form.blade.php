@@ -30,4 +30,22 @@
       <a class="workspace-action" href="{{ route('admin.users.index', ['action' => 'invite', ...$searchDates]) }}">Invite staff</a>
     @endif
   </div>
+  <div data-dashboard-search-preview data-portal-session-private aria-busy="false" hidden>
+    <p class="sr-only" role="status" data-dashboard-search-status></p>
+    <div data-dashboard-search-skeleton class="space-y-3 motion-safe:animate-pulse" aria-hidden="true" hidden>
+      @for ($row = 0; $row < 2; $row++)
+        <div class="space-y-2 rounded-lg border border-white/10 p-3">
+          <div class="h-4 w-2/5 rounded bg-white/10"></div>
+          <div class="h-3 w-1/4 rounded bg-white/10"></div>
+        </div>
+      @endfor
+    </div>
+    <div data-dashboard-search-results></div>
+  </div>
 </form>
+
+@once
+  @push('scripts')
+    <script src="{{ asset('js/dashboard-search.js') }}" defer></script>
+  @endpush
+@endonce

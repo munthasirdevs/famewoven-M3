@@ -54,5 +54,6 @@
             </div>
         @endforelse
     </div>
+    {{ $forms->links() }}
 </div>
 @endsection

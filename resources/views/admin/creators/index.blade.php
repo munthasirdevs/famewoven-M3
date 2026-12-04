@@ -1,11 +1,14 @@
 @extends('admin.layouts.app')
 
 @section('title', 'Creator Applications')
-@section('header_title', 'Creator Network Vetting')
+@section('header_title', 'Creators')
 
 @section('content')
   @include('admin.partials.dashboard-record-range', ['dateRange' => $dashboardDateRange ?? null])
 <div class="space-y-6">
+  @if (auth()->user()->isAdmin())
+    @include('admin.intake.tabs', ['intake' => 'Creators'])
+  @endif
 
   <!-- Header & Actions -->
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -21,6 +24,19 @@
       </a>
     </div>
   </div>
+
+  <x-workspace.intake-form title="Add creator" :action="route('admin.creators.store')" submit="Save creator">
+    <div class="grid gap-4 sm:grid-cols-2">
+      <x-workspace.intake-field name="name" label="Creator name" :required="true" maxlength="255" />
+      <x-workspace.intake-field name="email" label="Email" type="email" :required="true" maxlength="255" />
+      <x-workspace.intake-field name="handle" label="Handle" :required="true" maxlength="255" />
+      <x-workspace.intake-field name="platform" label="Platform" placeholder="X" maxlength="50" />
+      <x-workspace.intake-field name="profile_link" label="Profile URL" type="url" maxlength="500" />
+      <x-workspace.intake-field name="follower_count" label="Follower count" type="number" :required="true" min="0" max="1000000000" />
+      <x-workspace.intake-field name="niche" label="Niche" maxlength="100" />
+      <x-workspace.intake-field name="preferred_contact" label="Preferred contact method" default="Email" :required="true" maxlength="100" />
+    </div>
+  </x-workspace.intake-form>
 
   <!-- Filter & Search Bar -->
   <div class="glass p-4 rounded-2xl border border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4">

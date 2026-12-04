@@ -101,12 +101,12 @@
                        class="rounded border border-[#262E22] bg-[#080A07] px-2.5 py-1.5 text-xs text-[#F2F5EC]">
             </div>
 
-            <div class="overflow-x-auto">
+            <div id="sheet-grid" class="overflow-x-auto">
                 <table class="min-w-full border-collapse text-xs">
                     <thead>
                     <tr class="bg-[#141A10] text-[#9AA391]">
                         <th class="border border-[#1E241B] px-2 py-1 text-left">#</th>
-                        @for($c = 1; $c <= $grid['max_col']; $c++)
+                        @for($c = $grid['first_col']; $c <= $grid['last_col']; $c++)
                             <th class="border border-[#1E241B] px-2 py-1 text-left">{{ \App\Support\SheetFormulaEngine::indexToCol($c) }}</th>
                         @endfor
                     </tr>
@@ -116,7 +116,7 @@
                     @foreach($rowNums as $rIdx)
                         <tr>
                             <td class="border border-[#1E241B] bg-[#141A10] px-2 py-1 text-[#9AA391]">{{ $rIdx }}</td>
-                            @for($c = 1; $c <= $grid['max_col']; $c++)
+                            @for($c = $grid['first_col']; $c <= $grid['last_col']; $c++)
                                 @php($cell = $grid['rows'][$rIdx][$c] ?? null)
                                 <td class="border border-[#1E241B] px-2 py-1 text-[#F2F5EC]" title="{{ $cell?->raw_value }}">
                                     @if($cell && $cell->error_code)
@@ -131,6 +131,28 @@
                     </tbody>
                 </table>
             </div>
+            @if($grid['row_pages'] > 1 || $grid['column_pages'] > 1)
+                <nav aria-label="Sheet grid pages" class="mt-3 flex flex-wrap items-center gap-3 text-xs">
+                    @if($grid['row_pages'] > 1)
+                        @if($grid['row_page'] > 1)
+                            <a class="workspace-action" href="{{ request()->fullUrlWithQuery(['grid_rows' => $grid['row_page'] - 1]) }}#sheet-grid">Previous rows</a>
+                        @endif
+                        <span>Row page {{ $grid['row_page'] }} of {{ $grid['row_pages'] }}</span>
+                        @if($grid['row_page'] < $grid['row_pages'])
+                            <a class="workspace-action" href="{{ request()->fullUrlWithQuery(['grid_rows' => $grid['row_page'] + 1]) }}#sheet-grid">Next rows</a>
+                        @endif
+                    @endif
+                    @if($grid['column_pages'] > 1)
+                        @if($grid['column_page'] > 1)
+                            <a class="workspace-action" href="{{ request()->fullUrlWithQuery(['grid_columns' => $grid['column_page'] - 1]) }}#sheet-grid">Previous columns</a>
+                        @endif
+                        <span>Column page {{ $grid['column_page'] }} of {{ $grid['column_pages'] }}</span>
+                        @if($grid['column_page'] < $grid['column_pages'])
+                            <a class="workspace-action" href="{{ request()->fullUrlWithQuery(['grid_columns' => $grid['column_page'] + 1]) }}#sheet-grid">Next columns</a>
+                        @endif
+                    @endif
+                </nav>
+            @endif
         </form>
 
         <div class="grid gap-4 lg:grid-cols-3">

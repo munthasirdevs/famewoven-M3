@@ -20,10 +20,12 @@ class DocumentController extends Controller
     {
         $search = $request->query('q');
         $folderId = $request->query('folder');
+        $search = is_string($search) ? $search : null;
+        $folderId = is_string($folderId) ? $folderId : null;
 
         return view('admin.documents.index', [
-            'documents' => $this->docs->listAccessible($request->user(), $search, $folderId),
-            'folders' => DB::table('doc_folders')->where('workspace_id', Workspace::defaultId())->whereNull('deleted_at')->orderBy('name')->get(),
+            'documents' => $this->docs->listAccessible($request->user(), $search, $folderId)->withQueryString(),
+            'folders' => DB::table('doc_folders')->where('workspace_id', Workspace::defaultId())->whereNull('deleted_at')->orderBy('name')->get(['id', 'name']),
             'search' => $search,
         ]);
     }
@@ -66,7 +68,8 @@ class DocumentController extends Controller
             ->orderBy('c.created_at')
             ->select(['c.*', 'u.name as author_name'])
             ->get();
-        $versions = DB::table('document_versions')->where('document_id', $document)->orderByDesc('revision')->limit(25)->get();
+        $versions = DB::table('document_versions')->where('document_id', $document)
+            ->orderByDesc('revision')->limit(25)->get(['id', 'revision', 'summary']);
         $shares = DB::table('document_shares as s')
             ->leftJoin('users as u', 'u.id', '=', 's.user_id')
             ->where('s.document_id', $document)
@@ -80,7 +83,7 @@ class DocumentController extends Controller
             'comments' => $comments,
             'versions' => $versions,
             'shares' => $shares,
-            'staff' => User::where('status', 'active')->orderBy('name')->get(),
+            'staff' => User::where('status', 'active')->orderBy('name')->get(['id', 'name', 'email']),
         ]);
     }
 

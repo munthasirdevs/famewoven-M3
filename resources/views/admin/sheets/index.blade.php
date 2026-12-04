@@ -52,5 +52,6 @@
             </div>
         @endforelse
     </div>
+    {{ $workbooks->links() }}
 </div>
 @endsection

@@ -40,10 +40,7 @@ class OnboardingRequest extends Model
     public function scopeAwaitingReview(Builder $query, int $workspaceId): void
     {
         // Keep the queue aligned with the exact strings the review action accepts.
-        $driver = $query->getModel()->getConnection()->getDriverName();
-        $pair = in_array($driver, ['mysql', 'mariadb'], true)
-            ? 'CAST(purpose AS BINARY) = ? AND CAST(role AS BINARY) = ?'
-            : 'purpose = ? AND role = ?';
+        $pair = $this->purposeRoleMatch();
 
         $query->where('workspace_id', $workspaceId)
             ->where('status', OnboardingStatus::PendingApproval->value)
@@ -53,6 +50,18 @@ class OnboardingRequest extends Model
                     $external->orWhereRaw("($pair)", [$portal->value, $portal->roles()[0]]);
                 }
             });
+    }
+
+    public function scopeForExternalPortal(Builder $query, Portal $portal): void
+    {
+        $query->whereRaw($this->purposeRoleMatch(), [$portal->value, $portal->roles()[0]]);
+    }
+
+    private function purposeRoleMatch(): string
+    {
+        return in_array($this->getConnection()->getDriverName(), ['mysql', 'mariadb'], true)
+            ? 'CAST(purpose AS BINARY) = ? AND CAST(role AS BINARY) = ?'
+            : 'purpose = ? AND role = ?';
     }
 
     public function workspace(): BelongsTo

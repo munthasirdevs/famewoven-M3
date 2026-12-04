@@ -3,6 +3,9 @@
   const panel = document.querySelector('[data-work-project-presence]');
   const contactsList = panel?.querySelector('[data-work-presence-contacts]');
   const message = panel?.querySelector('[data-work-presence-message]');
+  const pages = panel?.querySelector('[data-work-presence-pages]');
+  const previousPage = panel?.querySelector('[data-work-presence-previous]');
+  const nextPage = panel?.querySelector('[data-work-presence-next]');
   const interval = Number(config?.dataset.heartbeatSeconds) * 1000;
   const labels = {
     active_recently: 'Active recently',
@@ -32,6 +35,7 @@
   let stopped = false;
   let resumeAfterRequest = false;
   let renderedContacts = '';
+  let contactPage = 1;
 
   function status(text) {
     if (!message || !contactsList) return;
@@ -39,10 +43,11 @@
     contactsList.hidden = true;
     if (message.textContent !== text) message.textContent = text;
     message.hidden = false;
+    if (pages) pages.hidden = true;
     renderedContacts = '';
   }
 
-  function showContacts(contacts) {
+  function showContacts(contacts, hasMore) {
     if (!Array.isArray(contacts) || contacts.some((contact) => !contact
       || !Number.isSafeInteger(contact.id) || contact.id < 1
       || typeof contact.name !== 'string' || !contact.name.trim()
@@ -51,8 +56,18 @@
       return;
     }
     if (contacts.length === 0) {
+      if (contactPage > 1) {
+        contactPage = 1;
+        resumeAfterRequest = true;
+        return;
+      }
       status('No project contacts to show.');
       return;
+    }
+    if (pages) {
+      pages.hidden = contactPage === 1 && !hasMore;
+      previousPage.disabled = contactPage === 1;
+      nextPage.disabled = !hasMore;
     }
     const snapshot = JSON.stringify(contacts);
     if (snapshot === renderedContacts || !contactsList || !message) return;
@@ -96,6 +111,7 @@
 
     const controller = new AbortController();
     request = controller;
+    const requestedPage = contactPage;
     const reportedInteraction = interacted;
     interacted = false;
     let accepted = false;
@@ -115,11 +131,15 @@
         status('Unknown');
         return;
       }
-      if (!contactsUrl || document.hidden || stopped || controller.signal.aborted) return;
+      if (!contactsUrl || document.hidden || stopped || controller.signal.aborted || requestedPage !== contactPage) return;
 
-      const projectResponse = await fetch(contactsUrl, { ...options, headers: { Accept: 'application/json' } });
+      const url = new URL(contactsUrl);
+      url.searchParams.set('contacts_page', requestedPage);
+      const projectResponse = await fetch(url, { ...options, headers: { Accept: 'application/json' } });
       const project = projectResponse.ok ? await projectResponse.json() : null;
-      if (!document.hidden && !stopped && !controller.signal.aborted) showContacts(project?.contacts);
+      if (!document.hidden && !stopped && !controller.signal.aborted && requestedPage === contactPage) {
+        showContacts(project?.contacts, projectResponse.headers.get('X-Contacts-Has-More') === '1');
+      }
     } catch {
       if (!document.hidden && !stopped) status('Unknown');
     } finally {
@@ -156,6 +176,17 @@
     if (event.isTrusted && !document.hidden && !stopped) interacted = true;
   }
 
+  function turnPage(direction) {
+    if (stopped || document.hidden) return;
+    contactPage += direction;
+    previousPage.disabled = true;
+    nextPage.disabled = true;
+    if (request === null) void poll();
+    else resumeAfterRequest = true;
+  }
+
+  previousPage?.addEventListener('click', () => turnPage(-1));
+  nextPage?.addEventListener('click', () => turnPage(1));
   ['click', 'focusin', 'submit'].forEach((type) => document.addEventListener(type, noticeInteraction, true));
   document.addEventListener('visibilitychange', syncVisibility);
   window.addEventListener('pagehide', () => {

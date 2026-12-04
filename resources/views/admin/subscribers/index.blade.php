@@ -1,7 +1,7 @@
 @extends('admin.layouts.app')
 
 @section('title', 'Newsletter Subscribers')
-@section('header_title', 'Insights Audience')
+@section('header_title', 'Subscribers')
 
 @section('content')
   @include('admin.partials.dashboard-record-range', ['dateRange' => $dashboardDateRange ?? null])
@@ -21,6 +21,23 @@
       </a>
     </div>
   </div>
+
+  <x-workspace.intake-form title="Add subscriber" :action="route('admin.subscribers.store')" submit="Save subscriber">
+    <div class="max-w-md">
+      <x-workspace.intake-field name="email" label="Subscriber email" type="email" :required="true" maxlength="255" />
+    </div>
+    <div>
+      <label for="intake-consent" class="flex items-start gap-2 text-sm text-[#F2F5EC]">
+        <input id="intake-consent" name="consent" type="checkbox" value="1" required
+          @checked(old('consent') === '1') @error('consent') aria-invalid="true" aria-describedby="intake-consent-error" @enderror
+          class="mt-1 accent-[#D4F54F]">
+        I confirm this person opted in to receive the newsletter.
+      </label>
+      @error('consent')
+        <p id="intake-consent-error" class="mt-1 text-sm text-red-300" role="alert">{{ $message }}</p>
+      @enderror
+    </div>
+  </x-workspace.intake-form>
 
   <!-- Filter & Search Bar -->
   <div class="glass p-4 rounded-2xl border border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-4">

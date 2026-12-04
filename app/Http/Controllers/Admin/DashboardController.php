@@ -292,7 +292,7 @@ class DashboardController extends Controller
         }
 
         if ($request->expectsJson()) {
-            return response()->json(['groups' => $dashboardSearchResults]);
+            return response()->json(['groups' => $dashboardSearchResults], headers: ['Cache-Control' => 'no-store, private']);
         }
 
         return response()->view('admin.dashboard-search', compact(

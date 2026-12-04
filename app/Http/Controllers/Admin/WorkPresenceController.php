@@ -52,7 +52,11 @@ final class WorkPresenceController extends Controller
             $record = $query->first(['id', 'owner_user_id']);
             abort_if($record === null, 404, '', WorkPresence::HEADERS);
 
-            return response()->json(['contacts' => WorkPresence::projectContacts($record, $workspace)], 200, WorkPresence::HEADERS);
+            $contacts = WorkPresence::projectContacts($record, $workspace);
+
+            return response()->json(['contacts' => $contacts->items()], 200, WorkPresence::HEADERS + [
+                'X-Contacts-Has-More' => $contacts->hasMorePages() ? '1' : '0',
+            ]);
         } catch (QueryException $error) {
             return $this->unavailable($error);
         }

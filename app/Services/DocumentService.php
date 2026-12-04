@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\DocumentPdfGenerator;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -20,7 +21,7 @@ class DocumentService
 
     public const MAX_WORDS = 50000;
 
-    public function listAccessible(User $actor, ?string $search = null, ?string $folderId = null): \Illuminate\Support\Collection
+    public function listAccessible(User $actor, ?string $search = null, ?string $folderId = null): Paginator
     {
         $wsId = Workspace::defaultId();
 
@@ -31,7 +32,7 @@ class DocumentService
             ->where(function ($q) use ($actor): void {
                 $q->where('d.owner_user_id', $actor->id)->orWhereNotNull('s.id');
             })
-            ->select(['d.*', 's.role as shared_role', 's.can_export']);
+            ->select(['d.id', 'd.title', 'd.review_status', 'd.revision', 'd.word_count']);
 
         if ($folderId) {
             $query->where('d.folder_id', $folderId);
@@ -44,22 +45,26 @@ class DocumentService
             });
         }
 
-        return $query->orderByDesc('d.updated_at')->get();
+        return $query->orderByDesc('d.updated_at')->orderByDesc('d.id')->simplePaginate(25);
     }
 
     public function roleForUser(User $actor, string $documentId): ?stdClass
     {
-        $doc = DB::table('documents')->where('workspace_id', Workspace::defaultId())->where('id', $documentId)->whereNull('deleted_at')->first();
-        if ($doc === null) {
-            return null;
-        }
+        $doc = DB::table('documents')->where('workspace_id', Workspace::defaultId())->where('id', $documentId)
+            ->whereNull('deleted_at')->first(['id', 'owner_user_id']);
+
+        return $doc === null ? null : $this->roleForDocument($actor, $doc);
+    }
+
+    private function roleForDocument(User $actor, stdClass $doc): ?stdClass
+    {
         if ((int) $doc->owner_user_id === (int) $actor->getKey()) {
             return (object) ['role' => 'owner', 'can_export' => true];
         }
 
         $now = now()->toDateTimeString();
         $share = DB::table('document_shares')
-            ->where('document_id', $documentId)
+            ->where('document_id', $doc->id)
             ->where('user_id', $actor->getKey())
             ->whereNull('revoked_at')
             ->where(function ($q) use ($now): void {
@@ -75,7 +80,7 @@ class DocumentService
         $doc = DB::table('documents')->where('workspace_id', Workspace::defaultId())->where('id', $documentId)->whereNull('deleted_at')->first();
         abort_if($doc === null, 404);
 
-        $perm = $this->roleForUser($actor, $documentId);
+        $perm = $this->roleForDocument($actor, $doc);
         abort_unless($perm !== null && in_array($perm->role, $allowedRoles, true), 403, 'You do not have access to this document.');
 
         return $doc;

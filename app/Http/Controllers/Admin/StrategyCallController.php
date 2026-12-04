@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StrategyInquiryRequest;
 use App\Models\StrategyCall;
 use App\Services\ActivityLogger;
 use App\Support\DashboardDateRange;
 use App\Support\SpreadsheetCsv;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -52,6 +55,16 @@ class StrategyCallController extends Controller
         ], fn ($value) => is_string($value) && $value !== '');
 
         return view('admin.strategy-calls.index', compact('calls', 'counts', 'dashboardDateRange', 'recordParameters'));
+    }
+
+    public function store(StrategyInquiryRequest $request): RedirectResponse
+    {
+        DB::transaction(function () use ($request): void {
+            $call = StrategyCall::create($request->validated());
+            ActivityLogger::log('admin.strategy_call_add', 'Added a client inquiry', ['id' => $call->id]);
+        });
+
+        return redirect()->route('admin.strategy-calls.index')->with('success', 'Client added.');
     }
 
     public function show(Request $request, StrategyCall $strategyCall)

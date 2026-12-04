@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\SheetFormulaEngine;
 use Carbon\CarbonImmutable;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -23,7 +24,7 @@ class FormBuilderService
 
     public function __construct(private readonly SheetService $sheets) {}
 
-    public function listAccessible(User $actor): \Illuminate\Support\Collection
+    public function listAccessible(User $actor): Paginator
     {
         $wsId = Workspace::defaultId();
 
@@ -34,9 +35,13 @@ class FormBuilderService
             ->where(function ($q) use ($actor): void {
                 $q->where('f.owner_user_id', $actor->id)->orWhereNotNull('c.id');
             })
-            ->select(['f.*', 'c.role as collaborator_role', 'c.can_view_responses', 'c.can_export'])
+            ->select([
+                'f.id', 'f.title', 'f.slug', 'f.status', 'f.audience', 'f.response_count',
+                'f.owner_user_id', 'c.can_view_responses',
+            ])
             ->orderByDesc('f.updated_at')
-            ->get();
+            ->orderByDesc('f.id')
+            ->simplePaginate(25);
     }
 
     public function roleForUser(User $actor, string $formId): ?stdClass

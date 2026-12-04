@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\SheetFormulaEngine;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -14,7 +15,7 @@ class SheetService
 {
     public const ROLES = ['owner', 'editor', 'commenter', 'viewer'];
 
-    public function listAccessible(User $actor): \Illuminate\Support\Collection
+    public function listAccessible(User $actor): Paginator
     {
         $wsId = Workspace::defaultId();
 
@@ -26,9 +27,10 @@ class SheetService
                 $q->where('w.owner_user_id', $actor->id)
                     ->orWhereNotNull('s.id');
             })
-            ->select(['w.*', 's.role as shared_role'])
+            ->select(['w.id', 'w.title', 'w.archived_at', 'w.revision', 'w.capacity_max_cells', 's.role as shared_role'])
             ->orderByDesc('w.updated_at')
-            ->get();
+            ->orderByDesc('w.id')
+            ->simplePaginate(25);
     }
 
     public function roleForUser(User $actor, string $workbookId): ?string
@@ -237,16 +239,18 @@ class SheetService
                 ->count();
 
             $newCoords = 0;
-            foreach ($edits as $edit) {
-                $raw = $edit['raw_value'] ?? '';
-                if ($raw !== '' && $raw !== null) {
-                    $exists = DB::table('sheet_cells')
-                        ->where('tab_id', $tabId)
-                        ->where('row_index', (int) $edit['row_index'])
-                        ->where('col_index', (int) $edit['col_index'])
-                        ->where('value_type', '!=', 'empty')
-                        ->exists();
-                    if (! $exists) {
+            $nonEmptyEdits = array_filter($edits, static fn (array $edit): bool => ($edit['raw_value'] ?? '') !== '');
+            foreach (array_chunk($nonEmptyEdits, 250) as $batch) {
+                $occupied = [];
+                $cells = DB::table('sheet_cells')->where('tab_id', $tabId)->where('value_type', '!=', 'empty')
+                    ->whereIntegerInRaw('row_index', array_unique(array_column($batch, 'row_index')))
+                    ->whereIntegerInRaw('col_index', array_unique(array_column($batch, 'col_index')))
+                    ->get(['row_index', 'col_index']);
+                foreach ($cells as $cell) {
+                    $occupied[$cell->row_index][$cell->col_index] = true;
+                }
+                foreach ($batch as $edit) {
+                    if (! isset($occupied[(int) $edit['row_index']][(int) $edit['col_index']])) {
                         $newCoords++;
                     }
                 }
@@ -256,6 +260,7 @@ class SheetService
             }
 
             $now = now()->toDateTimeString();
+            $writes = [];
             foreach ($edits as $edit) {
                 $r = (int) $edit['row_index'];
                 $c = (int) $edit['col_index'];
@@ -264,20 +269,26 @@ class SheetService
 
                 $type = $this->inferType($raw, $explicitType, $allowFormulas);
 
-                DB::table('sheet_cells')->updateOrInsert(
-                    ['tab_id' => $tabId, 'row_index' => $r, 'col_index' => $c],
-                    [
-                        'raw_value' => $raw,
-                        'value_type' => $type,
-                        'display_format' => $edit['display_format'] ?? null,
-                        'updated_at' => $now,
-                        'created_at' => $now,
-                    ]
-                );
+                $writes["{$r}:{$c}"] = [
+                    'tab_id' => $tabId,
+                    'row_index' => $r,
+                    'col_index' => $c,
+                    'raw_value' => $raw,
+                    'value_type' => $type,
+                    'display_format' => $edit['display_format'] ?? null,
+                    'updated_at' => $now,
+                    'created_at' => $now,
+                ];
+            }
+            foreach (array_chunk($writes, 100) as $batch) {
+                DB::table('sheet_cells')->upsert($batch, ['tab_id', 'row_index', 'col_index'], [
+                    'raw_value', 'value_type', 'display_format', 'updated_at', 'created_at',
+                ]);
             }
 
             // Recalculate formulas on tab
-            $allCells = DB::table('sheet_cells')->where('tab_id', $tabId)->get();
+            $allCells = DB::table('sheet_cells')->where('tab_id', $tabId)
+                ->get(['tab_id', 'row_index', 'col_index', 'raw_value', 'value_type', 'computed_value', 'error_code']);
             $cellMap = [];
             foreach ($allCells as $cell) {
                 $cellMap["{$cell->row_index}:{$cell->col_index}"] = [
@@ -286,13 +297,16 @@ class SheetService
                 ];
             }
             $evaluated = SheetFormulaEngine::evaluateTab($cellMap);
+            $computed = [];
             foreach ($allCells as $cell) {
                 $coord = "{$cell->row_index}:{$cell->col_index}";
                 $ev = $evaluated[$coord] ?? ['computed_value' => $cell->raw_value, 'error_code' => null];
-                DB::table('sheet_cells')->where('id', $cell->id)->update([
-                    'computed_value' => $ev['computed_value'],
-                    'error_code' => $ev['error_code'],
-                ]);
+                if ($cell->computed_value !== $ev['computed_value'] || $cell->error_code !== $ev['error_code']) {
+                    $computed[] = ['tab_id' => $cell->tab_id, 'row_index' => $cell->row_index, 'col_index' => $cell->col_index] + $ev;
+                }
+            }
+            foreach (array_chunk($computed, 100) as $batch) {
+                DB::table('sheet_cells')->upsert($batch, ['tab_id', 'row_index', 'col_index'], ['computed_value', 'error_code']);
             }
 
             $nextRevision = (int) $wb->revision + 1;
@@ -409,13 +423,15 @@ class SheetService
 
     private function recordVersionSnapshot(string $workbookId, int $revision, User $actor, string $summary): void
     {
-        $tabs = DB::table('sheet_tabs')->where('workbook_id', $workbookId)->orderBy('sort_order')->get();
+        $tabs = DB::table('sheet_tabs')->where('workbook_id', $workbookId)->orderBy('sort_order')->get(['id', 'title']);
+        $cells = DB::table('sheet_cells')->whereIntegerInRaw('tab_id', $tabs->pluck('id'))
+            ->orderBy('id')->get()->groupBy('tab_id');
         $payloadTabs = [];
         foreach ($tabs as $t) {
             $payloadTabs[] = [
                 'id' => $t->id,
                 'title' => $t->title,
-                'cells' => DB::table('sheet_cells')->where('tab_id', $t->id)->get()->map(fn ($c) => (array) $c)->all(),
+                'cells' => $cells->get($t->id)?->map(fn ($c) => (array) $c)->all() ?? [],
             ];
         }
 
@@ -617,7 +633,8 @@ class SheetService
     {
         $this->authorizeWorkbook($actor, $workbookId, self::ROLES);
         DB::table('sheet_tabs')->where('workbook_id', $workbookId)->where('id', $tabId)->firstOrFail();
-        $cells = DB::table('sheet_cells')->where('tab_id', $tabId)->orderBy('row_index')->orderBy('col_index')->get();
+        $cells = DB::table('sheet_cells')->where('tab_id', $tabId)->orderBy('row_index')->orderBy('col_index')
+            ->get(['row_index', 'col_index', 'raw_value', 'computed_value', 'error_code']);
 
         $rows = [];
         $maxCol = 0;

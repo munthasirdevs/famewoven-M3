@@ -6,7 +6,7 @@ use App\Enums\AccountStatus;
 use App\Models\User;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\JoinClause;
-use Illuminate\Support\Collection;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -50,7 +50,7 @@ final class WorkPresence
         }, attempts: 3);
     }
 
-    public static function projectContacts(stdClass $project, int $workspace): Collection
+    public static function projectContacts(stdClass $project, int $workspace): Paginator
     {
         $contacts = DB::table('users')->where('users.status', AccountStatus::Active->value)
             ->whereExists(fn (Builder $membership) => $membership->selectRaw('1')->from('workspace_memberships')
@@ -65,16 +65,16 @@ final class WorkPresence
                                 ->whereColumn('work_tasks.reviewer_user_id', 'users.id'))));
             })->leftJoin('work_presence as presence', function (JoinClause $join) use ($workspace): void {
                 $join->on('presence.user_id', '=', 'users.id')->where('presence.workspace_id', $workspace);
-            })->orderBy('users.name')->orderBy('users.id')->get([
+            })->orderBy('users.name')->orderBy('users.id')->simplePaginate(25, [
                 'users.id', 'users.name', 'users.auth_epoch', 'presence.auth_epoch as reported_epoch', 'presence.checked_at',
                 'presence.interacted_at', 'presence.manual_availability',
-            ]);
+            ], 'contacts_page');
 
         $now = Date::now('UTC')->toImmutable();
         $offline = $now->subSeconds(max(1, (int) config('work.presence.offline_seconds')))->toDateTimeString();
         $recent = $now->subSeconds(max(1, (int) config('work.presence.recent_seconds')))->toDateTimeString();
 
-        return $contacts->map(static function (stdClass $person) use ($offline, $recent): array {
+        return $contacts->through(static function (stdClass $person) use ($offline, $recent): array {
             $contact = ['id' => (int) $person->id, 'name' => $person->name, 'state' => self::state($person, $offline, $recent)];
             $availability = self::AVAILABILITY[$person->manual_availability] ?? null;
 

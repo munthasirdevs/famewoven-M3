@@ -53,15 +53,29 @@ class SheetController extends Controller
         $activeTab = $tabs->firstWhere('id', $activeTabId) ?? $tabs->first();
 
         $grid = $activeTab ? $this->sheets->buildGridWithFilter($actor, $workbook, (int) $activeTab->id) : ['rows' => [], 'max_col' => 8, 'personal_filter' => null];
+        $rowLimit = 30;
+        $columnLimit = 24;
+        $rowPages = max(1, (int) ceil(count($grid['rows']) / $rowLimit));
+        $columnPages = (int) ceil($grid['max_col'] / $columnLimit);
+        $rowPage = max(1, min($rowPages, $request->integer('grid_rows', 1)));
+        $columnPage = max(1, min($columnPages, $request->integer('grid_columns', 1)));
+        $grid['rows'] = array_slice($grid['rows'], ($rowPage - 1) * $rowLimit, $rowLimit, preserve_keys: true);
+        $grid['first_col'] = ($columnPage - 1) * $columnLimit + 1;
+        $grid['last_col'] = min($grid['max_col'], $columnPage * $columnLimit);
+        $grid['row_page'] = $rowPage;
+        $grid['row_pages'] = $rowPages;
+        $grid['column_page'] = $columnPage;
+        $grid['column_pages'] = $columnPages;
         $protectedRanges = $activeTab ? DB::table('sheet_protected_ranges')->where('tab_id', $activeTab->id)->get() : collect();
-        $versions = DB::table('sheet_versions')->where('workbook_id', $workbook)->orderByDesc('revision')->limit(25)->get();
+        $versions = DB::table('sheet_versions')->where('workbook_id', $workbook)
+            ->orderByDesc('revision')->limit(25)->get(['id', 'revision', 'summary']);
         $shares = DB::table('sheet_shares as s')
             ->join('users as u', 'u.id', '=', 's.user_id')
             ->where('s.workbook_id', $workbook)
             ->whereNull('s.revoked_at')
             ->select(['s.*', 'u.name', 'u.email'])
             ->get();
-        $staff = User::where('status', 'active')->orderBy('name')->get();
+        $staff = User::where('status', 'active')->orderBy('name')->get(['id', 'name', 'email']);
 
         return view('admin.sheets.show', [
             'workbook' => $wb,

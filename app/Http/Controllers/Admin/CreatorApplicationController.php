@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CreatorApplicationRequest;
 use App\Models\CreatorApplication;
 use App\Services\ActivityLogger;
 use App\Support\DashboardDateRange;
 use App\Support\SpreadsheetCsv;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -57,6 +60,16 @@ class CreatorApplicationController extends Controller
         ], fn ($value) => is_string($value) && $value !== '');
 
         return view('admin.creators.index', compact('creators', 'counts', 'dashboardDateRange', 'recordParameters'));
+    }
+
+    public function store(CreatorApplicationRequest $request): RedirectResponse
+    {
+        DB::transaction(function () use ($request): void {
+            $creator = CreatorApplication::create($request->applicationAttributes());
+            ActivityLogger::log('admin.creator_add', 'Added a creator application', ['id' => $creator->id]);
+        });
+
+        return redirect()->route('admin.creators.index')->with('success', 'Creator added.');
     }
 
     public function show(Request $request, CreatorApplication $creator)

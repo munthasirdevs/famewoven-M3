@@ -7,4 +7,8 @@
   <p class="work-muted">These estimates use the latest connection check and interaction on a Work page.</p>
   <p role="status" data-work-presence-message>Unknown</p>
   <ul class="work-list" role="list" aria-label="Project contact availability" data-work-presence-contacts hidden></ul>
+  <nav aria-label="Project contact pages" data-work-presence-pages hidden>
+    <button class="workspace-action" type="button" data-work-presence-previous>Previous contacts</button>
+    <button class="workspace-action" type="button" data-work-presence-next>Next contacts</button>
+  </nav>
 </section>
