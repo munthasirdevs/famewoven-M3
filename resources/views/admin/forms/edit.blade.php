@@ -21,10 +21,6 @@
         </div>
     </div>
 
-    @if(session('status'))
-        <div class="rounded-lg border border-[#D4F54F]/40 bg-[#141A10] px-4 py-2.5 text-sm text-[#D4F54F]">{{ session('status') }}</div>
-    @endif
-
     <form method="POST" action="{{ route('admin.forms.publish', $form->id) }}" class="rounded-xl border border-[#1E241B] bg-[#0E120C] p-5 space-y-4">
         @csrf
         <div class="grid gap-3 md:grid-cols-4">

@@ -9,9 +9,6 @@
         <p class="mt-1 text-sm text-[#9AA391]">Private file quarantine storage ({{ number_format($storageUsed / 1024, 1) }} KB / 512,000 KB), alert monitoring, backup verification, DPAs, and transparent presence disclosures.</p>
     </div>
 
-    @if(session('status'))
-        <div class="rounded-lg border border-[#D4F54F]/40 bg-[#141A10] px-4 py-2.5 text-sm text-[#D4F54F]">{{ session('status') }}</div>
-    @endif
     @if($errors->any())
         <div class="rounded-lg border border-red-500/40 bg-red-950/40 px-4 py-2.5 text-sm text-red-200">{{ $errors->first() }}</div>
     @endif

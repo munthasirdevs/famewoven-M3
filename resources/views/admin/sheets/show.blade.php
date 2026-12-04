@@ -53,9 +53,6 @@
         </div>
     </div>
 
-    @if(session('status'))
-        <div class="rounded-lg border border-[#D4F54F]/40 bg-[#141A10] px-4 py-2.5 text-sm text-[#D4F54F]">{{ session('status') }}</div>
-    @endif
     @if($errors->any())
         <div class="rounded-lg border border-red-500/40 bg-red-950/40 px-4 py-2.5 text-sm text-red-200">
             {{ $errors->first() }}

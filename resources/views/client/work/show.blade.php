@@ -10,9 +10,6 @@
     <div class="work-actions">
       <a class="work-link" href="{{ route('portal.client.work.index') }}">Back to shared work</a>
     </div>
-    @if (session()->has('workStatus'))
-      <p class="workspace-panel" role="status" data-work-feedback>{{ session('workStatus') }}</p>
-    @endif
     <section class="workspace-panel work-stack" aria-labelledby="client-shared-task-heading">
       <h2 id="client-shared-task-heading" class="work-text">{{ $sharedTask->client_title }}</h2>
       @if (filled($sharedTask->client_summary))

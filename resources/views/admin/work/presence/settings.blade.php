@@ -14,9 +14,6 @@
     <div class="work-actions">
       <a class="work-link" href="{{ route('admin.work.index') }}">Back to projects</a>
     </div>
-    @if (session()->has('workStatus'))
-      <p class="workspace-panel" role="status" data-work-feedback>{{ session('workStatus') }}</p>
-    @endif
     <section class="workspace-panel work-stack" aria-labelledby="work-self-availability-heading">
       <h2 id="work-self-availability-heading">Self-reported availability</h2>
       <p>Choose a status to share alongside your approximate connection status.</p>

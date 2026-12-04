@@ -36,18 +36,6 @@
     </div>
   @endif
 
-  @if (session('success'))
-    <div role="status" class="rounded-2xl border border-[#D4F54F]/40 bg-[#D4F54F]/10 px-5 py-3.5 text-sm text-[#F2F5EC]">
-      {{ session('success') }}
-    </div>
-  @endif
-
-  @if (session('error'))
-    <div role="alert" class="rounded-2xl border border-red-400/40 bg-red-500/10 px-5 py-3.5 text-sm text-red-100">
-      {{ session('error') }}
-    </div>
-  @endif
-
   @if ($errors->any())
     <div role="alert" class="rounded-2xl border border-red-400/40 bg-red-500/10 px-5 py-4 text-sm text-red-100">
       <ul class="list-disc pl-5 space-y-1">

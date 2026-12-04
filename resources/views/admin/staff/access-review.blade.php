@@ -13,10 +13,6 @@
     <a href="{{ route('admin.staff.index') }}" class="text-xs font-mono text-[#D4F54F]">Back to directory</a>
   </div>
 
-  @if (session('status'))
-    <p role="status" class="rounded-xl bg-[#D4F54F]/15 border border-[#D4F54F]/40 px-4 py-2.5 text-xs">{{ session('status') }}</p>
-  @endif
-
   <div class="rounded-2xl bg-[#0E120C] border border-white/10 p-5 space-y-2 text-xs">
     <div class="font-mono uppercase text-[#9AA391]">Current Roles &amp; Effective Permissions</div>
     <div>Roles: <strong class="text-[#D4F54F]">{{ implode(', ', $currentRoles) ?: 'None' }}</strong></div>

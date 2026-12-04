@@ -11,10 +11,6 @@
         </div>
     </div>
 
-    @if(session('status'))
-        <div class="rounded-lg border border-[#D4F54F]/40 bg-[#141A10] px-4 py-2.5 text-sm text-[#D4F54F]">{{ session('status') }}</div>
-    @endif
-
     <form method="POST" action="{{ route('admin.forms.store') }}" class="rounded-xl border border-[#1E241B] bg-[#0E120C] p-5 space-y-3">
         @csrf
         <h2 class="text-sm font-medium uppercase tracking-wider text-[#9AA391]">Create Form</h2>

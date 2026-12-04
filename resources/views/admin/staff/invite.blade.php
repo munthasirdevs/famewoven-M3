@@ -7,10 +7,6 @@
 <div class="max-w-xl mx-auto rounded-3xl bg-[#0E120C] border border-white/10 p-6 text-[#F2F5EC] space-y-5">
   <h2 class="text-xl font-bold">Send Single-Use Staff Invitation</h2>
 
-  @if (session('status'))
-    <p role="status" class="rounded-xl bg-[#D4F54F]/15 border border-[#D4F54F]/40 px-4 py-2.5 text-xs">{{ session('status') }}</p>
-  @endif
-
   <form method="POST" action="{{ route('admin.staff.store-invite') }}" class="space-y-4">
     @csrf
     <div>

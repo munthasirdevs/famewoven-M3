@@ -17,10 +17,6 @@
       <a class="work-link" href="{{ route('admin.work.index') }}">Back to projects</a>
       <a class="work-link" href="{{ route('admin.work.tasks.index') }}">Browse tasks</a>
     </div>
-    @if (session()->has('workStatus'))
-      <p class="workspace-panel" role="status" data-work-feedback>{{ session('workStatus') }}</p>
-    @endif
-
     <section class="workspace-panel work-stack" aria-labelledby="work-notices-heading">
       <h2 id="work-notices-heading">Delivery log</h2>
       @if ($notices->isEmpty())

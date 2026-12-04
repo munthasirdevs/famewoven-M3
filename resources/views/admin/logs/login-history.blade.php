@@ -14,9 +14,6 @@
     <a href="{{ route('admin.logs.activity') }}" class="glass px-4 py-2 rounded-xl text-xs font-mono text-[#D4F54F] border border-white/10">Back to Activity Logs</a>
   </div>
 
-  @if(session('status'))
-    <div class="rounded-xl border border-[#D4F54F]/40 bg-[#D4F54F]/10 px-4 py-2.5 text-xs text-[#D4F54F]">{{ session('status') }}</div>
-  @endif
   @if($errors->any())
     <div class="rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-xs text-red-200">{{ $errors->first() }}</div>
   @endif

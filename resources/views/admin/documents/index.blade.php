@@ -16,10 +16,6 @@
         </form>
     </div>
 
-    @if(session('status'))
-        <div class="rounded-lg border border-[#D4F54F]/40 bg-[#141A10] px-4 py-2.5 text-sm text-[#D4F54F]">{{ session('status') }}</div>
-    @endif
-
     <div class="grid gap-4 lg:grid-cols-3">
         <form method="POST" action="{{ route('admin.documents.store') }}" class="min-w-0 lg:col-span-2 rounded-xl border border-[#1E241B] bg-[#0E120C] p-5 flex flex-wrap gap-3">
             @csrf
