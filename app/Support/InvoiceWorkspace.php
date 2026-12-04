@@ -15,6 +15,15 @@ class InvoiceWorkspace
 {
     private const ISSUED_STATUSES = ['issued', 'partially_paid', 'paid'];
 
+    public static function registerReturnUrl(mixed $entryType, mixed $payment): string
+    {
+        return route('admin.invoices.index', [
+            'view' => 'register',
+            'entry_type' => in_array($entryType, ['all', 'income', 'expense'], true) ? $entryType : 'all',
+            'payment' => in_array($payment, ['all', 'paid', 'pending'], true) ? $payment : 'all',
+        ]);
+    }
+
     public static function scope(?int $clientId, string $asOf): Builder
     {
         $query = DB::table('invoices')->where('workspace_id', Workspace::defaultId());
@@ -49,13 +58,17 @@ class InvoiceWorkspace
         if (isset($filters['project'])) {
             $query->where('project_reference', $filters['project']);
         }
+        if (($filters['payment'] ?? null) === 'paid') {
+            self::filterPaid($query, $asOf);
+        }
+        if (($filters['payment'] ?? null) === 'pending') {
+            self::outstanding($query, $asOf);
+        }
         if (($filters['state'] ?? null) === 'issued') {
             return self::issued($query, $asOf);
         }
         if (($filters['state'] ?? null) === 'outstanding') {
-            return self::whereStatus($query, ['issued', 'partially_paid'])
-                ->where('issued_at', '<=', $asOf)
-                ->whereNull('written_off_at');
+            return self::outstanding($query, $asOf);
         }
         if (isset($filters['state'])) {
             self::whereStatus($query, [$filters['state']]);
@@ -64,13 +77,62 @@ class InvoiceWorkspace
         return $query;
     }
 
-    public static function page(Builder $filter, array $filters, string $asOf): LengthAwarePaginator
+    private static function outstanding(Builder $query, string $asOf): Builder
+    {
+        return self::whereStatus($query, ['issued', 'partially_paid'])
+            ->where('issued_at', '<=', $asOf)
+            ->whereNull('written_off_at');
+    }
+
+    private static function filterPaid(Builder $query, string $asOf): void
+    {
+        $confirmed = DB::table('invoice_payments')
+            ->selectRaw('COALESCE(SUM(amount), 0)')
+            ->whereColumn('invoice_id', 'invoices.id')->whereColumn('currency', 'invoices.currency')
+            ->whereNull('reversed_at')->where('confirmed_at', '<=', $asOf)->where('amount', '>', 0);
+        $credits = DB::table('invoice_credits')
+            ->selectRaw('COALESCE(SUM(amount), 0)')
+            ->whereColumn('invoice_id', 'invoices.id')->whereColumn('currency', 'invoices.currency')
+            ->where('status', 'applied');
+
+        self::whereStatus($query, ['paid'])->where('issued_at', '<=', $asOf)->whereNull('written_off_at')
+            ->where('total', '>', 0)->where($confirmed, '>', 0)
+            ->where($confirmed, '>=', DB::raw('invoices.paid_amount'))
+            ->whereRaw('invoices.total <= ('.$confirmed->toSql().') + ('.$credits->toSql().')', [
+                ...$confirmed->getBindings(), ...$credits->getBindings(),
+            ]);
+    }
+
+    public static function page(Builder $filter, array $filters, string $asOf, bool $paymentActions = false): LengthAwarePaginator
     {
         $invoices = self::rows($filter)->orderByDesc('issue_date')->orderByDesc('id')
             ->paginate(25)->appends($filters);
-        $invoices->setCollection(self::project($invoices->getCollection(), $asOf));
+        $entries = self::project($invoices->getCollection(), $asOf);
+        if ($paymentActions) {
+            self::markCompletable($entries);
+        }
+        $invoices->setCollection($entries);
 
         return $invoices;
+    }
+
+    private static function markCompletable(Collection $invoices): void
+    {
+        $candidates = $invoices->filter(static fn (stdClass $invoice): bool => $invoice->document_state === 'issued'
+            && ! $invoice->written_off && ! $invoice->has_payment_for_review
+            && in_array($invoice->payment_state, ['unpaid', 'partially_paid'], true));
+        if ($candidates->isEmpty()) {
+            return;
+        }
+
+        $issued = DB::table('finance_ledger_events')
+            ->where('workspace_id', Workspace::defaultId())
+            ->where('event_type', 'issue')->where('debit_account', 'accounts_receivable')
+            ->whereIn('event_key', $candidates->map(static fn (stdClass $invoice): string => 'issue:'.$invoice->id))
+            ->pluck('event_key', 'invoice_id');
+        foreach ($candidates as $invoice) {
+            $invoice->can_complete_payment = $issued->get($invoice->id) === 'issue:'.$invoice->id;
+        }
     }
 
     public static function find(Builder $scope, string $id, string $asOf): stdClass
@@ -174,7 +236,7 @@ class InvoiceWorkspace
         $query = DB::table('invoice_payments');
         $type = self::textCast($query);
         $payments = $issuedIds->isEmpty() ? collect() : $query->whereIn('invoice_id', $issuedIds)
-            ->get(['invoice_id', 'currency', 'confirmed_at', 'reversed_at', DB::raw("CAST(amount AS {$type}) AS amount")])->groupBy('invoice_id');
+            ->get(['invoice_id', 'currency', 'confirmed_at', 'reversed_at', 'ambiguous_reference', DB::raw("CAST(amount AS {$type}) AS amount")])->groupBy('invoice_id');
 
         $credits = $issuedIds->isEmpty() ? collect() : DB::table('invoice_credits')
             ->whereIn('invoice_id', $issuedIds)
@@ -185,8 +247,9 @@ class InvoiceWorkspace
             $documentState = self::documentState($row, $asOf);
             $total = self::money($row->total);
             $currency = self::currency($row->currency);
+            $invoicePayments = $payments->get($row->id, collect());
             [$paymentState, $outstanding] = $documentState === 'issued'
-                ? self::paymentState($row, $total, $currency, $payments->get($row->id, collect()), $credits->get($row->id, collect()), $asOf)
+                ? self::paymentState($row, $total, $currency, $invoicePayments, $credits->get($row->id, collect()), $asOf)
                 : [null, null];
 
             return (object) [
@@ -199,6 +262,8 @@ class InvoiceWorkspace
                 'total' => $total?->__toString(),
                 'outstanding' => $outstanding?->__toString(),
                 'payment_state' => $paymentState,
+                'has_payment_for_review' => $invoicePayments->contains(static fn (stdClass $payment): bool =>
+                    $payment->reversed_at === null && ($payment->confirmed_at === null || $payment->confirmed_at > $asOf || $payment->ambiguous_reference)),
                 'document_state' => $documentState,
                 'collection_state' => $outstanding?->isPositive() && self::dueDateHasPassed($row->due_date, $asOf) ? 'overdue' : null,
                 'written_off' => ($row->written_off_at ?? null) !== null,

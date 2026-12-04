@@ -20,6 +20,7 @@
   const preview = editor.querySelector('[data-draft-preview-link]');
   const create = editor.querySelector('[data-draft-create-invoice]');
   const issueForm = editor.querySelector('[data-invoice-issue-form]');
+  const paymentOptions = editor.querySelectorAll('input[name="payment_state"]');
   const themeOptions = Array.from(editor.querySelectorAll('[data-invoice-theme-option]'));
   const fields = new Map(Array.from(form.querySelectorAll('[data-draft-field]'), (field) => [field.dataset.draftField, field]));
   const actionLabels = { duplicate: 'Duplicate', up: 'Move up', down: 'Move down', remove: 'Remove' };
@@ -43,6 +44,16 @@
     } catch {
       return null;
     }
+  }
+
+  function forSelectedPayment(raw) {
+    const url = sameOriginUrl(raw);
+    if (!url) return raw;
+    url.searchParams.delete('payment_state');
+    if (issueForm.elements.namedItem('payment_state')?.value === 'paid') {
+      url.searchParams.set('payment_state', 'paid');
+    }
+    return url.href;
   }
 
   let endpoint = editor.dataset.draftSaveUrl ? sameOriginUrl(editor.dataset.draftSaveUrl) : null;
@@ -209,7 +220,7 @@
     const action = afterSave;
     afterSave = undefined;
     if (action === 'preview') {
-      location.assign(previewTarget);
+      location.assign(forSelectedPayment(previewTarget));
     } else if (action === 'issue') {
       issueForm.elements.draft_revision.value = revision;
       create.disabled = true;
@@ -418,7 +429,7 @@
       committed = attempt.document;
       pending = undefined;
       if (savedEditorUrl) {
-        history.replaceState(history.state, '', savedEditorUrl);
+        history.replaceState(history.state, '', forSelectedPayment(savedEditorUrl));
         savedEditorUrl = undefined;
       }
       announce('saved', 'Saved');
@@ -474,6 +485,14 @@
   });
   retry.addEventListener('click', () => void save());
   saveButton.addEventListener('click', () => flush());
+  function updatePaymentChoice() {
+    if (preview instanceof HTMLAnchorElement && previewTarget) preview.href = forSelectedPayment(previewTarget);
+    create.textContent = issueForm.elements.namedItem('payment_state')?.value === 'paid'
+      ? 'Issue and record payment'
+      : 'Create invoice';
+  }
+  for (const option of paymentOptions) option.addEventListener('change', updatePaymentChoice);
+  updatePaymentChoice();
   preview.addEventListener('click', (event) => {
     if (preview instanceof HTMLAnchorElement && (paused || stopped || (snapshot() === committed && !pending && !inFlight))) return;
     event.preventDefault();

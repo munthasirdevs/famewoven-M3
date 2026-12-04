@@ -86,8 +86,25 @@ class InvoiceDraftController extends Controller
     {
         return $this->inAdminPortal($request, fn (): Response => $this->view('index', [
             'drafts' => InvoiceDrafts::page(Workspace::defaultId()),
-            'creationId' => (string) Str::uuid(),
         ]));
+    }
+
+    public function create(Request $request): Response
+    {
+        return $this->inAdminPortal($request, function () use ($request): Response {
+            if ($request->query('entry_type') === 'expense') {
+                $currency = $request->query('currency');
+                if (! is_string($currency) || preg_match('/\A[A-Z]{3}\z/', $currency) !== 1) {
+                    $currency = 'USD';
+                }
+
+                return $this->view('create-expense', ['currency' => $currency]);
+            }
+
+            Gate::authorize('manage-invoice-drafts');
+
+            return $this->view('edit', InvoiceDrafts::editor(Workspace::defaultId()));
+        });
     }
 
     public function store(Request $request): Response
@@ -104,7 +121,7 @@ class InvoiceDraftController extends Controller
                     'preview_url' => route('admin.invoice-drafts.preview', $draftRoute),
                     'issue_url' => route('admin.invoice-drafts.issue', $draftRoute),
                     'conflict_url' => route('admin.invoice-drafts.conflicts.show', $draftRoute + ['save' => 'SAVE-ID']),
-                    'editor_url' => route('admin.invoices.index', $draftRoute),
+                    'editor_url' => route('admin.invoice-drafts.edit', $draftRoute),
                 ], 201, InvoiceDrafts::HEADERS);
             }
 

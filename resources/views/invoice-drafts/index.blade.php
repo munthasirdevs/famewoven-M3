@@ -6,15 +6,15 @@
 @include('invoice-drafts.styles')
 
 @section('content')
-  <div class="draft-workspace" data-invoice-draft-list data-portal-session-private>
-    <div class="draft-actions">
-      <a class="draft-link" href="{{ route('admin.invoices.index') }}">Back to invoices</a>
-      <form action="{{ route('admin.invoice-drafts.store') }}" method="POST" data-invoice-draft-create>
-        @csrf
-        <input type="hidden" name="creation_id" value="{{ $creationId }}">
-        <button class="workspace-action workspace-action--primary" type="submit">New draft</button>
-      </form>
-    </div>
+  <div class="draft-workspace finance-billing" data-invoice-draft-list data-portal-session-private>
+    <x-billing-heading title="Invoice drafts" :back-url="route('admin.invoices.index')" back-label="Invoices">
+      <div class="billing-heading-actions">
+        @can('manage-invoice-templates')
+          <a class="workspace-action" href="{{ route('admin.invoice-templates.index') }}">Templates</a>
+        @endcan
+        <a class="workspace-action workspace-action--primary" href="{{ route('admin.invoices.create') }}">New entry</a>
+      </div>
+    </x-billing-heading>
 
     <section class="workspace-panel draft-stack" aria-labelledby="invoice-draft-list-heading">
       <h2 id="invoice-draft-list-heading">Saved drafts</h2>

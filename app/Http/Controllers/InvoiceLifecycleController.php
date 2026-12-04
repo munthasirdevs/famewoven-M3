@@ -14,8 +14,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class InvoiceLifecycleController extends Controller
 {
@@ -31,21 +33,36 @@ class InvoiceLifecycleController extends Controller
         Gate::authorize('manage-invoice-drafts');
         abort_unless($this->sessions->portal($request) === Portal::Admin, 403, '', self::HEADERS);
 
-        $validated = $request->validate([
-            'issue_id' => ['required', 'uuid'],
-            'draft_revision' => ['nullable', 'integer', 'min:1'],
-            'client_id' => ['nullable', 'integer', 'exists:users,id'],
-            'simulate_pdf_failure' => ['nullable', 'boolean'],
-        ]);
+        $draft = strtolower($draft);
+        $returnRoute = $request->input('entry_origin') === 'preview' ? 'admin.invoice-drafts.preview' : 'admin.invoice-drafts.edit';
+        $markPaid = $request->input('payment_state') === 'paid';
+        try {
+            $validated = $request->validate([
+                'issue_id' => ['required', 'uuid'],
+                'draft_revision' => ['nullable', 'integer', 'min:1'],
+                'client_id' => ['nullable', 'integer', 'exists:users,id'],
+                'simulate_pdf_failure' => ['nullable', 'boolean'],
+                'payment_state' => ['nullable', 'string', 'in:pending,paid'],
+            ]);
 
-        $invoice = $this->lifecycle->issueFromDraft(
-            $request->user(),
-            strtolower($draft),
-            strtolower($validated['issue_id']),
-            isset($validated['client_id']) ? (int) $validated['client_id'] : null,
-            (bool) ($validated['simulate_pdf_failure'] ?? false),
-            isset($validated['draft_revision']) ? (int) $validated['draft_revision'] : null,
-        );
+            $invoice = $this->lifecycle->issueFromDraft(
+                $request->user(),
+                $draft,
+                strtolower($validated['issue_id']),
+                isset($validated['client_id']) ? (int) $validated['client_id'] : null,
+                (bool) ($validated['simulate_pdf_failure'] ?? false),
+                isset($validated['draft_revision']) ? (int) $validated['draft_revision'] : null,
+                markPaid: $markPaid,
+            );
+        } catch (ValidationException $exception) {
+            throw $exception->redirectTo(route($returnRoute, $draft));
+        } catch (HttpExceptionInterface $exception) {
+            if (! $markPaid || $request->expectsJson() || $exception->getStatusCode() !== 409) {
+                throw $exception;
+            }
+
+            return redirect()->route($returnRoute, $draft)->withInput()->withErrors(['payment_state' => $exception->getMessage()]);
+        }
 
         if ($request->expectsJson()) {
             return response()->json(['invoice' => $invoice], 201, self::HEADERS);
@@ -89,6 +106,36 @@ class InvoiceLifecycleController extends Controller
         abort_unless($this->sessions->portal($request) === Portal::Client, 403, '', self::HEADERS);
 
         return $this->servePdf($request, $invoice, (int) $request->user()->getKey());
+    }
+
+    public function completePayment(Request $request, int $invoice): JsonResponse|RedirectResponse
+    {
+        Gate::authorize('view-staff-invoices');
+        abort_unless($this->sessions->portal($request) === Portal::Admin, 403, '', self::HEADERS);
+        $register = InvoiceWorkspace::registerReturnUrl($request->input('register_entry_type'), $request->input('register_payment'));
+
+        try {
+            $validated = $request->validate([
+                'expected_outstanding' => ['nullable', 'string', 'regex:/\A[0-9]{1,12}\.[0-9]{2}\z/'],
+            ]);
+            $payment = $this->lifecycle->completePayment($request->user(), $invoice, $validated['expected_outstanding'] ?? null);
+        } catch (ValidationException $exception) {
+            throw $exception->redirectTo($register);
+        } catch (HttpExceptionInterface $exception) {
+            if ($exception->getStatusCode() !== 409 || $request->expectsJson()) {
+                throw $exception;
+            }
+
+            return redirect()->to($register, 302, self::HEADERS)
+                ->withErrors(['invoice' => $exception->getMessage()]);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json(['payment' => $payment], 200, self::HEADERS);
+        }
+
+        return redirect()->to($register, 302, self::HEADERS)
+            ->with('success', $payment === null ? 'This invoice has no outstanding balance.' : 'Payment recorded and invoice marked complete.');
     }
 
     public function recordPayment(Request $request, int $invoice): JsonResponse|RedirectResponse

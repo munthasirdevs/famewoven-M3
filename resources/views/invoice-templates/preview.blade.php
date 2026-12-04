@@ -7,10 +7,9 @@
 
 @section('content')
   <div class="template-workspace" data-portal-session-private>
-    <div class="template-actions">
-      <a class="template-link" href="{{ route('admin.invoice-templates.edit', ['layout' => $template['layout'], 'preview' => $preview]) }}">Back to editing</a>
-      <p class="template-muted">{{ $baseRevision === 0 ? 'Preview based on the default layout' : 'Preview based on revision '.$baseRevision }}</p>
-    </div>
+    <x-billing-heading :title="'Preview '.$template['name']"
+      :detail="$baseRevision === 0 ? 'Preview based on the default layout' : 'Preview based on revision '.$baseRevision"
+      :back-url="route('admin.invoice-templates.edit', ['layout' => $template['layout'], 'preview' => $preview])" back-label="Back to editing" />
 
     @include('invoice-templates.sample')
 

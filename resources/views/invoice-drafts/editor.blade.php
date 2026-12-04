@@ -20,9 +20,10 @@
       data-draft-conflict-url="{{ route('admin.invoice-drafts.conflicts.show', $draftRoute + ['save' => 'SAVE-ID']) }}"
     @endif>
 
+    @include('invoice-drafts.entry-options', ['entryType' => 'income', 'paymentForm' => 'invoice-issue-form'])
+
     <div class="invoice-editor-bar">
       <div class="invoice-editor-toolbar">
-        <a class="draft-link" href="{{ route('admin.invoices.index', ['view' => 'register']) }}">Invoice list</a>
         <div class="invoice-editor-themes" role="group" aria-label="Invoice appearance">
           @foreach (['light' => 'Light mode', 'dark' => 'Dark mode'] as $theme => $label)
             <button class="workspace-action" type="button" data-invoice-theme-option="{{ $theme }}"
@@ -192,7 +193,7 @@
       </fieldset>
     </form>
 
-    <form method="POST" action="{{ $draftRoute === null ? $draftStoreUrl : route('admin.invoice-drafts.issue', $draftRoute) }}" data-invoice-issue-form hidden>
+    <form method="POST" id="invoice-issue-form" action="{{ $draftRoute === null ? $draftStoreUrl : route('admin.invoice-drafts.issue', $draftRoute) }}" data-invoice-issue-form hidden>
       @csrf
       <input type="hidden" name="issue_id" value="{{ \Illuminate\Support\Str::uuid()->toString() }}">
       <input type="hidden" name="draft_revision" value="{{ $draft->revision }}">

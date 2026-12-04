@@ -6,11 +6,14 @@
 @include('invoice-templates.styles')
 
 @section('content')
-  <div class="template-workspace" data-invoice-template-gallery data-portal-session-private>
-    <div class="template-actions">
-      <a class="template-link" href="{{ route('admin.invoices.index') }}">Back to invoices</a>
-    </div>
-
+  <div class="template-workspace finance-billing" data-invoice-template-gallery data-portal-session-private>
+    <x-billing-heading title="Invoice templates" detail="Published layouts and revision history."
+      :back-url="auth()->user()->can('manage-invoice-drafts') ? route('admin.invoice-drafts.index') : route('admin.invoices.index')"
+      :back-label="auth()->user()->can('manage-invoice-drafts') ? 'Drafts' : 'Invoices'">
+      @can('manage-invoice-drafts')
+        <a class="workspace-action workspace-action--primary" href="{{ route('admin.invoices.create') }}">New entry</a>
+      @endcan
+    </x-billing-heading>
     <ul class="template-grid template-collection" role="list" aria-label="Invoice layouts">
       @foreach ($templates as $template)
         <li class="workspace-panel template-stack" data-invoice-template="{{ $template['layout'] }}">
@@ -21,7 +24,7 @@
 
           <p>{{ $template['revision'] === 0 ? 'Default layout' : 'Current published revision '.$template['revision'] }}</p>
           <div class="template-actions">
-            <a class="workspace-action workspace-action--primary" href="{{ route('admin.invoice-templates.edit', ['layout' => $template['layout']]) }}">Template settings</a>
+            <a class="workspace-action" href="{{ route('admin.invoice-templates.edit', ['layout' => $template['layout']]) }}">Template settings</a>
           </div>
 
           @if ($template['history']->isNotEmpty())

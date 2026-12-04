@@ -6,12 +6,13 @@ use App\Enums\Portal;
 use App\Models\Workspace;
 use App\Services\PortalSession;
 use App\Support\InvoiceDocument;
-use App\Support\InvoiceDrafts;
 use App\Support\InvoiceWorkspace;
 use Closure;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -24,8 +25,16 @@ class InvoiceWorkspaceController extends Controller
 {
     public function __construct(private readonly PortalSession $sessions) {}
 
-    public function staffIndex(Request $request): Response
+    public function staffIndex(Request $request): Response|RedirectResponse
     {
+        if ($request->has('draft')) {
+            abort_unless($this->sessions->portal($request) === Portal::Admin && $request->user()->can('manage-invoice-drafts'), 403);
+            $draft = $request->query('draft');
+            abort_unless(is_string($draft) && Str::isUuid($draft), 404);
+
+            return redirect()->route('admin.invoice-drafts.edit', ['draft' => strtolower($draft)]);
+        }
+
         return $this->index($request, Portal::Admin);
     }
 
@@ -51,24 +60,45 @@ class InvoiceWorkspaceController extends Controller
             $scope = $this->scope($request, $portal, $asOf);
             $invoiceFilters = $this->filters($request, $portal);
             $filtered = InvoiceWorkspace::filter($scope, $invoiceFilters, $asOf);
-            $registerOnly = $request->query('view') === 'register' || $invoiceFilters !== [] || $request->has('page');
-            $invoiceEditor = null;
-            if ($portal === Portal::Admin && ! $registerOnly && $request->user()->can('manage-invoice-drafts')) {
-                $workspaceId = Workspace::defaultId();
-                $draft = $request->query('draft');
-                abort_unless($draft === null || (is_string($draft) && Str::isUuid($draft)), 404);
-                $record = $draft === null ? null : InvoiceDrafts::record($workspaceId, strtolower($draft));
-                $invoiceEditor = InvoiceDrafts::editor($workspaceId, $record);
-            }
+            $isStaff = $portal === Portal::Admin;
+            $entryType = ($invoiceFilters['entry_type'] ?? null) === 'expense' ? 'expense' : 'income';
+            $showInvoices = $entryType !== 'expense';
 
             return [
-                'invoices' => InvoiceWorkspace::page($filtered, $invoiceFilters, $asOf)->appends($registerOnly && $portal === Portal::Admin ? ['view' => 'register'] : []),
-                'invoiceEditor' => $invoiceEditor,
+                'invoices' => $showInvoices ? InvoiceWorkspace::page($filtered, $invoiceFilters, $asOf, paymentActions: $isStaff) : null,
+                'expenses' => $isStaff && $entryType !== 'income' ? $this->expenses($invoiceFilters) : null,
+                'entryType' => $entryType,
                 'invoiceFilters' => $invoiceFilters,
-                'invoiceClientOptions' => $portal === Portal::Admin ? InvoiceWorkspace::clientOptions($scope) : [],
-                'currencyTotals' => InvoiceWorkspace::currencyTotals($filtered, $asOf),
+                'currencyTotals' => $isStaff ? [] : InvoiceWorkspace::currencyTotals($filtered, $asOf),
             ];
         });
+    }
+
+    private function expenses(array $filters): LengthAwarePaginator
+    {
+        $query = DB::table('finance_expenses')->where('workspace_id', Workspace::defaultId());
+
+        match ($filters['payment'] ?? null) {
+            'paid' => $query->where('status', 'posted'),
+            'pending' => $query->whereIn('status', ['draft', 'submitted', 'approved']),
+            default => $query,
+        };
+        if (isset($filters['from'])) {
+            $query->where('incurred_date', '>=', $filters['from']);
+        }
+        if (isset($filters['to'])) {
+            $query->where('incurred_date', '<=', $filters['to']);
+        }
+        if (isset($filters['q'])) {
+            $pattern = '%'.strtr($filters['q'], ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
+            $query->where(fn (Builder $search) => $search
+                ->whereRaw("expense_number LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereRaw("vendor_name LIKE ? ESCAPE '!'", [$pattern])
+                ->orWhereRaw("description LIKE ? ESCAPE '!'", [$pattern]));
+        }
+
+        return $query->orderByDesc('incurred_date')->orderByDesc('id')
+            ->paginate(15, pageName: 'expenses_page')->appends(['view' => 'register'] + $filters);
     }
 
     private function show(Request $request, Portal $portal, string $id): Response
@@ -127,6 +157,8 @@ class InvoiceWorkspaceController extends Controller
         ];
         if ($portal === Portal::Admin) {
             $rules['client'] = ['nullable', 'integer', 'min:1'];
+            $rules['entry_type'] = ['nullable', Rule::in(['all', 'income', 'expense'])];
+            $rules['payment'] = ['nullable', Rule::in(['all', 'paid', 'pending'])];
         }
 
         try {

@@ -397,40 +397,16 @@ final class InvoicePdfGenerator
 
     private function serialize(): string
     {
-        $objects = [
-            1 => '<< /Type /Catalog /Pages 2 0 R >>',
-            2 => '',
-            3 => '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
-            4 => '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
-        ];
-        $pageRefs = [];
+        $streams = [];
         $count = count($this->pages);
         foreach ($this->pages as $index => $commands) {
             $this->commands = $commands;
             $this->rule(self::LEFT, self::RIGHT, 800);
             $this->text(self::LEFT, 815, $this->value('org_legal_name', 'Famewoven'), 8, color: 'muted', maxWidth: 230);
             $this->text(self::RIGHT, 815, 'Page '.($index + 1).' of '.$count.'  |  '.$this->value('invoice_number'), 8, right: true, color: 'muted', maxWidth: 250);
-            $stream = implode("\n", $this->commands)."\nQ\n";
-            $objects[] = '<< /Length '.strlen($stream)." >> stream\n".$stream.'endstream';
-            $contents = array_key_last($objects);
-            $objects[] = '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '.self::WIDTH.' '.self::HEIGHT.'] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents '.$contents.' 0 R >>';
-            $pageRefs[] = array_key_last($objects).' 0 R';
-        }
-        $objects[2] = '<< /Type /Pages /Kids ['.implode(' ', $pageRefs).'] /Count '.$count.' >>';
-
-        $binary = "%PDF-1.4\n";
-        $offsets = [];
-        foreach ($objects as $id => $body) {
-            $offsets[$id] = strlen($binary);
-            $binary .= "{$id} 0 obj\n{$body}\nendobj\n";
-        }
-        $xref = strlen($binary);
-        $size = count($objects) + 1;
-        $binary .= "xref\n0 {$size}\n0000000000 65535 f \n";
-        foreach ($offsets as $offset) {
-            $binary .= sprintf("%010d 00000 n \n", $offset);
+            $streams[] = implode("\n", $this->commands)."\nQ\n";
         }
 
-        return $binary."trailer << /Size {$size} /Root 1 0 R >>\nstartxref\n{$xref}\n%%EOF\n";
+        return PdfDocument::serialize($streams, self::WIDTH, self::HEIGHT);
     }
 }

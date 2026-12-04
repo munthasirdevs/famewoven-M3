@@ -7,11 +7,10 @@
 
 @section('content')
   <div class="draft-workspace" data-invoice-draft-conflict data-portal-session-private>
-    <div class="draft-actions">
-      <a class="draft-link" href="{{ route('admin.invoice-drafts.edit', ['draft' => $draft->id]) }}">Open current draft</a>
-      <a class="draft-link" href="{{ route('admin.invoice-drafts.index') }}">Back to invoice drafts</a>
-    </div>
-    <p>Another save changed this draft. Review the saved version and the proposed changes.</p>
+    <x-billing-heading title="Review draft conflict" detail="Another save changed this draft. Review the saved version and the proposed changes."
+      :back-url="route('admin.invoice-drafts.index')" back-label="Invoice drafts">
+      <a class="workspace-action" href="{{ route('admin.invoice-drafts.edit', ['draft' => $draft->id]) }}">Open current draft</a>
+    </x-billing-heading>
 
     <div class="draft-stack draft-compare">
       @include('invoice-drafts.snapshot', ['version' => 'winning', 'snapshot' => $conflict->winning_snapshot])

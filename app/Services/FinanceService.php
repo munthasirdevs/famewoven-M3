@@ -7,6 +7,7 @@ use App\Models\Workspace;
 use App\Support\SheetFormulaEngine;
 use Brick\Math\BigDecimal;
 use Brick\Math\RoundingMode;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -33,27 +34,21 @@ class FinanceService
             ['code' => '5000', 'name' => 'Operating Expenses', 'type' => 'expense'],
         ];
 
-        foreach ($defaults as $acc) {
-            DB::table('finance_accounts')->updateOrInsert(
-                ['workspace_id' => $wsId, 'code' => $acc['code']],
-                ['name' => $acc['name'], 'type' => $acc['type'], 'currency' => 'USD', 'is_system' => true, 'is_active' => true, 'created_at' => $now, 'updated_at' => $now]
-            );
-        }
+        $accounts = array_map(static fn (array $account): array => $account + [
+            'workspace_id' => $wsId, 'currency' => 'USD', 'is_system' => true, 'is_active' => true, 'created_at' => $now, 'updated_at' => $now,
+        ], $defaults);
+        DB::table('finance_accounts')->upsert($accounts, ['workspace_id', 'code']);
 
-        $existsPeriod = DB::table('finance_periods')->where('workspace_id', $wsId)->where('period_key', $periodKey)->exists();
-        if (! $existsPeriod) {
-            $start = "{$periodKey}-01";
-            $end = date('Y-m-t', strtotime($start));
-            DB::table('finance_periods')->insert([
-                'workspace_id' => $wsId,
-                'period_key' => $periodKey,
-                'start_date' => $start,
-                'end_date' => $end,
-                'status' => 'open',
-                'created_at' => $now,
-                'updated_at' => $now,
-            ]);
-        }
+        $start = "{$periodKey}-01";
+        DB::table('finance_periods')->insertOrIgnore([
+            'workspace_id' => $wsId,
+            'period_key' => $periodKey,
+            'start_date' => $start,
+            'end_date' => date('Y-m-t', strtotime($start)),
+            'status' => 'open',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
     }
 
     public function postBalancedJournal(User $actor, array $payload): stdClass
@@ -61,18 +56,12 @@ class FinanceService
         $wsId = Workspace::defaultId();
         $entryDate = (string) ($payload['entry_date'] ?? now()->toDateString());
         $periodKey = substr($entryDate, 0, 7);
-        $this->ensureChartAndPeriod($wsId, $periodKey);
 
         if (! empty($payload['idempotency_key'])) {
             $existing = DB::table('finance_journals')->where('idempotency_key', $payload['idempotency_key'])->first();
             if ($existing !== null) {
                 return $existing;
             }
-        }
-
-        $period = DB::table('finance_periods')->where('workspace_id', $wsId)->where('period_key', $periodKey)->firstOrFail();
-        if ($period->status === 'closed') {
-            abort(409, "Accounting period {$periodKey} is locked. Post an audited adjustment in an open period or formally reopen first.");
         }
 
         $lines = $payload['lines'] ?? [];
@@ -106,6 +95,12 @@ class FinanceService
         }
 
         return DB::transaction(function () use ($wsId, $actor, $payload, $entryDate, $periodKey, $lines, $origCur, $repCur, $fxRate): stdClass {
+            $this->ensureChartAndPeriod($wsId, $periodKey);
+            $period = DB::table('finance_periods')->where('workspace_id', $wsId)->where('period_key', $periodKey)->lockForUpdate()->firstOrFail();
+            if ($period->status === 'closed') {
+                abort(409, "Accounting period {$periodKey} is locked. Post an audited adjustment in an open period or formally reopen first.");
+            }
+
             $id = (string) Str::uuid();
             $now = now()->toDateTimeString();
             $num = 'JRN-'.strtoupper(Str::random(8));
@@ -135,7 +130,7 @@ class FinanceService
             foreach ($lines as $line) {
                 $accountId = isset($line['account_id'])
                     ? (int) $line['account_id']
-                    : (int) DB::table('finance_accounts')->where('workspace_id', $wsId)->where('code', $line['account_code'])->value('id');
+                    : (int) DB::table('finance_accounts')->where('workspace_id', $wsId)->where('code', $line['account_code'])->lockForUpdate()->value('id');
 
                 abort_if($accountId <= 0, 422, 'Referenced chart-of-accounts code does not exist.');
 
@@ -166,35 +161,56 @@ class FinanceService
 
     public function syncInvoiceLedgerEvents(User $actor): int
     {
-        $wsId = Workspace::defaultId();
-        $events = DB::table('finance_ledger_events')->where('workspace_id', $wsId)->orderBy('id')->get();
+        $workspaceId = Workspace::defaultId();
+        $eventIds = DB::table('finance_ledger_events')->where('workspace_id', $workspaceId)->orderBy('id')->pluck('id');
         $synced = 0;
 
-        foreach ($events as $ev) {
-            $key = "fle:{$ev->id}";
-            if (DB::table('finance_journals')->where('idempotency_key', $key)->exists()) {
-                continue;
-            }
-            $debitCode = $this->mapAccountLabelToCode($ev->debit_account);
-            $creditCode = $this->mapAccountLabelToCode($ev->credit_account);
+        foreach ($eventIds as $id) {
+            $synced += (int) DB::transaction(function () use ($actor, $workspaceId, $id): bool {
+                $event = DB::table('finance_ledger_events')->where('workspace_id', $workspaceId)->where('id', $id)->lockForUpdate()->firstOrFail();
 
-            $this->postBalancedJournal($actor, [
-                'idempotency_key' => $key,
-                'entry_date' => substr((string) $ev->created_at, 0, 10),
-                'source_type' => 'invoice_event',
-                'source_id' => (string) $ev->id,
-                'description' => "Invoice #{$ev->invoice_id} {$ev->event_type}: {$ev->reason}",
-                'original_currency' => $ev->currency,
-                'reporting_currency' => $ev->currency,
-                'lines' => [
-                    ['account_code' => $debitCode, 'debit' => (string) $ev->amount, 'credit' => '0'],
-                    ['account_code' => $creditCode, 'debit' => '0', 'credit' => (string) $ev->amount],
-                ],
-            ]);
-            $synced++;
+                return $this->postInvoiceLedgerEvent($actor, $event);
+            }, 3);
         }
 
         return $synced;
+    }
+
+    public function syncInvoiceLedgerForInvoice(User $actor, int $invoiceId): void
+    {
+        $workspaceId = Workspace::defaultId();
+        DB::transaction(function () use ($actor, $workspaceId, $invoiceId): void {
+            // Reserve all events before posting starts so batch sync can finish any event it already holds.
+            $events = DB::table('finance_ledger_events')->where('workspace_id', $workspaceId)->where('invoice_id', $invoiceId)
+                ->orderBy('id')->lockForUpdate()->get();
+            foreach ($events as $event) {
+                $this->postInvoiceLedgerEvent($actor, $event);
+            }
+        });
+    }
+
+    private function postInvoiceLedgerEvent(User $actor, stdClass $event): bool
+    {
+        $key = "fle:{$event->id}";
+        if (DB::table('finance_journals')->where('idempotency_key', $key)->lockForUpdate()->first(['id']) !== null) {
+            return false;
+        }
+
+        $this->postBalancedJournal($actor, [
+            'idempotency_key' => $key,
+            'entry_date' => substr((string) $event->created_at, 0, 10),
+            'source_type' => 'invoice_event',
+            'source_id' => (string) $event->id,
+            'description' => "Invoice #{$event->invoice_id} {$event->event_type}: {$event->reason}",
+            'original_currency' => $event->currency,
+            'reporting_currency' => $event->currency,
+            'lines' => [
+                ['account_code' => $this->mapAccountLabelToCode($event->debit_account), 'debit' => (string) $event->amount, 'credit' => '0'],
+                ['account_code' => $this->mapAccountLabelToCode($event->credit_account), 'debit' => '0', 'credit' => (string) $event->amount],
+            ],
+        ]);
+
+        return true;
     }
 
     public function createExpense(User $actor, array $data): stdClass
@@ -255,10 +271,9 @@ class FinanceService
             }
 
             // Enforce submitter != approver above threshold unless explicit logged Sole-Owner Override (FIN05, AC1)
-            if ($exp->requires_dual_approval && (int) $exp->submitted_by === (int) $approver->getKey()) {
-                if (! $approver->isDesignatedOwner() || trim((string) $soleOwnerReason) === '') {
-                    abort(403, 'Dual approval required above threshold: submitter cannot self-approve without designated sole-owner audit override.');
-                }
+            $soleOwnerOverride = $exp->requires_dual_approval && (int) $exp->submitted_by === (int) $approver->getKey();
+            if ($soleOwnerOverride && (! $approver->isDesignatedOwner() || trim((string) $soleOwnerReason) === '')) {
+                abort(403, 'Dual approval required above threshold: submitter cannot self-approve without designated sole-owner audit override.');
             }
 
             $now = now()->toDateTimeString();
@@ -286,7 +301,7 @@ class FinanceService
 
             DB::table('finance_expenses')->where('id', $exp->id)->update([
                 'status' => 'posted',
-                'sole_owner_override' => (int) $exp->submitted_by === (int) $approver->getKey(),
+                'sole_owner_override' => $soleOwnerOverride,
                 'sole_owner_override_reason' => $soleOwnerReason,
                 'approved_by' => $approver->getKey(),
                 'approved_at' => $now,
@@ -432,6 +447,112 @@ class FinanceService
         }
 
         return $byCurrency;
+    }
+
+    public function incomeAndExpensesByMonth(string $currency): array
+    {
+        $rows = DB::table('finance_journal_lines as line')
+            ->join('finance_journals as journal', 'journal.id', '=', 'line.journal_id')
+            ->join('finance_accounts as account', 'account.id', '=', 'line.account_id')
+            ->where('journal.workspace_id', Workspace::defaultId())
+            ->where('journal.status', 'posted')
+            ->where('line.currency', $currency)
+            ->whereIn('account.type', ['revenue', 'expense'])
+            ->select('account.type', 'journal.period_key')
+            ->selectRaw('SUM(line.debit_amount) as debits, SUM(line.credit_amount) as credits')
+            ->groupBy('account.type', 'journal.period_key')
+            ->orderBy('journal.period_key')
+            ->get()
+            ->groupBy('type');
+
+        $charts = [];
+        foreach (['revenue' => 'income', 'expense' => 'expenses'] as $type => $key) {
+            $total = BigDecimal::zero()->toScale(2);
+            $adjustments = $total;
+            $months = [];
+
+            foreach ($rows->get($type, []) as $row) {
+                $debits = BigDecimal::of((string) $row->debits)->toScale(2, RoundingMode::HalfUp);
+                $credits = BigDecimal::of((string) $row->credits)->toScale(2, RoundingMode::HalfUp);
+                [$amount, $reduction] = $type === 'revenue' ? [$credits, $debits] : [$debits, $credits];
+
+                $total = $total->plus($amount);
+                $adjustments = $adjustments->plus($reduction);
+                if ($amount->isPositive()) {
+                    $months[$row->period_key] = (string) $amount;
+                }
+            }
+
+            $charts[$key] = [
+                'total' => (string) $total,
+                'adjustments' => (string) $adjustments,
+                'net' => (string) $total->minus($adjustments),
+                'months' => $months,
+            ];
+        }
+
+        return $charts;
+    }
+
+    public function monthlyCashBalances(string $currency, int $months): array
+    {
+        $today = now()->toImmutable();
+        $start = $today->startOfMonth()->subMonths($months - 1);
+
+        return $this->cashBalances($currency, $start, $today, $months, monthly: true);
+    }
+
+    public function dailyCashBalances(string $currency, int $days): array
+    {
+        $today = now()->toImmutable();
+        $start = $today->subDays($days - 1);
+
+        return $this->cashBalances($currency, $start, $today, $days, monthly: false);
+    }
+
+    private function cashBalances(string $currency, CarbonImmutable $start, CarbonImmutable $today, int $count, bool $monthly): array
+    {
+        $cash = DB::table('finance_journal_lines as l')
+            ->join('finance_journals as j', 'j.id', '=', 'l.journal_id')
+            ->join('finance_accounts as a', 'a.id', '=', 'l.account_id')
+            ->where('j.workspace_id', Workspace::defaultId())
+            ->where('j.status', 'posted')
+            ->where('a.code', '1000')
+            ->where('l.currency', $currency)
+            ->selectRaw('SUM(l.debit_amount) as debits, SUM(l.credit_amount) as credits');
+
+        $opening = (clone $cash)->where('j.entry_date', '<', $start->toDateString())->first();
+        $dateKey = $monthly ? 'SUBSTR(j.entry_date, 1, 7)' : 'j.entry_date';
+        $entries = $cash->whereBetween('j.entry_date', [$start->toDateString(), $today->toDateString()])
+            ->selectRaw($dateKey.' as date_key')->groupByRaw($dateKey)->get()->keyBy('date_key');
+
+        if ($opening->debits === null && $entries->isEmpty()) {
+            return [];
+        }
+
+        $balance = BigDecimal::of((string) ($opening->debits ?? '0'))->minus((string) ($opening->credits ?? '0'));
+        $balances = [];
+        if ($count === 1 && ! $monthly) {
+            $balances[] = [
+                'month' => 'Opening',
+                'label' => $today->format('M j, Y').' opening',
+                'amount' => (string) $balance->toScale(2, RoundingMode::HalfUp),
+            ];
+        }
+        for ($offset = 0; $offset < $count; $offset++) {
+            $date = $monthly ? $start->addMonths($offset) : $start->addDays($offset);
+            $entry = $entries->get($date->format($monthly ? 'Y-m' : 'Y-m-d'));
+            if ($entry !== null) {
+                $balance = $balance->plus((string) $entry->debits)->minus((string) $entry->credits);
+            }
+            $balances[] = [
+                'month' => $date->format($monthly ? 'M' : 'M j'),
+                'label' => $date->format($monthly ? 'F Y' : 'M j, Y'),
+                'amount' => (string) $balance->toScale(2, RoundingMode::HalfUp),
+            ];
+        }
+
+        return $balances;
     }
 
     public function createExpiringExport(User $actor, string $reportType = 'summary', int $hours = 24): stdClass

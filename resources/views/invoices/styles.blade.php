@@ -2,9 +2,29 @@
   @push('styles')
     <style>
       .invoice-workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
-      .invoice-register-disclosure { width: min(100%, 62rem); box-sizing: border-box; margin: 1.25rem auto 0; }
-      .invoice-register-disclosure summary { font-weight: 700; }
-      .invoice-register-disclosure[open] summary { margin-block-end: 1rem; }
+      .invoice-payment-list { display: grid; gap: .5rem; }
+      .invoice-payment-row, .invoice-lifecycle-form {
+        display: grid;
+        gap: .55rem;
+        padding: .75rem;
+        border: 1px solid var(--workspace-line);
+        border-radius: .65rem;
+        background: var(--workspace-raised);
+        overflow-wrap: anywhere;
+      }
+      .invoice-payment-status {
+        padding: .2rem .55rem;
+        border: 1px solid var(--workspace-line);
+        border-radius: 999px;
+        color: var(--workspace-muted);
+        font-size: .75rem;
+      }
+      .invoice-payment-row .invoice-actions > form .workspace-field { width: auto; max-width: 100%; }
+      .invoice-lifecycle-form {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+        align-items: end;
+      }
+      .invoice-lifecycle-form .workspace-field { background: var(--workspace-surface); }
       .invoice-register-disclosure { width: min(100%, 62rem); box-sizing: border-box; margin: 1.25rem auto 0; }
       .invoice-register-disclosure summary { font-weight: 700; }
       .invoice-register-disclosure[open] summary { margin-block-end: 1rem; }

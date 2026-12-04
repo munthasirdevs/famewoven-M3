@@ -8,24 +8,25 @@
 @php($invoiceIndexUrl = route($portal->routeName('invoices.index')))
 
 @section('content')
-  @if ($invoiceEditor !== null)
-    @include('invoice-drafts.editor', $invoiceEditor)
-  @endif
-  <div class="invoice-workspace" data-invoice-register>
+  <div class="invoice-workspace {{ $invoiceAudience === 'staff' ? 'finance-billing' : '' }}" data-invoice-register>
     @if ($invoiceAudience === 'staff')
-      @canany(['manage-invoice-templates', 'manage-invoice-drafts'])
-        <div class="invoice-actions">
+      <x-billing-heading title="Invoice register">
+        <div class="billing-heading-actions">
           @can('manage-invoice-drafts')
-            @if ($invoiceEditor === null)
-              <a class="workspace-action workspace-action--primary" href="{{ $invoiceIndexUrl }}">New invoice</a>
-            @endif
-            <a class="workspace-action" href="{{ route('admin.invoice-drafts.index') }}">Invoice drafts</a>
+            <a class="workspace-action" href="{{ route('admin.invoice-drafts.index') }}">Drafts</a>
           @endcan
-          @can('manage-invoice-templates')
-            <a class="workspace-action" href="{{ route('admin.invoice-templates.index') }}">Invoice templates</a>
-          @endcan
+          <a class="workspace-action workspace-action--primary"
+            href="{{ route('admin.invoices.create', $entryType === 'expense' || Gate::denies('manage-invoice-drafts') ? ['entry_type' => 'expense'] : []) }}">New entry</a>
         </div>
-      @endcanany
+      </x-billing-heading>
+      @if ($errors->any())
+        <ul class="workspace-notice workspace-notice--error finance-list" role="alert">
+          @foreach ($errors->all() as $error)
+            <li>{{ $error }}</li>
+          @endforeach
+        </ul>
+      @endif
+      @include('invoices.register-filters')
     @endif
 
     @if (count($currencyTotals) > 0)
@@ -57,6 +58,7 @@
       </section>
     @endif
 
+    @if ($invoices !== null)
     <section class="workspace-panel invoice-register" aria-labelledby="invoice-results-heading" data-invoice-list>
       <h2 id="invoice-results-heading">Invoice list</h2>
       @if ($invoices->isEmpty())
@@ -75,10 +77,13 @@
         <p class="invoice-muted">Showing {{ $invoices->firstItem() }}–{{ $invoices->lastItem() }} of {{ $invoices->total() }}.</p>
         <ul class="invoice-list" role="list">
           @foreach ($invoices as $invoice)
-            <li class="invoice-list-item">
+            <li class="invoice-list-item" @if ($invoiceAudience === 'staff') data-billing-row @endif>
               <h3>
                 <a class="invoice-link" href="{{ route($portal->routeName('invoices.show'), $invoice->id) }}">{{ $invoice->invoice_number }}</a>
               </h3>
+              @if ($invoiceAudience === 'staff')
+                @include('invoices.register-invoice-status')
+              @endif
               @include('invoices.facts', ['invoice' => $invoice])
             </li>
           @endforeach
@@ -97,5 +102,12 @@
         @endif
       @endif
     </section>
+    @endif
+    @if ($expenses !== null)
+      @include('invoices.register-expenses')
+    @endif
+    @if ($invoiceAudience === 'staff')
+      @include('invoices.payment-dialog')
+    @endif
   </div>
 @endsection

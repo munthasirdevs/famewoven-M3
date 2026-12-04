@@ -10,8 +10,9 @@
     @php
       $publishedAt = \Carbon\CarbonImmutable::parse($revision->created_at);
     @endphp
+    <x-billing-heading :title="$template['name'].' revision '.$revision->revision"
+      :back-url="route('admin.invoice-templates.index')" back-label="Invoice templates" />
     <div class="template-actions">
-      <a class="template-link" href="{{ route('admin.invoice-templates.index') }}">Back to invoice templates</a>
       <p class="template-muted">Published <time datetime="{{ $publishedAt->toIso8601String() }}">{{ $publishedAt->format('M j, Y H:i T') }}</time></p>
     </div>
 

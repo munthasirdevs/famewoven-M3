@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\GenerateIssuedInvoicePdf;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\InvoiceCalculationPolicies;
@@ -9,7 +10,9 @@ use App\Support\InvoiceCalculator;
 use App\Support\InvoiceDocument;
 use App\Support\InvoiceDrafts;
 use App\Support\InvoicePdfGenerator;
+use App\Support\InvoiceWorkspace;
 use Brick\Math\BigDecimal;
+use Brick\Math\Exception\MathException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -22,18 +25,26 @@ use Throwable;
 class InvoiceLifecycleService
 {
     public function __construct(
-        private readonly GeneralSettingsService $settings
+        private readonly GeneralSettingsService $settings,
+        private readonly FinanceService $finance
     ) {}
 
     /**
      * Issue a draft into a permanent, sequentially numbered invoice with idempotent replay protection,
      * immutable customer/org/line-item/template snapshots, single finance posting, and recoverable PDF generation.
      */
-    public function issueFromDraft(User $actor, string $draftId, string $issueId, ?int $clientId = null, bool $simulatePdfFailure = false, ?int $draftRevision = null): stdClass
-    {
+    public function issueFromDraft(
+        User $actor,
+        string $draftId,
+        string $issueId,
+        ?int $clientId = null,
+        bool $simulatePdfFailure = false,
+        ?int $draftRevision = null,
+        bool $markPaid = false,
+    ): stdClass {
         $workspaceId = Workspace::defaultId();
 
-        $invoice = DB::transaction(function () use ($actor, $workspaceId, $draftId, $issueId, $clientId, $draftRevision): stdClass {
+        $invoice = DB::transaction(function () use ($actor, $workspaceId, $draftId, $issueId, $clientId, $draftRevision, $markPaid): stdClass {
             Workspace::query()->whereKey($workspaceId)->lockForUpdate()->firstOrFail();
             $existing = DB::table('invoices')
                 ->where('workspace_id', $workspaceId)
@@ -106,6 +117,9 @@ class InvoiceLifecycleService
                 );
             } catch (InvalidArgumentException $e) {
                 throw ValidationException::withMessages(['items' => $e->getMessage()]);
+            }
+            if ($markPaid && ! BigDecimal::of($calculation['total'])->isPositive()) {
+                throw ValidationException::withMessages(['payment_state' => 'Only invoices with a positive total can be created as paid.']);
             }
 
             $general = $this->settings->values($workspaceId);
@@ -230,24 +244,49 @@ class InvoiceLifecycleService
                 $actor
             );
 
-            return DB::table('invoices')->where('id', $invoiceId)->first();
-        });
+            if ($markPaid) {
+                $this->completePayment($actor, $invoiceId, $calculation['total'], notes: 'Recorded when the invoice was issued as paid.');
+            }
 
-        // Recoverable PDF generation (outside or tolerant so failures never roll back or duplicate the issued invoice!)
-        if ($invoice->pdf_status === 'pending') {
-            $this->generateOrRetryPdf($actor, (int) $invoice->id, $simulatePdfFailure);
+            return DB::table('invoices')->where('id', $invoiceId)->first();
+        }, 3);
+
+        if ($invoice->pdf_status !== 'pending') {
+            return $invoice;
         }
 
-        return DB::table('invoices')->where('id', $invoice->id)->first();
+        if (! $simulatePdfFailure && config('invoices.queue_pdf_generation') && config('queue.default') !== 'sync') {
+            try {
+                GenerateIssuedInvoicePdf::dispatch((int) $invoice->id, (int) $invoice->user_id)->afterCommit();
+            } catch (Throwable $error) {
+                // The issued invoice stays available for a later PDF retry.
+                report($error);
+            }
+
+            return $invoice;
+        }
+
+        return $this->generateOrRetryPdf($actor, (int) $invoice->id, $simulatePdfFailure);
     }
 
     /**
      * Render and store PDF from the invoice's immutable snapshots (INV06).
      */
-    public function generateOrRetryPdf(User $actor, int $invoiceId, bool $simulateFailure = false): stdClass
+    public function generateOrRetryPdf(?User $actor, int $invoiceId, bool $simulateFailure = false, bool $onlyPending = false): ?stdClass
     {
-        $invoice = DB::table('invoices')->where('id', $invoiceId)->firstOrFail();
+        return DB::transaction(function () use ($actor, $invoiceId, $simulateFailure, $onlyPending): ?stdClass {
+            $invoice = DB::table('invoices')->where('id', $invoiceId)->lockForUpdate()->first();
+            if ($onlyPending && ($invoice === null || $invoice->pdf_status !== 'pending')) {
+                return $invoice;
+            }
+            abort_if($invoice === null, 404);
 
+            return $this->storePdf($actor, $invoice, $simulateFailure);
+        });
+    }
+
+    private function storePdf(?User $actor, stdClass $invoice, bool $simulateFailure): stdClass
+    {
         try {
             if ($simulateFailure || (app()->runningUnitTests() && request()->boolean('simulate_pdf_failure'))) {
                 throw new RuntimeException('Simulated PDF renderer timeout.');
@@ -256,7 +295,9 @@ class InvoiceLifecycleService
             $binary = InvoicePdfGenerator::render(InvoiceDocument::issued($invoice));
 
             $relativePath = "private/invoices/invoice-{$invoice->id}.pdf";
-            Storage::disk('local')->put($relativePath, $binary);
+            if (! Storage::disk('local')->put($relativePath, $binary)) {
+                throw new RuntimeException('PDF storage is unavailable.');
+            }
 
             DB::table('invoices')->where('id', $invoice->id)->update([
                 'pdf_status' => 'ready',
@@ -278,6 +319,77 @@ class InvoiceLifecycleService
         }
 
         return DB::table('invoices')->where('id', $invoice->id)->first();
+    }
+
+    public function completePayment(
+        User $actor,
+        int $invoiceId,
+        ?string $expectedOutstanding = null,
+        string $notes = 'Recorded through the invoice register Complete action.',
+    ): ?stdClass {
+        $workspaceId = Workspace::defaultId();
+
+        return DB::transaction(function () use ($actor, $workspaceId, $invoiceId, $expectedOutstanding, $notes): ?stdClass {
+            // The regular receipt, credit, and reversal paths also lock the invoice before changing its balance.
+            $invoice = DB::table('invoices')->where('workspace_id', $workspaceId)->where('id', $invoiceId)->lockForUpdate()->firstOrFail();
+            $asOf = now()->toDateTimeString();
+            $projected = InvoiceWorkspace::find(InvoiceWorkspace::scope(null, $asOf), (string) $invoiceId, $asOf);
+
+            if ($projected->document_state !== 'issued' || $invoice->voided_at !== null || $invoice->written_off_at !== null) {
+                throw ValidationException::withMessages(['invoice' => 'Only active issued invoices can be marked complete.']);
+            }
+            if ($projected->outstanding === null) {
+                throw ValidationException::withMessages(['invoice' => 'Verify the payment history before marking this invoice complete.']);
+            }
+            $outstanding = BigDecimal::of($projected->outstanding);
+            if ($outstanding->isZero()) {
+                return null;
+            }
+            if ($expectedOutstanding !== null && ! $outstanding->isEqualTo($expectedOutstanding)) {
+                throw ValidationException::withMessages(['invoice' => 'The outstanding balance changed. Review the updated invoice before marking it complete.']);
+            }
+
+            $unverifiedReceipt = DB::table('invoice_payments')->where('invoice_id', $invoiceId)->whereNull('reversed_at')
+                ->where(fn ($query) => $query->whereNull('confirmed_at')->orWhere('confirmed_at', '>', $asOf)->orWhere('ambiguous_reference', true))
+                ->exists();
+            if ($unverifiedReceipt) {
+                throw ValidationException::withMessages(['invoice' => 'Review pending or ambiguous receipts on this invoice before marking it complete.']);
+            }
+
+            $credits = DB::table('invoice_credits')->where('invoice_id', $invoiceId)->where('status', 'applied')
+                ->get(['workspace_id', 'currency', 'amount']);
+            foreach ($credits as $credit) {
+                try {
+                    $amount = BigDecimal::of((string) $credit->amount)->toScale(2);
+                } catch (MathException) {
+                    $amount = BigDecimal::zero();
+                }
+                if ((int) $credit->workspace_id !== $workspaceId || strtoupper(trim($credit->currency)) !== $projected->currency || ! $amount->isPositive()) {
+                    throw ValidationException::withMessages(['invoice' => 'Verify applied credits before marking this invoice complete.']);
+                }
+            }
+
+            $hasIssueEvent = DB::table('finance_ledger_events')
+                ->where('workspace_id', $workspaceId)
+                ->where('invoice_id', $invoiceId)
+                ->where('event_type', 'issue')
+                ->where('event_key', "issue:{$invoiceId}")
+                ->where('debit_account', 'accounts_receivable')
+                ->exists();
+            if (! $hasIssueEvent) {
+                throw ValidationException::withMessages(['invoice' => 'Review the Finance issuance record before marking this invoice complete.']);
+            }
+
+            $payment = $this->recordPayment($actor, $invoiceId, [
+                'amount' => $projected->outstanding,
+                'currency' => $projected->currency,
+                'payment_method' => 'manual',
+                'notes' => $notes,
+            ]);
+            $this->finance->syncInvoiceLedgerForInvoice($actor, $invoiceId);
+
+            return $payment;
+        }, 3);
     }
 
     /**
@@ -379,7 +491,8 @@ class InvoiceLifecycleService
                     (string) $amount,
                     'n/a',
                     $actor,
-                    "Confirmed payment receipt #{$paymentId}"
+                    "Confirmed payment receipt #{$paymentId}",
+                    $paymentId
                 );
                 $this->recalculateInvoiceBalances($invoice->id);
             }
@@ -428,7 +541,8 @@ class InvoiceLifecycleService
                 (string) $payment->amount,
                 'n/a',
                 $actor,
-                "Confirmed pending payment #{$payment->id}"
+                "Confirmed pending payment #{$payment->id}",
+                $payment->id
             );
 
             $this->recalculateInvoiceBalances($invoice->id);

@@ -17,10 +17,9 @@
 
 @section('content')
   <div class="template-workspace" data-portal-session-private>
-    <div class="template-actions">
-      <a class="template-link" href="{{ route('admin.invoice-templates.index') }}">Back to invoice templates</a>
-      <p class="template-muted">{{ $baseRevision === 0 ? 'Editing from the default layout' : 'Editing from published revision '.$baseRevision }}</p>
-    </div>
+    <x-billing-heading :title="'Edit '.$template['name']"
+      :detail="$baseRevision === 0 ? 'Editing from the default layout' : 'Editing from published revision '.$baseRevision"
+      :back-url="route('admin.invoice-templates.index')" back-label="Invoice templates" />
 
     <form class="workspace-panel template-stack" method="POST" action="{{ route('admin.invoice-templates.preview.store', ['layout' => $template['layout']]) }}"
       aria-labelledby="template-design-heading" data-invoice-template-edit>
