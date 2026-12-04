@@ -20,7 +20,9 @@ class PortalSessionRegistry
         int $expiresAt,
         ?string $ipAddress = null,
         ?string $country = null,
-        ?string $currentSessionId = null
+        ?string $currentSessionId = null,
+        #[\SensitiveParameter] ?string $rememberToken = null,
+        bool $mfaVerified = false,
     ): string {
         $meta = $this->deviceMetadata($userAgent);
         $cleanIp = $ipAddress !== null && trim($ipAddress) !== ''
@@ -39,24 +41,29 @@ class PortalSessionRegistry
             $meta,
             $cleanIp,
             $cleanCountry,
-            $currentSessionId
+            $currentSessionId,
+            $rememberToken,
+            $mfaVerified,
         ): array {
             $current = $this->lockCurrentUser($user);
-            $replacedCount = 0;
+            $records = $this->records($current);
+            $singleDevice = config('security.single_device_login', true);
 
-            if (config('security.single_device_login', true)) {
-                $replacedCount = $this->records($current)->where('expires_at', '>', $now)->count();
-                $this->records($current)->delete();
+            if (! $singleDevice) {
+                $records->where(fn (Builder $query) => $query->whereNull('ip_address')->orWhere('ip_address', '!=', $cleanIp));
+            }
 
-                if (\Illuminate\Support\Facades\Schema::hasTable('sessions')) {
-                    \Illuminate\Support\Facades\DB::table('sessions')
-                        ->where('user_id', $current->getKey())
-                        ->when(
-                            $currentSessionId !== null && $currentSessionId !== '',
-                            static fn ($q) => $q->where('id', '!=', $currentSessionId)
-                        )
-                        ->delete();
-                }
+            $replacedCount = (clone $records)->where('expires_at', '>', $now)->count();
+            $records->delete();
+
+            if ($singleDevice && \Illuminate\Support\Facades\Schema::hasTable('sessions')) {
+                \Illuminate\Support\Facades\DB::table('sessions')
+                    ->where('user_id', $current->getKey())
+                    ->when(
+                        $currentSessionId !== null && $currentSessionId !== '',
+                        static fn ($q) => $q->where('id', '!=', $currentSessionId)
+                    )
+                    ->delete();
             }
 
             $record = $this->records($current)->create([
@@ -73,6 +80,8 @@ class PortalSessionRegistry
                 'created_at' => $now,
                 'last_activity_at' => $now,
                 'expires_at' => $expiresAt,
+                'remember_token_hash' => $rememberToken === null ? null : $this->rememberTokenHash($current, $rememberToken),
+                'mfa_verified' => $mfaVerified,
             ]);
 
             return [$record->getKey(), $replacedCount];
@@ -81,7 +90,7 @@ class PortalSessionRegistry
         if ($replacedCount > 0) {
             ActivityLogger::log(
                 'auth.session.replaced',
-                "Replaced {$replacedCount} previous active session(s) for {$user->email} under single-device policy.",
+                "Replaced {$replacedCount} previous active session(s) for {$user->email} under the sign-in policy.",
                 [
                     'portal' => $portal->value,
                     'replaced_count' => $replacedCount,
@@ -203,12 +212,32 @@ class PortalSessionRegistry
         return $this->activeRecords($user, $now)->whereKey($this->validId($id))->first();
     }
 
-    public function touch(User $user, string $id, int $now, int $expiresAt): bool
+    public function remembered(?string $cookie, int $now): ?PortalSessionRecord
+    {
+        if ($cookie === null) {
+            return null;
+        }
+
+        [$id, $token] = array_pad(explode('.', $cookie, 2), 2, '');
+        if (! Str::isUuid($id) || preg_match('/\A[A-Za-z0-9]{64}\z/', $token) !== 1) {
+            return null;
+        }
+
+        $record = PortalSessionRecord::query()->with('user')->whereKey($id)
+            ->whereNotNull('remember_token_hash')->where('expires_at', '>', $now)->first();
+        $user = $record?->user;
+
+        return $user && $user->isActive() && $record->auth_epoch === $user->auth_epoch
+            && hash_equals($record->remember_token_hash, $this->rememberTokenHash($user, $token))
+            ? $record
+            : null;
+    }
+
+    public function touch(User $user, string $id, int $now): bool
     {
         $session = $this->activeRecords($user, $now)->whereKey($this->validId($id));
         $updated = (clone $session)->where('last_activity_at', '<', $now)->update([
             'last_activity_at' => $now,
-            'expires_at' => $expiresAt,
         ]);
 
         return $updated === 1 || $session->exists();
@@ -251,6 +280,11 @@ class PortalSessionRegistry
     private function validId(string $id): ?string
     {
         return Str::isUuid($id) ? $id : null;
+    }
+
+    private function rememberTokenHash(User $user, #[\SensitiveParameter] string $token): string
+    {
+        return hash_hmac('sha256', $user->getAuthPassword(), $token);
     }
 
     /** @return Builder<PortalSessionRecord> */

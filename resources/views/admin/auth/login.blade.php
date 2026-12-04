@@ -81,6 +81,11 @@
           </div>
         </div>
 
+        <label class="fw-login-remember">
+          <input type="checkbox" name="remember" value="1" @checked(old('remember'))>
+          Remember me for 30 days
+        </label>
+
         <div class="fw-submit-wrap">
           <button class="fw-pill-submit" type="submit" data-submit-button>
             <span data-submit-label>Log in</span>
@@ -139,6 +144,10 @@
     </div>
 
     <div class="portal-meta">
+      <label class="portal-remember">
+        <input type="checkbox" name="remember" value="1" @checked(old('remember'))>
+        Remember me for 30 days
+      </label>
       <a class="portal-link" href="{{ route('password.request', ['portal' => $portal['slug']]) }}">Forgot your password?</a>
     </div>
 

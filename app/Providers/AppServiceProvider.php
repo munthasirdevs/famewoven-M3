@@ -10,10 +10,14 @@ use App\Models\StrategyCall;
 use App\Models\User;
 use App\Models\VisitorTraffic;
 use App\Support\DashboardCache;
+use App\Support\PerformanceTrace;
+use App\View\TracedBladeEngine;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\View\Engines\EngineResolver;
 use Laravel\Passkeys\Passkeys;
 
 class AppServiceProvider extends ServiceProvider
@@ -34,6 +38,18 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if (config('performance.trace_requests')) {
+            DB::listen(PerformanceTrace::recordQuery(...));
+            $this->callAfterResolving('view.engine.resolver', function (EngineResolver $resolver): void {
+                $resolver->register('blade', function (): TracedBladeEngine {
+                    $engine = new TracedBladeEngine($this->app['blade.compiler'], $this->app['files']);
+                    $this->app->terminating($engine->forgetCompiledOrNotExpired(...));
+
+                    return $engine;
+                });
+            });
+        }
+
         Gate::define('view-staff-invoices', static fn (User $user): bool => $user->isActive()
             && $user->staffRole() !== null
             && ($user->isSuperAdmin() || $user->can('access-finance')));

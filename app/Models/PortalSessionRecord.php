@@ -27,15 +27,19 @@ class PortalSessionRecord extends Model
         'created_at',
         'last_activity_at',
         'expires_at',
+        'remember_token_hash',
+        'mfa_verified',
     ];
 
-    protected $hidden = ['user_id', 'auth_epoch'];
+    protected $hidden = ['user_id', 'auth_epoch', 'remember_token_hash'];
 
     protected function casts(): array
     {
         return [
+            'created_at' => 'integer',
             'last_activity_at' => 'integer',
             'expires_at' => 'integer',
+            'mfa_verified' => 'boolean',
         ];
     }
 

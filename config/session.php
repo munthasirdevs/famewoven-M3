@@ -32,8 +32,8 @@ return [
     |
     */
 
-    // The portal enforces its own idle deadline. Storage must allow an eight-hour session.
-    'lifetime' => max(480, (int) env('SESSION_LIFETIME', 480)),
+    // The portal enforces its own fixed deadline. Storage must allow a seven-day session.
+    'lifetime' => max(10080, (int) env('SESSION_LIFETIME', 10080)),
 
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 
@@ -106,7 +106,7 @@ return [
 
     // Serialize requests that share a session so a concurrent save cannot restore old state.
     'block' => true,
-    'block_store' => env('APP_ENV') === 'testing' ? 'array' : 'database',
+    'block_store' => env('SESSION_BLOCK_STORE', env('APP_ENV') === 'testing' ? 'array' : 'database'),
     'block_lock_seconds' => 60,
 
     /*

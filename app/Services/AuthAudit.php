@@ -8,12 +8,13 @@ use App\Models\User;
 
 class AuthAudit
 {
-    public static function signIn(Portal $portal, User $user, bool $mfa): void
+    public static function signIn(Portal $portal, User $user, bool $mfa, bool $remembered = false): void
     {
         self::write('auth.login', 'User authenticated successfully', $user, [
             'portal' => $portal->value,
             'role' => $portal === Portal::Admin ? $user->staffRole() : $portal->roles()[0],
             'mfa' => $mfa,
+            ...($remembered ? ['remembered' => true] : []),
         ]);
     }
 

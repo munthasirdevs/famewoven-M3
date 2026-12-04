@@ -173,7 +173,13 @@ class MultiFactorController extends Controller
         $current = $this->pending($request);
         abort_unless($current->is($user), 403);
 
-        return $this->signIn->complete($request, $current, $this->state->portal($request), verified: true);
+        return $this->signIn->complete(
+            $request,
+            $current,
+            $this->state->portal($request),
+            verified: true,
+            remember: $request->session()->get('mfa.pending.remember') === true,
+        );
     }
 
     private function invalidCredential(): ValidationException

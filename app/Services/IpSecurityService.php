@@ -18,6 +18,15 @@ use Throwable;
 
 class IpSecurityService
 {
+    public static function normalizeIp(?string $ip): ?string
+    {
+        if ($ip === null || filter_var($ip, FILTER_VALIDATE_IP) === false) {
+            return null;
+        }
+
+        return inet_ntop(inet_pton($ip));
+    }
+
     /**
      * @return array{ip_address: string, device_name: string, browser: string, os: string, country: ?string, user_agent: ?string}
      */
@@ -99,10 +108,6 @@ class IpSecurityService
         }
 
         try {
-            if (! Schema::hasTable('ip_rules')) {
-                return null;
-            }
-
             $rules = IpRule::query()
                 ->active()
                 ->where('rule_type', IpRule::TYPE_BLOCK)
@@ -129,15 +134,13 @@ class IpSecurityService
         ));
 
         try {
-            if (Schema::hasTable('ip_rules')) {
-                $dbAllowed = IpRule::query()
-                    ->active()
-                    ->where('rule_type', IpRule::TYPE_ALLOW)
-                    ->whereIn('scope', [IpRule::SCOPE_ALL, IpRule::SCOPE_ADMIN])
-                    ->pluck('ip_address')
-                    ->all();
-                $allowlist = array_values(array_unique([...$allowlist, ...$dbAllowed]));
-            }
+            $dbAllowed = IpRule::query()
+                ->active()
+                ->where('rule_type', IpRule::TYPE_ALLOW)
+                ->whereIn('scope', [IpRule::SCOPE_ALL, IpRule::SCOPE_ADMIN])
+                ->pluck('ip_address')
+                ->all();
+            $allowlist = array_values(array_unique([...$allowlist, ...$dbAllowed]));
         } catch (Throwable) {
             // Keep config-derived allowlist when DB unavailable.
         }

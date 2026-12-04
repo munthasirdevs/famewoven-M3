@@ -2,7 +2,6 @@
 
 return [
     'single_device_login' => filter_var(env('AUTH_SINGLE_DEVICE_LOGIN', true), FILTER_VALIDATE_BOOL),
-    'single_ip_session' => filter_var(env('AUTH_SINGLE_IP_SESSION', true), FILTER_VALIDATE_BOOL),
 
     'ip_blocklist' => array_values(array_filter(array_map(
         'trim',

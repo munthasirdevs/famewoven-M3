@@ -122,7 +122,7 @@ if (portalSessionDialog && typeof portalSessionDialog.showModal === 'function') 
     }
 
     const nextBoundary = remaining > warningPeriod ? remaining - warningPeriod : remaining;
-    deadlineTimer = window.setTimeout(updateDeadline, Math.max(1, nextBoundary));
+    deadlineTimer = window.setTimeout(updateDeadline, Math.min(2_147_483_647, Math.max(1, nextBoundary)));
   }
 
   function replaceCsrfToken(nextToken) {

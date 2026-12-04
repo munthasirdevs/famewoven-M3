@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Auth;
 
 class MultiFactorSession
 {
-    public function begin(Request $request, User $user, Portal $portal, string $passwordOrigin): void
+    public function begin(Request $request, User $user, Portal $portal, string $passwordOrigin, bool $remember = false): void
     {
         if (Auth::check()) {
             Auth::logout();
@@ -25,6 +25,8 @@ class MultiFactorSession
             'email_fingerprint' => hash('sha256', $user->email),
             'auth_epoch' => (string) $user->auth_epoch,
             'password_origin' => $passwordOrigin,
+            'ip_address' => IpSecurityService::normalizeIp($request->ip()),
+            'remember' => $remember,
         ]);
     }
 
@@ -38,7 +40,8 @@ class MultiFactorSession
     public function pendingUser(Request $request): ?User
     {
         $pending = $request->session()->get('mfa.pending');
-        if (! is_array($pending) || ($pending['expires_at'] ?? 0) <= now()->timestamp || empty($pending['user_id'])) {
+        if (! is_array($pending) || ($pending['expires_at'] ?? 0) <= now()->timestamp || empty($pending['user_id'])
+            || ! isset($pending['ip_address']) || $pending['ip_address'] !== IpSecurityService::normalizeIp($request->ip())) {
             return null;
         }
 
@@ -52,6 +55,14 @@ class MultiFactorSession
         }
 
         return $user;
+    }
+
+    public function markVerified(Request $request, User $user): void
+    {
+        $request->session()->put('mfa.verified', [
+            'user_id' => $user->getKey(),
+            'password_fingerprint' => self::passwordFingerprint($user),
+        ]);
     }
 
     public function isVerified(Request $request, User $user): bool

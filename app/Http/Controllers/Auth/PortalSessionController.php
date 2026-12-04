@@ -11,8 +11,8 @@ class PortalSessionController extends Controller
 {
     public function __invoke(Request $request, PortalSession $sessions): JsonResponse
     {
+        $user = $request->user() ?? $sessions->restore($request);
         $portal = $sessions->portal($request);
-        $user = $request->user();
         $state = null;
 
         if ($user && $sessions->hasCurrentAccess($request, $user)) {

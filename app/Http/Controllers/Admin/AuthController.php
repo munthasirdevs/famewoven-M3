@@ -27,7 +27,7 @@ class AuthController extends Controller
     public function showLogin(Request $request, PortalSession $sessions)
     {
         $portal = Portal::forRequest($request);
-        if ($sessions->authenticatedUser($request)?->hasRole($portal->roles())) {
+        if ($sessions->authenticatedUser($request, $portal)?->hasRole($portal->roles())) {
             return redirect()->route($portal->homeRoute());
         }
 
@@ -70,10 +70,13 @@ class AuthController extends Controller
     public function login(Request $request, MultiFactorSession $state, PortalSignIn $signIn, LoginThrottle $throttle, PortalSession $sessions, \App\Services\IpSecurityService $ipSecurity)
     {
         $portal = Portal::forRequest($request);
-        $credentials = $request->validate([
+        $request->validate([
             'email' => 'required|email|max:255',
             'password' => 'required|string|max:1024',
+            'remember' => 'sometimes|boolean',
         ]);
+        $credentials = $request->only('email', 'password');
+        $remember = $request->boolean('remember');
 
         $guard = Auth::guard('web');
         try {
@@ -99,7 +102,7 @@ class AuthController extends Controller
         if ($validPassword) {
             $user = $attemptedUser;
             if ($user instanceof User && $user->isActive() && $user->hasRole($portal->roles())) {
-                if ($portal === Portal::Admin && ! $ipSecurity->isAllowedLoginIpForUser($user, (string) $request->ip())) {
+                if (! $ipSecurity->isAllowedLoginIpForUser($user, (string) $request->ip())) {
                     $ipSecurity->recordAttempt(
                         $request,
                         $portal,
@@ -112,7 +115,7 @@ class AuthController extends Controller
 
                     return redirect()->route($portal->routeName('login'))->withErrors([
                         'email' => 'Sign-in for this account is locked to a different IP address.',
-                    ])->withInput($request->only('email'));
+                    ])->withInput($request->only('email', 'remember'));
                 }
 
                 if (config('hashing.rehash_on_login', true)) {
@@ -121,7 +124,8 @@ class AuthController extends Controller
 
                 if ($user->requiresMultiFactor() && $state->hasEnrollment($user)) {
                     $sessions->retireRecord($request);
-                    $state->begin($request, $user, $portal, $throttle->origin($request));
+                    $sessions->clearRememberCookie($request);
+                    $state->begin($request, $user, $portal, $throttle->origin($request), $remember);
                     $ipSecurity->recordAttempt(
                         $request,
                         $portal,
@@ -133,7 +137,7 @@ class AuthController extends Controller
                     return redirect()->route('mfa.show');
                 }
 
-                return $signIn->complete($request, $user, $portal);
+                return $signIn->complete($request, $user, $portal, remember: $remember);
             }
         }
 
@@ -157,7 +161,7 @@ class AuthController extends Controller
 
         return redirect()->route($portal->routeName('login'))->withErrors([
             'email' => 'These credentials do not match our records or account access is restricted.',
-        ])->withInput($request->only('email'));
+        ])->withInput($request->only('email', 'remember'));
     }
 
     public function logout(Request $request, PortalSession $sessions)

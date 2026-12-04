@@ -5,9 +5,9 @@ namespace App\Http\Middleware;
 use App\Enums\Portal;
 use App\Services\MultiFactorSession;
 use App\Services\PortalSession;
+use App\Support\PerformanceTrace;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureUserRole
@@ -22,17 +22,29 @@ class EnsureUserRole
      */
     public function handle(Request $request, Closure $next, ...$roles): Response
     {
+        $denied = PerformanceTrace::measure('auth.authorize', fn () => $this->authorize($request, $roles));
+        if ($denied !== null) {
+            return $denied;
+        }
+
+        $response = $next($request);
+        $response->headers->set('Cache-Control', 'no-store, private');
+
+        return $response;
+    }
+
+    private function authorize(Request $request, array $roles): ?Response
+    {
         $portal = Portal::forRequest($request);
         $login = $portal->routeName('login');
 
-        if (!Auth::check()) {
+        $user = $request->user() ?? $this->sessions->restore($request, $portal);
+        if (! $user || ! $this->sessions->permitsPortal($request, $portal)) {
             if ($request->expectsJson()) {
                 return $this->unauthenticated($login, 'Unauthenticated.');
             }
             return redirect()->guest(route($login))->with('error', 'Please sign in to access this workspace.');
         }
-
-        $user = Auth::user();
 
         if (!$user->isActive()) {
             $this->sessions->end($request);
@@ -75,10 +87,7 @@ class EnsureUserRole
             $this->sessions->state($request, $user, activity: true);
         }
 
-        $response = $next($request);
-        $response->headers->set('Cache-Control', 'no-store, private');
-
-        return $response;
+        return null;
     }
 
     private function unauthenticated(string $login, string $message): Response

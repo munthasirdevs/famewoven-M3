@@ -244,6 +244,20 @@ body.fw-admin-login-body {
   gap: 0.9rem;
 }
 
+.fw-login-remember {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.fw-login-remember input {
+  accent-color: var(--fw-lime);
+}
+
 /* Integrated label-inside-field boxes matching the reference */
 .fw-field-box {
   position: relative;
