@@ -134,14 +134,7 @@
       </header>
 
       <main class="workspace-content flex-1 max-w-7xl w-full mx-auto" id="workspace-main" tabindex="-1">
-        @foreach (['success' => 'status', 'error' => 'alert'] as $type => $role)
-          @if (session($type))
-            <div class="workspace-notice {{ $type === 'error' ? 'workspace-notice--error' : '' }}" role="{{ $role }}">
-              <span>{{ session($type) }}</span>
-              <button class="workspace-notice-dismiss" type="button" aria-label="Dismiss message" onclick="this.parentElement.remove()">×</button>
-            </div>
-          @endif
-        @endforeach
+        @include('layouts.partials.workspace-toasts')
         @if (! $workspaceIsAdmin && $errors->any())
           <div class="workspace-notice workspace-notice--error" role="alert">
             <ul>

@@ -317,6 +317,36 @@
     border-color: currentColor;
 }
 
+.workspace-toast-stack {
+    position: fixed;
+    z-index: 30;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    left: max(1rem, env(safe-area-inset-left));
+    display: grid;
+    gap: 0.5rem;
+    justify-items: end;
+    pointer-events: none;
+}
+
+.workspace-toast {
+    width: fit-content;
+    max-width: min(100%, 26rem);
+    margin: 0;
+    border-inline-start: 0.2rem solid var(--workspace-accent);
+    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 35%);
+    pointer-events: auto;
+}
+
+.workspace-toast.workspace-notice--error {
+    border-inline-start-color: var(--workspace-error);
+}
+
+.workspace-toast .workspace-notice-dismiss {
+    width: 2rem;
+    height: 2rem;
+}
+
 .workspace-panel {
     min-width: 0;
     box-sizing: border-box;
