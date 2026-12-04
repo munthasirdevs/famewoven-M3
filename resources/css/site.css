@@ -1,0 +1,17 @@
+@import 'tailwindcss' source(none);
+@import './theme.css';
+@import '../../public/css/glass.css';
+@import '../../public/css/style.css';
+
+@source '../views/*.blade.php';
+@source '../views/components';
+@source '../views/errors';
+@source '../views/insights';
+@source '../views/layouts/app.blade.php';
+@source '../views/legal';
+@source '../views/services';
+@source '../views/work';
+@source '../../public/js/brand-video.js';
+@source '../../public/js/header.js';
+@source '../../public/js/home-scroll.js';
+@source '../../public/js/scroll.js';

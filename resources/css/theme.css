@@ -1,0 +1,14 @@
+@theme {
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-head: 'Space Grotesk', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --color-bg: #080a07;
+    --color-bg2: #0e120c;
+    --color-ink: #101210;
+    --color-text: #f2f5ec;
+    --color-muted: #9aa391;
+    --color-lime: #d4f54f;
+    --color-limepale: #f0ffb0;
+    --color-green: #7cb83a;
+}
