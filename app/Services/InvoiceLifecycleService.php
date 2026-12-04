@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\InvoiceCalculationPolicies;
 use App\Support\InvoiceCalculator;
+use App\Support\InvoiceDocument;
 use App\Support\InvoiceDrafts;
 use App\Support\InvoicePdfGenerator;
 use Brick\Math\BigDecimal;
@@ -28,11 +29,12 @@ class InvoiceLifecycleService
      * Issue a draft into a permanent, sequentially numbered invoice with idempotent replay protection,
      * immutable customer/org/line-item/template snapshots, single finance posting, and recoverable PDF generation.
      */
-    public function issueFromDraft(User $actor, string $draftId, string $issueId, ?int $clientId = null, bool $simulatePdfFailure = false): stdClass
+    public function issueFromDraft(User $actor, string $draftId, string $issueId, ?int $clientId = null, bool $simulatePdfFailure = false, ?int $draftRevision = null): stdClass
     {
         $workspaceId = Workspace::defaultId();
 
-        $invoice = DB::transaction(function () use ($actor, $workspaceId, $draftId, $issueId, $clientId): stdClass {
+        $invoice = DB::transaction(function () use ($actor, $workspaceId, $draftId, $issueId, $clientId, $draftRevision): stdClass {
+            Workspace::query()->whereKey($workspaceId)->lockForUpdate()->firstOrFail();
             $existing = DB::table('invoices')
                 ->where('workspace_id', $workspaceId)
                 ->where('issue_id', $issueId)
@@ -44,6 +46,9 @@ class InvoiceLifecycleService
             }
 
             $draftRow = InvoiceDrafts::record($workspaceId, $draftId, lock: true);
+            if ($draftRevision !== null && (int) $draftRow->revision !== $draftRevision) {
+                throw ValidationException::withMessages(['draft_revision' => 'This draft changed. Reopen it before creating the invoice.']);
+            }
             $draft = InvoiceDrafts::presentation($draftRow)->document;
 
             $errors = [];
@@ -57,6 +62,14 @@ class InvoiceLifecycleService
             }
             if ($draft['items'] === []) {
                 $errors['items'] = 'At least one line item is required before issuing an invoice.';
+            }
+            $requestedNumber = strtoupper($draft['invoice_number']);
+            if ($requestedNumber !== '') {
+                if (! preg_match('/\A[A-Z0-9][A-Z0-9._-]{0,49}\z/', $requestedNumber)) {
+                    $errors['invoice_number'] = 'Use up to 50 letters, numbers, periods, dashes or underscores.';
+                } elseif (DB::table('invoices')->whereRaw('UPPER(invoice_number) = ?', [$requestedNumber])->exists()) {
+                    $errors['invoice_number'] = 'That invoice number is already issued. Enter a different number or clear it to use the next available number.';
+                }
             }
 
             $policyKey = (string) ($draft['calculation_policy'] ?? '');
@@ -100,6 +113,13 @@ class InvoiceLifecycleService
                 'org_legal_name' => $general['org_legal_name'] ?? 'FameWoven Operations LLC',
                 'org_address' => $general['org_address'] ?? '',
                 'org_tax_id' => $general['org_tax_id'] ?? '',
+                'support_email' => $general['support_email'] ?? '',
+                'invoice_theme' => $draft['invoice_theme'],
+                'payment_platform' => $draft['payment_platform'],
+                'payment_account_name' => $draft['payment_account_name'],
+                'payment_account_reference' => $draft['payment_account_reference'],
+                'prepared_by' => $draft['prepared_by'],
+                'authorized_by' => $draft['authorized_by'],
             ];
             $customerSnapshot = [
                 'client_name' => $draft['customer_name'],
@@ -108,6 +128,8 @@ class InvoiceLifecycleService
                 'contact_name' => $draft['customer_contact_name'] ?? '',
                 'tax_id' => $draft['customer_tax_id'] ?? '',
                 'reference' => $draft['customer_reference'] ?? '',
+                'service_start_date' => $draft['service_start_date'],
+                'service_end_date' => $draft['service_end_date'],
             ];
 
             $snapshotItems = [];
@@ -124,11 +146,11 @@ class InvoiceLifecycleService
 
             $templateRevId = DB::table('invoice_template_revisions')
                 ->where('workspace_id', $workspaceId)
-                ->where('layout', $draft['layout'] ?: 'standard')
+                ->where('layout', 'standard')
                 ->orderByDesc('id')
                 ->value('id');
 
-            $number = $this->nextInvoiceNumber($workspaceId);
+            $number = $requestedNumber === '' ? $this->nextInvoiceNumber($workspaceId) : $requestedNumber;
             $now = now()->toDateTimeString();
 
             $invoiceId = DB::table('invoices')->insertGetId([
@@ -158,7 +180,7 @@ class InvoiceLifecycleService
                 'credit_applied_amount' => '0.00',
                 'overpayment_credit_amount' => '0.00',
                 'balance_due' => $calculation['total'],
-                'template' => $draft['layout'] ?: 'standard',
+                'template' => 'standard',
                 'calculation_policy' => $policyKey,
                 'template_revision_id' => $templateRevId,
                 'notes' => $draft['notes'] ?: null,
@@ -231,35 +253,7 @@ class InvoiceLifecycleService
                 throw new RuntimeException('Simulated PDF renderer timeout.');
             }
 
-            $org = $invoice->org_snapshot_json ? json_decode($invoice->org_snapshot_json, true) : [];
-            $cust = $invoice->customer_snapshot_json ? json_decode($invoice->customer_snapshot_json, true) : [];
-            $items = $invoice->line_items_snapshot_json
-                ? json_decode($invoice->line_items_snapshot_json, true)
-                : DB::table('invoice_items')->where('invoice_id', $invoice->id)->orderBy('sort_order')->get()->map(fn ($r) => (array) $r)->all();
-
-            $binary = InvoicePdfGenerator::render([
-                'invoice_number' => $invoice->invoice_number,
-                'status' => $invoice->status,
-                'org_legal_name' => $org['org_legal_name'] ?? 'FameWoven Operations LLC',
-                'org_address' => $org['org_address'] ?? '',
-                'org_tax_id' => $org['org_tax_id'] ?? '',
-                'template' => $invoice->template,
-                'client_name' => $cust['client_name'] ?? $invoice->client_name,
-                'customer_billing_address' => $cust['client_address'] ?? $invoice->client_address,
-                'issue_date' => $invoice->issue_date,
-                'due_date' => $invoice->due_date,
-                'currency' => $invoice->currency,
-                'items' => $items,
-                'subtotal' => $invoice->subtotal,
-                'discount_amount' => $invoice->discount_amount,
-                'net_amount' => $invoice->net_amount ?? $invoice->subtotal,
-                'tax_mode' => $invoice->tax_mode ?? 'none',
-                'tax_rate' => $invoice->tax_rate,
-                'tax_amount' => $invoice->tax_amount,
-                'total' => $invoice->total,
-                'payment_terms' => $invoice->payment_terms,
-                'notes' => $invoice->notes,
-            ]);
+            $binary = InvoicePdfGenerator::render(InvoiceDocument::issued($invoice));
 
             $relativePath = "private/invoices/invoice-{$invoice->id}.pdf";
             Storage::disk('local')->put($relativePath, $binary);
@@ -888,14 +882,14 @@ class InvoiceLifecycleService
         ]);
     }
 
-    private function nextInvoiceNumber(int $workspaceId): string
+    public function nextInvoiceNumber(int $workspaceId): string
     {
         $year = now()->format('Y');
         $seq = (int) DB::table('invoices')->where('workspace_id', $workspaceId)->count() + 1;
         do {
             $candidate = sprintf('INV-%s-%04d', $year, $seq);
             $seq++;
-        } while (DB::table('invoices')->where('invoice_number', $candidate)->exists());
+        } while (DB::table('invoices')->whereRaw('UPPER(invoice_number) = ?', [$candidate])->exists());
 
         return $candidate;
     }

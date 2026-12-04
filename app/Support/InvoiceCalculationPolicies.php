@@ -34,7 +34,7 @@ final class InvoiceCalculationPolicies
         }
 
         $lines = array_map(static fn (array $line): array => [
-            'quantity' => $line['quantity'], 'unit_price' => $line['unit_price'],
+            'quantity' => $line['quantity'] ?? '', 'unit_price' => $line['unit_price'] ?? '',
         ], $draft['items']);
         try {
             $calculation = InvoiceCalculator::calculate(
