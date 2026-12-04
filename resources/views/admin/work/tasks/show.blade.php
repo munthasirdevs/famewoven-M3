@@ -13,9 +13,6 @@
         <a class="workspace-action" href="{{ route('admin.work.tasks.schedule.edit', ['task' => $task->id]) }}" data-work-schedule-edit>Edit schedule</a>
       @endif
     </div>
-    @if (session()->has('workStatus'))
-      <p class="workspace-panel" role="status" data-work-feedback>{{ session('workStatus') }}</p>
-    @endif
     <section class="workspace-panel work-stack" aria-labelledby="work-task-details">
       <h2 id="work-task-details">{{ $task->title }}</h2>
       <dl class="work-facts">

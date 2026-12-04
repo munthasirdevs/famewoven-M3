@@ -16,8 +16,11 @@
   }
 @endphp
 
-<section class="workspace-panel work-stack" aria-labelledby="work-project-lifecycle-heading" data-work-project-lifecycle>
-  <h2 id="work-project-lifecycle-heading">Project state</h2>
+<section class="workspace-panel work-stack work-ui-panel" aria-labelledby="work-project-lifecycle-heading" data-work-project-lifecycle>
+  <div class="work-ui-panel-heading">
+    <span class="work-ui-icon-tile">@include('admin.work.icon', ['icon' => 'projects'])</span>
+    <h2 id="work-project-lifecycle-heading">Project state</h2>
+  </div>
   @if ($projectState !== 'archived' && ! $canArchiveProject)
     <p class="work-muted" data-work-project-archive-blocked>Finish or cancel active tasks before archiving this project.</p>
   @endif
@@ -32,8 +35,8 @@
       $reason = $submitted ? old('reason') : null;
       $reasonInput = 'work-project-'.$action.'-reason';
     @endphp
-    <details class="work-transition-details" @if ($submitted) open @endif>
-      <summary>{{ $actionLabels[$action] }}</summary>
+    <details class="work-ui-project-action" @if ($submitted) open @endif>
+      <summary>{{ $actionLabels[$action] }} @include('admin.work.icon', ['icon' => 'chevron'])</summary>
       <form class="work-stack" method="POST" action="{{ route('admin.work.projects.lifecycle', ['project' => $project->id]) }}"
         data-work-project-lifecycle-form data-work-project-action="{{ $action }}">
         @csrf
@@ -56,8 +59,8 @@
   @endforeach
 
   @if ($projectState === 'archived')
-    <details class="work-transition-details">
-      <summary>Permanent deletion (retention policy enforced)</summary>
+    <details class="work-ui-project-action">
+      <summary>Permanent deletion (retention policy enforced) @include('admin.work.icon', ['icon' => 'chevron'])</summary>
       <form class="work-stack" method="POST" action="{{ route('admin.work.projects.purge', ['project' => $project->id]) }}">
         @csrf
         @method('DELETE')
@@ -74,7 +77,7 @@
   @endif
 
   @if ($projectEvents !== null)
-    <section class="work-stack" aria-labelledby="work-project-history-heading" data-work-project-history>
+    <section class="work-stack work-ui-project-history" aria-labelledby="work-project-history-heading" data-work-project-history>
       <h3 id="work-project-history-heading">Project state history</h3>
       @if ($projectEvents->isEmpty())
         @if ($projectEvents->total() > 0)
@@ -86,12 +89,12 @@
           <p class="work-muted">No project state changes recorded.</p>
         @endif
       @else
-        <ol class="work-list" role="list">
+        <ol class="work-list work-ui-list" role="list">
           @foreach ($projectEvents as $event)
             @php
               $recordedAt = \Carbon\CarbonImmutable::parse($event->created_at, 'UTC')->utc();
             @endphp
-            <li class="work-row" data-work-project-event data-work-project-event-action="{{ $event->action }}">
+            <li class="work-ui-project-event" data-work-project-event data-work-project-event-action="{{ $event->action }}">
               <div>
                 <h4>{{ $eventLabels[$event->action] ?? 'Project state changed' }}</h4>
                 <p class="work-muted"><time datetime="{{ $recordedAt->toIso8601String() }}">{{ $recordedAt->format('Y-m-d H:i:s') }} UTC</time></p>

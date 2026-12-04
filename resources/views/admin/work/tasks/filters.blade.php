@@ -5,7 +5,7 @@
   $selectFilters['priority'] = ['Priority', 'All priorities', $priorities];
 @endphp
 
-<section class="workspace-panel work-stack" aria-labelledby="work-filters-heading">
+<section class="workspace-panel work-stack work-ui-filter-panel" aria-labelledby="work-filters-heading">
   <h2 id="work-filters-heading">Filter tasks</h2>
   <form class="work-stack" method="GET" action="{{ route('admin.work.tasks.index') }}" data-work-filters aria-labelledby="work-filters-heading">
     @foreach ($viewBase as $name => $value)
