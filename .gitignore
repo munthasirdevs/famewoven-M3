@@ -22,7 +22,7 @@
 /legacy_static
 /scratch
 /docs
-/tests
+/tests/
 /test
 Homestead.json
 Homestead.yaml
