@@ -271,13 +271,13 @@ class FormBuilderService
             $submissionId = (string) Str::uuid();
         }
 
+        $this->assertAudienceEligible($form, $respondent, $rawAnswers['_respondent_email'] ?? null);
+
         // Idempotent retry protection (6.07 & Acceptance 3)
         $existing = DB::table('form_responses')->where('form_id', $form->id)->where('submission_id', $submissionId)->first();
         if ($existing !== null) {
             return ['response' => $existing, 'duplicate_retry' => true];
         }
-
-        $this->assertAudienceEligible($form, $respondent, $rawAnswers['_respondent_email'] ?? null);
 
         $version = DB::table('form_versions')->where('id', $form->active_version_id)->first();
         if ($version === null) {

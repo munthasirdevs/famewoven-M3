@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\SheetFormulaEngine;
 use Brick\Math\BigDecimal;
+use Brick\Math\Exception\MathException;
 use Brick\Math\RoundingMode;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -71,14 +72,20 @@ class FinanceService
 
         $totalDebit = BigDecimal::zero();
         $totalCredit = BigDecimal::zero();
-        foreach ($lines as $line) {
-            $d = BigDecimal::of((string) ($line['debit'] ?? '0'));
-            $c = BigDecimal::of((string) ($line['credit'] ?? '0'));
-            if ($d->isNegative() || $c->isNegative() || ($d->isZero() && $c->isZero())) {
+        foreach ($lines as $index => $line) {
+            $debit = $this->storableAmount((string) ($line['debit'] ?? '0'), 'lines');
+            $credit = $this->storableAmount((string) ($line['credit'] ?? '0'), 'lines');
+            if ($debit->isNegative() || $credit->isNegative() || ($debit->isZero() && $credit->isZero())) {
                 throw ValidationException::withMessages(['lines' => 'Each journal line must have a positive debit or credit amount.']);
             }
-            $totalDebit = $totalDebit->plus($d);
-            $totalCredit = $totalCredit->plus($c);
+            $original = ($line['original_amount'] ?? '') === ''
+                ? ($debit->isPositive() ? $debit : $credit)
+                : $this->storableAmount((string) $line['original_amount'], 'lines');
+            $lines[$index]['debit'] = (string) $debit->toScale(2);
+            $lines[$index]['credit'] = (string) $credit->toScale(2);
+            $lines[$index]['original_amount'] = (string) $original->toScale(2);
+            $totalDebit = $totalDebit->plus($debit);
+            $totalCredit = $totalCredit->plus($credit);
         }
 
         if (! $totalDebit->isEqualTo($totalCredit)) {
@@ -134,18 +141,12 @@ class FinanceService
 
                 abort_if($accountId <= 0, 422, 'Referenced chart-of-accounts code does not exist.');
 
-                $debitRaw = ($line['debit'] ?? '') !== '' ? (string) $line['debit'] : '0';
-                $creditRaw = ($line['credit'] ?? '') !== '' ? (string) $line['credit'] : '0';
-                $originalRaw = ($line['original_amount'] ?? '') !== ''
-                    ? (string) $line['original_amount']
-                    : ($debitRaw !== '0' ? $debitRaw : $creditRaw);
-
                 DB::table('finance_journal_lines')->insert([
                     'journal_id' => $id,
                     'account_id' => $accountId,
-                    'debit_amount' => BigDecimal::of($debitRaw)->toScale(2, RoundingMode::HalfUp)->__toString(),
-                    'credit_amount' => BigDecimal::of($creditRaw)->toScale(2, RoundingMode::HalfUp)->__toString(),
-                    'original_amount' => BigDecimal::of($originalRaw)->toScale(2, RoundingMode::HalfUp)->__toString(),
+                    'debit_amount' => $line['debit'],
+                    'credit_amount' => $line['credit'],
+                    'original_amount' => $line['original_amount'],
                     'currency' => $origCur,
                     'memo' => $line['memo'] ?? null,
                     'created_at' => $now,
@@ -162,16 +163,24 @@ class FinanceService
     public function syncInvoiceLedgerEvents(User $actor): int
     {
         $workspaceId = Workspace::defaultId();
-        $eventIds = DB::table('finance_ledger_events')->where('workspace_id', $workspaceId)->orderBy('id')->pluck('id');
+        $eventKey = DB::connection()->getDriverName() === 'sqlite'
+            ? "'fle:' || event.id"
+            : "CONCAT('fle:', event.id)";
         $synced = 0;
 
-        foreach ($eventIds as $id) {
-            $synced += (int) DB::transaction(function () use ($actor, $workspaceId, $id): bool {
-                $event = DB::table('finance_ledger_events')->where('workspace_id', $workspaceId)->where('id', $id)->lockForUpdate()->firstOrFail();
+        DB::table('finance_ledger_events as event')->where('event.workspace_id', $workspaceId)
+            ->where(fn ($event) => $event->where('event.event_type', '!=', 'issue')->orWhere('event.amount', '!=', 0))
+            ->whereNotExists(fn ($journal) => $journal->from('finance_journals')->selectRaw('1')
+                ->whereRaw("finance_journals.idempotency_key = {$eventKey}"))
+            ->select('event.id')
+            ->eachById(function (stdClass $candidate) use ($actor, $workspaceId, &$synced): void {
+                $synced += (int) DB::transaction(function () use ($actor, $workspaceId, $candidate): bool {
+                    $event = DB::table('finance_ledger_events')->where('workspace_id', $workspaceId)
+                        ->where('id', $candidate->id)->lockForUpdate()->firstOrFail();
 
-                return $this->postInvoiceLedgerEvent($actor, $event);
-            }, 3);
-        }
+                    return $this->postInvoiceLedgerEvent($actor, $event);
+                }, 3);
+            }, 200, 'event.id', 'id');
 
         return $synced;
     }
@@ -191,6 +200,11 @@ class FinanceService
 
     private function postInvoiceLedgerEvent(User $actor, stdClass $event): bool
     {
+        // A complimentary invoice is still issued and audited without creating a receivable.
+        if ($event->event_type === 'issue' && BigDecimal::of((string) $event->amount)->isZero()) {
+            return false;
+        }
+
         $key = "fle:{$event->id}";
         if (DB::table('finance_journals')->where('idempotency_key', $key)->lockForUpdate()->first(['id']) !== null) {
             return false;
@@ -346,68 +360,96 @@ class FinanceService
     public function importBankStatement(User $actor, string $bankAccountName, string $currency, string $openingBalance, string $closingBalance, array $rows): array
     {
         $wsId = Workspace::defaultId();
-        $open = BigDecimal::of($openingBalance);
-        $close = BigDecimal::of($closingBalance);
+        $open = $this->storableAmount($openingBalance, 'opening_balance');
+        $close = $this->storableAmount($closingBalance, 'closing_balance');
 
         $sumRows = BigDecimal::zero();
-        $duplicates = 0;
         $prepared = [];
 
         foreach ($rows as $row) {
             $txDate = (string) $row['tx_date'];
             $desc = trim((string) $row['description']);
             $ref = trim((string) ($row['reference'] ?? ''));
-            $amt = BigDecimal::of((string) $row['amount']);
+            $amt = $this->storableAmount((string) $row['amount'], 'rows');
             $hash = hash('sha256', "{$wsId}|{$bankAccountName}|{$currency}|{$txDate}|{$desc}|{$ref}|{$amt}");
-
-            $exists = DB::table('finance_bank_lines')->where('workspace_id', $wsId)->where('line_hash', $hash)->exists();
-            if ($exists) {
-                $duplicates++;
-                continue;
+            if (isset($prepared[$hash])) {
+                throw ValidationException::withMessages(['rows' => 'The statement contains repeated rows with the same transaction details.']);
             }
+
             $sumRows = $sumRows->plus($amt);
-            $prepared[] = compact('txDate', 'desc', 'ref', 'amt', 'hash');
+            $prepared[$hash] = compact('txDate', 'desc', 'ref', 'amt', 'hash');
         }
 
-        // Balance proof check when non-duplicate statement lines present (FIN09, AC5)
-        if ($prepared !== [] && $duplicates === 0 && ! $open->plus($sumRows)->isEqualTo($close)) {
-            throw ValidationException::withMessages([
-                'closing_balance' => "Bank statement balance mismatch: opening ({$open}) + lines ({$sumRows}) != closing ({$close}).",
-            ]);
-        }
+        return DB::transaction(function () use ($wsId, $actor, $bankAccountName, $currency, $open, $close, $sumRows, $prepared): array {
+            Workspace::query()->whereKey($wsId)->lockForUpdate()->firstOrFail(['id']);
+            $sumNewRows = $sumRows;
+            $duplicates = 0;
+            foreach (array_chunk(array_keys($prepared), 200) as $hashes) {
+                $existing = DB::table('finance_bank_lines')->where('workspace_id', $wsId)
+                    ->whereIn('line_hash', $hashes)->pluck('line_hash');
+                foreach ($existing as $hash) {
+                    $sumNewRows = $sumNewRows->minus($prepared[$hash]['amt']);
+                    unset($prepared[$hash]);
+                    $duplicates++;
+                }
+            }
 
-        $importId = (string) Str::uuid();
-        $now = now()->toDateTimeString();
-        DB::table('finance_bank_imports')->insert([
-            'id' => $importId,
-            'workspace_id' => $wsId,
-            'bank_account_name' => $bankAccountName,
-            'currency' => strtoupper($currency),
-            'opening_balance' => (string) $open,
-            'closing_balance' => (string) $close,
-            'status' => 'committed',
-            'imported_by' => $actor->getKey(),
-            'committed_at' => $now,
-            'created_at' => $now,
-            'updated_at' => $now,
-        ]);
+            // An overlapping statement may use its original opening balance or the balance after prior imports.
+            if (! $open->plus($sumRows)->isEqualTo($close) && ! $open->plus($sumNewRows)->isEqualTo($close)) {
+                throw ValidationException::withMessages([
+                    'closing_balance' => 'The opening balance plus the statement lines or new lines must equal the closing balance.',
+                ]);
+            }
 
-        foreach ($prepared as $item) {
-            DB::table('finance_bank_lines')->insert([
-                'import_id' => $importId,
+            $importId = (string) Str::uuid();
+            $now = now()->toDateTimeString();
+            DB::table('finance_bank_imports')->insert([
+                'id' => $importId,
                 'workspace_id' => $wsId,
-                'line_hash' => $item['hash'],
-                'tx_date' => $item['txDate'],
-                'description' => Str::limit($item['desc'], 255, ''),
-                'reference' => $item['ref'] !== '' ? $item['ref'] : null,
-                'amount' => (string) $item['amt'],
-                'reconcile_status' => 'unmatched',
+                'bank_account_name' => $bankAccountName,
+                'currency' => strtoupper($currency),
+                'opening_balance' => (string) $open,
+                'closing_balance' => (string) $close,
+                'status' => 'committed',
+                'imported_by' => $actor->getKey(),
+                'committed_at' => $now,
                 'created_at' => $now,
                 'updated_at' => $now,
             ]);
+
+            foreach (array_chunk($prepared, 100) as $chunk) {
+                DB::table('finance_bank_lines')->insert(array_map(static fn (array $item): array => [
+                    'import_id' => $importId,
+                    'workspace_id' => $wsId,
+                    'line_hash' => $item['hash'],
+                    'tx_date' => $item['txDate'],
+                    'description' => Str::limit($item['desc'], 255, ''),
+                    'reference' => $item['ref'] !== '' ? $item['ref'] : null,
+                    'amount' => (string) $item['amt'],
+                    'reconcile_status' => 'unmatched',
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ], $chunk));
+            }
+
+            return ['import_id' => $importId, 'inserted' => count($prepared), 'duplicates_skipped' => $duplicates];
+        }, 3);
+    }
+
+    private function storableAmount(string $raw, string $field): BigDecimal
+    {
+        try {
+            $amount = BigDecimal::of($raw);
+            $amount->toScale(2);
+        } catch (MathException) {
+            throw ValidationException::withMessages([$field => 'Enter valid amounts with no fractional cents.']);
         }
 
-        return ['import_id' => $importId, 'inserted' => count($prepared), 'duplicates_skipped' => $duplicates];
+        if ($amount->abs()->isGreaterThan('99999999999999.99')) {
+            throw ValidationException::withMessages([$field => 'An amount exceeds the supported limit.']);
+        }
+
+        return $amount;
     }
 
     /**

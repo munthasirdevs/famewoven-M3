@@ -68,6 +68,13 @@ return new class extends Migration
         Schema::dropIfExists('ip_rules');
         Schema::dropIfExists('login_attempts');
 
+        $ipIndex = 'portal_session_records_ip_address_index';
+        if (Schema::hasIndex('portal_session_records', $ipIndex)) {
+            Schema::table('portal_session_records', function (Blueprint $table) use ($ipIndex): void {
+                $table->dropIndex($ipIndex);
+            });
+        }
+
         $columns = array_values(array_filter([
             'ip_address',
             'device_name',

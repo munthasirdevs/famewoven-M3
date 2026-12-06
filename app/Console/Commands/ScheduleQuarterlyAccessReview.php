@@ -3,9 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
-use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Log;
 use App\Services\ActivityLogger;
+use Illuminate\Console\Command;
 
 /**
  * Schedule a proposed quarterly access review.
@@ -35,14 +34,6 @@ class ScheduleQuarterlyAccessReview extends Command
 
     /** The console command description. */
     protected $description = 'Schedule quarterly access review and generate review report';
-
-    /**
-     * Create a new command instance.
-     */
-    public function __construct()
-    {
-        parent::__construct();
-    }
 
     /**
      * Execute the console command.
@@ -79,7 +70,7 @@ class ScheduleQuarterlyAccessReview extends Command
 
         // Step 5: Generate summary and schedule
         $this->info('[5/5] Generating summary and scheduling...');
-        $this->generateSummary($staffUsers, $reviewReport, $immediateReview, $unusedPermissions);
+        $this->generateSummary($reviewReport, $immediateReview, $unusedPermissions);
 
         // Log the review scheduling event
         $reportSummary = [
@@ -331,12 +322,11 @@ class ScheduleQuarterlyAccessReview extends Command
     /**
      * Generate summary and schedule the quarterly review.
      *
-     * @param \Illuminate\Support\Collection $staffUsers
      * @param array $reviewReport
      * @param array $immediateReview
      * @param array $unusedPermissions
      */
-    protected function generateSummary($staffUsers, $reviewReport, $immediateReview, $unusedPermissions)
+    protected function generateSummary($reviewReport, $immediateReview, $unusedPermissions)
     {
         $this->newLine();
         $this->info('=== ACCESS REVIEW REPORT SUMMARY ===');

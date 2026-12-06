@@ -23,12 +23,15 @@ class PublicFormController extends Controller
         $questions = $version
             ? (json_decode($version->schema_json, true, 512, JSON_THROW_ON_ERROR)['questions'] ?? [])
             : [];
+        $submissionId = old('submission_id');
 
         return view('forms.show', [
             'form' => $form,
             'effectiveStatus' => $effective,
             'questions' => $questions,
-            'submissionId' => old('submission_id', (string) Str::uuid()),
+            'submissionId' => is_string($submissionId) && mb_strlen($submissionId) <= 100
+                ? $submissionId
+                : (string) Str::uuid(),
         ]);
     }
 
@@ -36,16 +39,22 @@ class PublicFormController extends Controller
     {
         $form = DB::table('forms')->where('slug', $slug)->whereNull('deleted_at')->firstOrFail();
 
-        $submissionId = trim((string) $request->input('submission_id', ''));
-        $answers = $request->input('answers', []);
-        if ($request->filled('respondent_email')) {
-            $answers['_respondent_email'] = $request->input('respondent_email');
+        $input = $request->validate([
+            'submission_id' => ['nullable', 'string', 'max:100'],
+            'answers' => ['nullable', 'array'],
+            'respondent_email' => ['nullable', 'email', 'max:191'],
+        ]);
+
+        $answers = $input['answers'] ?? [];
+        unset($answers['_respondent_email']);
+        if (isset($input['respondent_email'])) {
+            $answers['_respondent_email'] = $input['respondent_email'];
         }
 
         $res = $this->forms->submitResponse(
             $form,
-            is_array($answers) ? $answers : [],
-            $submissionId,
+            $answers,
+            $input['submission_id'] ?? '',
             $request->user(),
             $request->ip(),
             ['website_hp' => $request->input('website_hp')]
