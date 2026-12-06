@@ -1,6 +1,8 @@
 # Famewoven
 
-Famewoven's web platform and internal Command Center — combining the public agency website, creator and brand intake workflows, multi-portal authentication, and operations workspace built with Laravel 13, PHP 8.3+, and Tailwind CSS 4.
+Famewoven's web platform and internal Command Center combines a public agency website, creator and brand intake, multi-portal authentication, and an operations workspace built with Laravel 13 and Tailwind CSS 4.
+
+[System audit and cleanup report](SYSTEM_AUDIT.md)
 
 ---
 
@@ -34,8 +36,8 @@ Famewoven's web platform and internal Command Center — combining the public ag
 
 ## Tech Stack
 
-- **Backend**: PHP `^8.3`, Laravel `^13.0`, `laravel/passkeys`, `brick/math`, `league/commonmark`, `symfony/html-sanitizer`
-- **Frontend**: Blade, Tailwind CSS `^4.0`, Vite `^7.0`, GSAP, local variable fonts (`Inter`, `Space Grotesk`, `JetBrains Mono`)
+- **Backend**: PHP `8.4.1+` for the committed lockfile, Laravel `^13.0`, `laravel/passkeys`, `brick/math`, `league/commonmark`, and `symfony/html-sanitizer`
+- **Frontend**: Blade, Tailwind CSS `^4.0`, Vite `^7.0`, GSAP, and local variable fonts. Use Node.js 22.12+ in a supported release line for asset builds.
 - **Database & Testing**: MySQL (production/local) and SQLite (`:memory:` in PHPUnit), PHPUnit `^12.5`
 
 ---
@@ -49,12 +51,12 @@ Famewoven's web platform and internal Command Center — combining the public ag
    Or manually:
    ```bash
    composer install
-   cp .env.example .env
-   php artisan key:generate
+   php scripts/setup-environment.php
    php artisan migrate --force
-   npm install
+   npm ci
    npm run build
    ```
+   The setup script initializes a missing environment file and preserves an existing application key. Configure the intended local database before running migrations.
 
 2. **Start development servers**:
    ```bash
@@ -74,9 +76,13 @@ node scripts/performance-audit.mjs http://127.0.0.1:8000 4g 3 --check-public-ass
 
 Pass a different port with `composer run serve:fast -- 8021` if port 8000 is busy. The preview revalidates PHP files on each request so edits remain visible.
 
-### Production performance
+### Production deployment
 
-Enable Zend OPcache in the PHP runtime that serves requests. Run `php artisan optimize` after installing the release and its environment configuration. Reload the PHP workers when switching releases if timestamp validation is disabled. Deploy the generated `public/css/site.css` with the Vite build.
+Document root must be `public/`. Use HTTPS, set `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL` to the canonical HTTPS origin, and `SESSION_SECURE_COOKIE=true`. Preserve the application key and back up the database and private files before releasing. Configure writable `storage/` and `bootstrap/cache/`. Keep `storage/app/private/` outside the public asset tree. If using a TLS-terminating proxy, validate trusted proxy configuration in the deployment so HTTPS and per-IP login policies use the actual request scheme and client address.
+
+Install from the lockfiles with `composer install --no-dev --optimize-autoloader --no-interaction` and `npm ci`, then run `npm run build`. Ship `public/build/` together with the generated files in `public/css/`, `public/js/vendor/`, and `public/fonts/`. Set up mail delivery with a verified sender. Run `php artisan migrate --force` against the release database, followed by `php artisan optimize`. Enable Zend OPcache on web workers and reload them when switching releases if timestamp validation is disabled.
+
+Run a supervised queue worker and restart it after deployment with `php artisan queue:restart`. Set the worker timeout below the queue visibility or retry interval. Run `php artisan schedule:run` once a minute on the designated scheduler host. Check `/up` for application boot and verify database access, mail, queue delivery, and private file downloads separately.
 
 If Redis is available, set `SESSION_BLOCK_STORE=redis` on all web instances to move session locks off the SQL database. Keep the lock store shared across instances. The session driver can be configured independently.
 
