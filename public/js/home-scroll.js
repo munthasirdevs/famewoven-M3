@@ -3,25 +3,6 @@
 
   gsap.registerPlugin(ScrollTrigger);
 
-  // Text reveals on headings with .reveal-heading
-  document.querySelectorAll('.reveal-heading').forEach(heading => {
-    gsap.fromTo(heading.querySelectorAll('.reveal-line'),
-      { yPercent: 105, opacity: 0 },
-      {
-        yPercent: 0,
-        opacity: 1,
-        duration: 1.0,
-        stagger: 0.08,
-        ease: 'expo.out',
-        scrollTrigger: {
-          trigger: heading,
-          start: 'top 85%',
-          once: true
-        }
-      }
-    );
-  });
-
   // Stagger fade-in for cards
   document.querySelectorAll('.stagger-grid').forEach(grid => {
     gsap.fromTo(grid.children,
@@ -39,31 +20,6 @@
         }
       }
     );
-  });
-
-  // Stat Band Number Counters (Section 10.6)
-  document.querySelectorAll('.stat-counter').forEach(stat => {
-    const targetVal = parseFloat(stat.getAttribute('data-target') || '0');
-    const prefix = stat.getAttribute('data-prefix') || '';
-    const suffix = stat.getAttribute('data-suffix') || '';
-    const decimals = parseInt(stat.getAttribute('data-decimals') || '0', 10);
-    const obj = { val: 0 };
-
-    ScrollTrigger.create({
-      trigger: stat,
-      start: 'top 88%',
-      once: true,
-      onEnter: () => {
-        gsap.to(obj, {
-          val: targetVal,
-          duration: 2.0,
-          ease: 'power2.out',
-          onUpdate: () => {
-            stat.textContent = prefix + (decimals > 0 ? obj.val.toFixed(decimals) : Math.round(obj.val).toLocaleString()) + suffix;
-          }
-        });
-      }
-    });
   });
 
   // The Weave System Thread Draw (Section 10.4)

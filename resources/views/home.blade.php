@@ -221,12 +221,10 @@
   <!-- Outer Glass Card with Lime Sheen -->
   <div class="relative group rounded-2xl sm:rounded-3xl p-2 sm:p-3.5 glass border border-white/10 hover:border-[#D4F54F]/40 shadow-[0_20px_80px_-20px_rgba(0,0,0,0.8),0_0_50px_-20px_rgba(212,245,79,0.18)] transition-all duration-500">
 
-    <!-- Clickable Video Link Wrapper -->
-    <a href="https://x.com/famewoven" target="_blank" rel="noopener noreferrer"
-      id="brand-video-wrapper"
-      class="block relative aspect-video w-full rounded-xl sm:rounded-2xl overflow-hidden bg-[#080A07] cursor-pointer select-none"
-      data-cursor-view
-      aria-label="Watch Famewoven brand film on X (@famewoven)">
+    <div id="brand-video-wrapper"
+      class="relative aspect-video w-full rounded-xl sm:rounded-2xl overflow-hidden bg-[#080A07] select-none">
+      <a href="https://x.com/famewoven" class="absolute inset-0 z-10 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#D4F54F]"
+        data-cursor-view aria-label="Watch Famewoven brand film on X (@famewoven)"></a>
 
       <!-- Native Video Element -->
       <video id="brand-showcase-video"
@@ -235,6 +233,7 @@
         class="w-full h-full object-cover rounded-xl sm:rounded-2xl transition-transform duration-700 group-hover:scale-[1.01]"
         playsinline
         webkit-playsinline
+        muted
         loop
         preload="none">
         Your browser does not support the video tag.
@@ -246,7 +245,7 @@
       <!-- Top Control Strip -->
       <div class="absolute top-2.5 sm:top-5 inset-x-2.5 sm:inset-x-5 flex items-center justify-between gap-2 z-20 pointer-events-none">
         <!-- X Handle Badge -->
-        <div class="glass glass--pill px-2.5 sm:px-3.5 py-1.5 min-h-[36px] flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-mono text-[#F2F5EC] border border-white/15 backdrop-blur-md shadow-lg transition-transform duration-300 group-hover:scale-105 pointer-events-auto">
+        <div class="glass glass--pill px-2.5 sm:px-3.5 py-1.5 min-h-[36px] flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-mono text-[#F2F5EC] border border-white/15 backdrop-blur-md shadow-lg transition-transform duration-300 group-hover:scale-105">
           <svg class="w-3.5 h-3.5 text-[#D4F54F] shrink-0" fill="currentColor" viewBox="0 0 24 24">
             <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
           </svg>
@@ -254,8 +253,12 @@
           <span class="text-[#D4F54F] font-bold">↗</span>
         </div>
 
-        <!-- Sound Toggle Button -->
-        <button id="brand-video-sound-btn" type="button" aria-label="Toggle Sound"
+        <div class="flex items-center gap-1.5">
+        <button id="brand-video-play-btn" type="button" aria-controls="brand-showcase-video" hidden
+          class="glass glass--pill px-2.5 sm:px-3.5 py-1.5 min-h-[44px] text-[11px] sm:text-xs font-mono text-[#F2F5EC] border border-white/15 pointer-events-auto">
+          Play video
+        </button>
+        <button id="brand-video-sound-btn" type="button" aria-label="Video sound" aria-pressed="false" aria-controls="brand-showcase-video" hidden
           class="glass glass--pill px-2.5 sm:px-3.5 py-1.5 min-h-[36px] flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs font-mono text-[#F2F5EC] hover:text-[#D4F54F] border border-white/15 hover:border-[#D4F54F]/50 backdrop-blur-md shadow-lg transition-all duration-300 pointer-events-auto z-30">
           <span id="sound-dot" class="w-2 h-2 rounded-full bg-[#9AA391] transition-colors shrink-0"></span>
           <svg id="sound-icon-unmuted" class="w-4 h-4 hidden text-[#D4F54F] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -265,8 +268,9 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
           </svg>
-          <span id="sound-text"><span class="hidden sm:inline">Sound: </span>Muted</span>
+          <span aria-hidden="true"><span class="hidden sm:inline">Sound: </span><span id="sound-state">Muted</span></span>
         </button>
+        </div>
       </div>
 
       <!-- Bottom Action Strip -->
@@ -276,7 +280,7 @@
           <span>Click video to redirect to https://x.com/famewoven</span>
         </div>
 
-        <div class="glass glass--lime glass--pill px-3 sm:px-4 py-1 sm:py-1.5 text-[11px] sm:text-xs font-mono font-bold text-[#101210] flex items-center gap-1.5 shadow-lg group-hover:scale-105 transition-transform duration-300 ml-auto pointer-events-auto">
+        <div class="glass glass--lime glass--pill px-3 sm:px-4 py-1 sm:py-1.5 text-[11px] sm:text-xs font-mono font-bold text-[#101210] flex items-center gap-1.5 shadow-lg group-hover:scale-105 transition-transform duration-300 ml-auto">
           <span>Redirect to X</span>
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
@@ -284,7 +288,7 @@
         </div>
       </div>
 
-    </a>
+    </div>
   </div>
 </section>
 

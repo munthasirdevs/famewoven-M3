@@ -23,6 +23,12 @@
             </div>
         @endif
 
+        @if($errors->any())
+            <div class="rounded-lg border border-red-500/40 bg-red-950/40 px-4 py-3 text-sm text-red-200" role="alert">
+                {{ $errors->first() }}
+            </div>
+        @endif
+
         @if($effectiveStatus !== 'open')
             <div class="rounded-lg border border-[#262E22] bg-[#141A10] p-4 text-sm text-[#9AA391]">
                 This form is currently <strong>{{ $effectiveStatus }}</strong> and not accepting new responses.

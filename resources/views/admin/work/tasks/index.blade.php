@@ -6,7 +6,6 @@
 @include('admin.work.styles')
 @push('styles')
   <link rel="stylesheet" href="{{ asset('css/work-dashboard.css') }}">
-  <link rel="stylesheet" href="{{ asset('css/work-task-manager.css') }}">
 @endpush
 
 @php

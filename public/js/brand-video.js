@@ -1,158 +1,77 @@
-/**
- * Famewoven Brand Showcase Video Controller
- * Handles:
- * 1. Autoplay on scroll into viewport (IntersectionObserver)
- * 2. Unmuted audio playback with browser autoplay policy fallback
- * 3. Interactive sound toggle button with visual feedback
- * 4. Click anywhere on video to redirect to https://x.com/famewoven
- */
+document.addEventListener('DOMContentLoaded', () => {
+  const video = document.getElementById('brand-showcase-video');
+  const wrapper = document.getElementById('brand-video-wrapper');
+  const playButton = document.getElementById('brand-video-play-btn');
+  const soundButton = document.getElementById('brand-video-sound-btn');
 
-(function () {
-  window.addEventListener('DOMContentLoaded', function () {
-    const video = document.getElementById('brand-showcase-video');
-    const wrapper = document.getElementById('brand-video-wrapper');
-    const soundBtn = document.getElementById('brand-video-sound-btn');
-    const soundText = document.getElementById('sound-text');
-    const soundDot = document.getElementById('sound-dot');
-    const iconUnmuted = document.getElementById('sound-icon-unmuted');
-    const iconMuted = document.getElementById('sound-icon-muted');
+  if (!video || !wrapper || !playButton || !soundButton) return;
 
-    if (!video || !wrapper) return;
+  const soundState = document.getElementById('sound-state');
+  const soundDot = document.getElementById('sound-dot');
+  const mutedIcon = document.getElementById('sound-icon-muted');
+  const unmutedIcon = document.getElementById('sound-icon-unmuted');
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let playWhenVisible = !reducedMotion.matches;
 
-    let isVideoInView = false;
-    let hasUserInteracted = false;
-
-    function prepareVideo() {
-      if (video.dataset.src) {
-        video.src = video.dataset.src;
-        delete video.dataset.src;
-      }
+  function playVideo() {
+    if (video.dataset.src) {
+      video.src = video.dataset.src;
+      delete video.dataset.src;
     }
 
-    // Update sound button UI state
-    function updateSoundUI(isUnmuted) {
-      if (!soundText || !soundDot || !iconUnmuted || !iconMuted) return;
-      if (isUnmuted) {
-        soundText.innerHTML = '<span class="hidden sm:inline">Sound: </span>ON';
-        soundDot.classList.remove('bg-[#9AA391]');
-        soundDot.classList.add('bg-[#D4F54F]');
-        iconUnmuted.classList.remove('hidden');
-        iconMuted.classList.add('hidden');
-      } else {
-        soundText.innerHTML = '<span class="hidden sm:inline">Sound: </span>Muted';
-        soundDot.classList.remove('bg-[#D4F54F]');
-        soundDot.classList.add('bg-[#9AA391]');
-        iconUnmuted.classList.add('hidden');
-        iconMuted.classList.remove('hidden');
-      }
-    }
+    // A playback policy may decline autoplay. The Play button stays available.
+    video.play().catch(() => {});
+  }
 
-    // Play video with audio policy handling
-    function playVideo() {
-      prepareVideo();
-      const promise = video.play();
-      if (promise !== undefined) {
-        promise.then(function () {
-          updateSoundUI(!video.muted);
-        }).catch(function () {
-          // If unmuted autoplay blocked by browser, fallback to muted autoplay
-          if (!video.muted) {
-            video.muted = true;
-            updateSoundUI(false);
-            video.play().catch(function () { });
-          }
-        });
-      }
-    }
+  function updatePlayButton() {
+    playButton.textContent = video.paused ? 'Play video' : 'Pause video';
+  }
 
-    // Pause video when scrolled out of view
-    function pauseVideo() {
+  function updateSoundButton() {
+    soundButton.setAttribute('aria-pressed', String(!video.muted));
+    soundState.textContent = video.muted ? 'Muted' : 'On';
+    soundDot.classList.toggle('bg-[#9AA391]', video.muted);
+    soundDot.classList.toggle('bg-[#D4F54F]', !video.muted);
+    mutedIcon.classList.toggle('hidden', !video.muted);
+    unmutedIcon.classList.toggle('hidden', video.muted);
+  }
+
+  video.addEventListener('play', updatePlayButton);
+  video.addEventListener('pause', updatePlayButton);
+  video.addEventListener('volumechange', updateSoundButton);
+
+  playButton.addEventListener('click', () => {
+    playWhenVisible = video.paused;
+    if (playWhenVisible) {
+      playVideo();
+    } else {
       video.pause();
     }
+  });
 
-    // Attempt unmuting with playback
-    function tryEnableSound() {
-      prepareVideo();
-      video.muted = false;
-      const promise = video.play();
-      if (promise !== undefined) {
-        promise.then(function () {
-          updateSoundUI(true);
-        }).catch(function () {
-          video.muted = true;
-          updateSoundUI(false);
-          video.play().catch(function () { });
-        });
-      }
+  soundButton.addEventListener('click', () => {
+    video.muted = !video.muted;
+  });
+
+  reducedMotion.addEventListener('change', ({ matches }) => {
+    if (matches) {
+      playWhenVisible = false;
+      video.pause();
     }
+  });
 
-    // Unlock audio upon first user gesture anywhere on page
-    function handleFirstUserInteraction() {
-      if (hasUserInteracted) return;
-      hasUserInteracted = true;
-      if (isVideoInView && video.muted) {
-        tryEnableSound();
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting && entry.intersectionRatio >= 0.25 && playWhenVisible) {
+        playVideo();
+      } else {
+        video.pause();
       }
-      window.removeEventListener('click', handleFirstUserInteraction);
-      window.removeEventListener('touchstart', handleFirstUserInteraction);
-      window.removeEventListener('keydown', handleFirstUserInteraction);
-    }
-
-    window.addEventListener('click', handleFirstUserInteraction, { passive: true });
-    window.addEventListener('touchstart', handleFirstUserInteraction, { passive: true });
-    window.addEventListener('keydown', handleFirstUserInteraction, { passive: true });
-
-    // Sound toggle button click
-    if (soundBtn) {
-      soundBtn.addEventListener('click', function (e) {
-        e.preventDefault();
-        e.stopPropagation(); // Crucial: Stop propagation so wrapper click doesn't redirect!
-        hasUserInteracted = true;
-
-        if (video.muted) {
-          prepareVideo();
-          video.muted = false;
-          video.play().then(function () {
-            updateSoundUI(true);
-          }).catch(function () {
-            video.muted = true;
-            updateSoundUI(false);
-          });
-        } else {
-          video.muted = true;
-          updateSoundUI(false);
-        }
-      });
-    }
-
-    // Video click redirects to https://x.com/famewoven
-    wrapper.addEventListener('click', function (e) {
-      if (e.target.closest('#brand-video-sound-btn')) {
-        return; // Don't redirect if sound button was clicked
-      }
-      e.preventDefault();
-      window.location.href = 'https://x.com/famewoven';
-    });
-
-    // IntersectionObserver to autoplay when scrolling to the video
-    if (!('IntersectionObserver' in window)) return;
-    const observer = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        if (entry.isIntersecting && entry.intersectionRatio >= 0.25) {
-          isVideoInView = true;
-          if (hasUserInteracted) {
-            video.muted = false;
-          }
-          playVideo();
-        } else {
-          isVideoInView = false;
-          pauseVideo();
-        }
-      });
-    }, {
-      threshold: 0.25
-    });
+    }, { threshold: 0.25 });
 
     observer.observe(wrapper);
-  });
-})();
+  }
+
+  playButton.hidden = false;
+  soundButton.hidden = false;
+});

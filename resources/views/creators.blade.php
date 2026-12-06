@@ -150,7 +150,7 @@
                     <span>Other:</span>
                   </label>
                 </div>
-                <input id="topic-other-input" type="text" name="topics_other" value="{{ old('topics_other') }}" placeholder="Specify other topics..."
+                <input id="topic-other-input" type="text" name="topics_other" aria-label="Other content topics" value="{{ old('topics_other') }}" placeholder="Specify other topics..."
                   class="mt-3 w-full px-4 py-2.5 bg-white/[0.04] border border-white/10 rounded-xl text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
               </div>
             </div>
@@ -193,7 +193,7 @@
                   </label>
                   @endforeach
                 </div>
-                <input id="preferred-contact-other-input" type="text" name="preferred_contact_other" value="{{ old('preferred_contact_other') }}" placeholder="If Other, specify channel (e.g. Telegram, WhatsApp)"
+                <input id="preferred-contact-other-input" type="text" name="preferred_contact_other" aria-label="Other preferred contact channel" value="{{ old('preferred_contact_other') }}" placeholder="If Other, specify channel (e.g. Telegram, WhatsApp)"
                   class="mt-3 w-full px-4 py-2.5 bg-white/[0.04] border border-white/10 rounded-xl text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
               </div>
 

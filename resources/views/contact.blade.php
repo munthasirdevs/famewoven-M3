@@ -80,36 +80,36 @@
           <div id="strategy-call-errors" class="hidden p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs"></div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div>
-              <label class="block label-caps text-[#9AA391] mb-2">Your Name</label>
-              <input type="text" name="name" required value="{{ old('name') }}" placeholder="Safwan Ahmed"
+              <label for="strategy-name" class="block label-caps text-[#9AA391] mb-2">Your Name</label>
+              <input id="strategy-name" type="text" name="name" required value="{{ old('name') }}" placeholder="Safwan Ahmed"
                      class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
             </div>
 
             <div>
-              <label class="block label-caps text-[#9AA391] mb-2">Company / Brand Name</label>
-              <input type="text" name="company_name" required value="{{ old('company_name') }}" placeholder="Aura Goods Ltd"
+              <label for="strategy-company" class="block label-caps text-[#9AA391] mb-2">Company / Brand Name</label>
+              <input id="strategy-company" type="text" name="company_name" required value="{{ old('company_name') }}" placeholder="Aura Goods Ltd"
                      class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div>
-              <label class="block label-caps text-[#9AA391] mb-2">Work Email</label>
-              <input type="email" name="email" required value="{{ old('email') }}" placeholder="safwan@auragoods.com"
+              <label for="strategy-email" class="block label-caps text-[#9AA391] mb-2">Work Email</label>
+              <input id="strategy-email" type="email" name="email" required value="{{ old('email') }}" placeholder="safwan@auragoods.com"
                      class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
             </div>
 
             <div>
-              <label class="block label-caps text-[#9AA391] mb-2">Phone / WhatsApp</label>
-              <input type="tel" name="phone" required value="{{ old('phone') }}" placeholder="{{ $sitePhone }}"
+              <label for="strategy-phone" class="block label-caps text-[#9AA391] mb-2">Phone / WhatsApp</label>
+              <input id="strategy-phone" type="tel" name="phone" required value="{{ old('phone') }}" placeholder="{{ $sitePhone }}"
                      class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
             </div>
           </div>
 
           <!-- Goal Select -->
           <div>
-            <label class="block label-caps text-[#9AA391] mb-2">Primary Campaign Goal</label>
-            <select name="goal" required class="w-full px-4 py-3 bg-[#0E120C] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
+            <label for="strategy-goal" class="block label-caps text-[#9AA391] mb-2">Primary Campaign Goal</label>
+            <select id="strategy-goal" name="goal" required class="w-full px-4 py-3 bg-[#0E120C] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
               <option value="ecommerce-sales" {{ old('goal') == 'ecommerce-sales' ? 'selected' : '' }}>Drive Direct E-Commerce Revenue & Orders</option>
               <option value="new-launch" {{ old('goal') == 'new-launch' ? 'selected' : '' }}>Launch a New Collection, Product, or Menu</option>
               <option value="ugc-ads" {{ old('goal') == 'ugc-ads' ? 'selected' : '' }}>Produce UGC Video Assets for Paid Ad Testing</option>
@@ -120,8 +120,8 @@
 
           <!-- Budget Qualifier -->
           <div>
-            <label class="block label-caps text-[#9AA391] mb-2">Estimated Campaign Budget</label>
-            <select name="budget" required class="w-full px-4 py-3 bg-[#0E120C] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
+            <label for="strategy-budget" class="block label-caps text-[#9AA391] mb-2">Estimated Campaign Budget</label>
+            <select id="strategy-budget" name="budget" required class="w-full px-4 py-3 bg-[#0E120C] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
               <option value="50k-150k" {{ old('budget') == '50k-150k' ? 'selected' : '' }}>$50,000 - $150,000 (Targeted Pilot Sprint)</option>
               <option value="150k-350k" {{ old('budget') == '150k-350k' ? 'selected' : '' }}>$150,000 - $350,000 (Full Multi-Creator Launch)</option>
               <option value="350k-750k" {{ old('budget') == '350k-750k' ? 'selected' : '' }}>$350,000 - $750,000 (Omnichannel Scale & Ads)</option>
@@ -131,8 +131,8 @@
           </div>
 
           <div>
-            <label class="block label-caps text-[#9AA391] mb-2">Tell us about your product & target customer</label>
-            <textarea name="details" rows="4" required placeholder="What are you selling, what is your current monthly revenue, and what would make this campaign a massive win?"
+            <label for="strategy-details" class="block label-caps text-[#9AA391] mb-2">Tell us about your product & target customer</label>
+            <textarea id="strategy-details" name="details" rows="4" required placeholder="What are you selling, what is your current monthly revenue, and what would make this campaign a massive win?"
                       class="w-full px-4 py-3 bg-white/[0.04] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">{{ old('details') }}</textarea>
           </div>
 
