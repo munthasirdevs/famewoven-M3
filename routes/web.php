@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\Portal;
+use App\Support\PublicSeo;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AnalyticsPreferenceController;
 use App\Http\Controllers\AnalyticsRightsController;
@@ -498,6 +499,12 @@ Route::get('/insights', function () {
 })->name('insights');
 
 // SEO Endpoints
+Route::get('/sitemap.xml', function () {
+    return response()->view('sitemap', ['urls' => PublicSeo::sitemapUrls()], 200, [
+        'Content-Type' => 'application/xml; charset=UTF-8',
+    ]);
+})->name('sitemap');
+
 Route::get('/robots.txt', function () {
     $path = public_path('robots.txt');
     abort_unless(is_file($path), 404);
