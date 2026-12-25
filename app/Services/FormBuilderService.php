@@ -9,6 +9,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use stdClass;
 use Throwable;
@@ -17,8 +19,10 @@ class FormBuilderService
 {
     public const FIELD_TYPES = [
         'short_text', 'long_text', 'email', 'number', 'date',
-        'single_choice', 'multi_choice', 'dropdown', 'rating', 'yes_no', 'file_upload',
+        'single_choice', 'multi_choice', 'dropdown', 'rating', 'yes_no',
     ];
+
+    public const CHOICE_TYPES = ['single_choice', 'multi_choice', 'dropdown'];
 
     public const STATUSES = ['draft', 'scheduled', 'open', 'paused', 'closed', 'archived'];
 
@@ -86,6 +90,11 @@ class FormBuilderService
 
     public function createForm(User $actor, string $title, array $options = []): stdClass
     {
+        return DB::transaction(fn () => $this->insertForm($actor, $title, $options));
+    }
+
+    private function insertForm(User $actor, string $title, array $options): stdClass
+    {
         $clean = trim($title);
         if ($clean === '') {
             throw ValidationException::withMessages(['title' => 'Form title is required.']);
@@ -97,7 +106,16 @@ class FormBuilderService
         $now = now()->toDateTimeString();
 
         $linkedSheetId = $options['linked_sheet_id'] ?? null;
-        if ($options['create_linked_sheet'] ?? false) {
+        if ($linkedSheetId !== null) {
+            $this->sheets->authorizeWorkbook($actor, $linkedSheetId, ['owner']);
+            $workbook = DB::table('sheet_workbooks')->where('id', $linkedSheetId)->lockForUpdate()->firstOrFail();
+            if ($workbook->archived_at || $workbook->deleted_at) {
+                throw ValidationException::withMessages(['linked_sheet_id' => 'Choose an active workbook.']);
+            }
+            if (DB::table('forms')->where('linked_sheet_id', $linkedSheetId)->lockForUpdate()->first()) {
+                throw ValidationException::withMessages(['linked_sheet_id' => 'This workbook already receives responses from another form.']);
+            }
+        } elseif ($options['create_linked_sheet'] ?? false) {
             $wb = $this->sheets->createWorkbook($actor, $clean.' Responses', 10000, [
                 ['title' => 'Raw responses', 'tab_type' => 'raw_responses', 'is_protected' => true],
                 ['title' => 'Working', 'tab_type' => 'working', 'is_protected' => false],
@@ -154,6 +172,8 @@ class FormBuilderService
             throw ValidationException::withMessages(['status' => 'Invalid form status.']);
         }
 
+        $settings = $this->validateSchedule($form, $targetStatus, $settings);
+
         return DB::transaction(function () use ($form, $actor, $normalized, $targetStatus, $settings): stdClass {
             $nextVer = ((int) (DB::table('form_versions')->where('form_id', $form->id)->max('version_number') ?? 0)) + 1;
             $now = now()->toDateTimeString();
@@ -187,7 +207,7 @@ class FormBuilderService
             DB::table('forms')->where('id', $form->id)->update($updates);
 
             if ($form->linked_sheet_id) {
-                $this->ensureRawTabHeaders($form->linked_sheet_id, $normalized);
+                $this->ensureRawTabHeaders($form->linked_sheet_id, $this->responseColumns($form->id));
             }
 
             return DB::table('form_versions')->where('id', $versionId)->first();
@@ -234,6 +254,39 @@ class FormBuilderService
         return DB::table('forms')->where('id', $copy->id)->first();
     }
 
+    // Existing forms store local wall times alongside their IANA timezone.
+    private function validateSchedule(stdClass $form, string $status, array $settings): array
+    {
+        $schedule = $settings + [
+            'timezone' => $form->timezone,
+            'opens_at' => $form->opens_at,
+            'closes_at' => $form->closes_at,
+        ];
+        $schedule['timezone'] ??= 'UTC';
+        Validator::make($schedule, [
+            'timezone' => ['required', 'timezone'],
+            'opens_at' => [$status === 'scheduled' ? 'required' : 'nullable', 'date_format:Y-m-d\TH:i,Y-m-d\TH:i:s,Y-m-d H:i:s'],
+            'closes_at' => ['nullable', 'date_format:Y-m-d\TH:i,Y-m-d\TH:i:s,Y-m-d H:i:s'],
+        ])->validate();
+
+        foreach (['opens_at', 'closes_at'] as $key) {
+            if ($schedule[$key] === null) {
+                continue;
+            }
+            $local = str_replace('T', ' ', $schedule[$key]);
+            $stamp = CarbonImmutable::parse($local, $schedule['timezone'])->toDateTimeString();
+            if (! str_starts_with($stamp, $local)) {
+                throw ValidationException::withMessages([$key => 'Choose a valid local time in this timezone.']);
+            }
+            $schedule[$key] = $stamp;
+        }
+        if ($schedule['opens_at'] && $schedule['closes_at'] && $schedule['closes_at'] <= $schedule['opens_at']) {
+            throw ValidationException::withMessages(['closes_at' => 'Closing time must be after opening time.']);
+        }
+
+        return $schedule;
+    }
+
     public function resolveEffectiveStatus(stdClass $form): string
     {
         if (in_array($form->status, ['draft', 'paused', 'closed', 'archived'], true)) {
@@ -242,7 +295,13 @@ class FormBuilderService
         if ($form->max_responses !== null && (int) $form->response_count >= (int) $form->max_responses) {
             return 'closed';
         }
+        if ($form->status === 'scheduled' && (! $form->opens_at || ! $form->timezone)) {
+            return 'scheduled';
+        }
         $tz = $form->timezone ?: 'UTC';
+        if (! in_array($tz, timezone_identifiers_list(\DateTimeZone::ALL_WITH_BC), true)) {
+            return 'paused';
+        }
         $nowTz = CarbonImmutable::now($tz);
 
         if ($form->opens_at) {
@@ -284,6 +343,7 @@ class FormBuilderService
             abort(422, 'Form has no published version.');
         }
 
+        abort_if($this->resolveEffectiveStatus($form) !== 'open', 409, 'This form is not accepting responses.');
         $schema = json_decode($version->schema_json, true, 512, JSON_THROW_ON_ERROR)['questions'] ?? [];
         $cleanedAnswers = $this->cleanAndValidateAnswers($schema, $rawAnswers);
 
@@ -292,6 +352,7 @@ class FormBuilderService
         $responseId = DB::transaction(function () use ($form, $version, $submissionId, $respondent, $respondentEmail, $cleanedAnswers, $ip): string {
             $lockedForm = DB::table('forms')->where('id', $form->id)->lockForUpdate()->firstOrFail();
 
+            abort_if((int) $lockedForm->active_version_id !== (int) $version->id, 409, 'The form changed. Reload it to continue.');
             $effective = $this->resolveEffectiveStatus($lockedForm);
             if ($effective !== 'open') {
                 abort(409, "Form is currently {$effective} and not accepting submissions.");
@@ -349,7 +410,7 @@ class FormBuilderService
 
         // Durable persistence done above; now attempt downstream integrations safely (6.08, INT01, INT02, INT03)
         if ($form->linked_sheet_id) {
-            $this->syncResponseToSheet($responseId, $schema, $cleanedAnswers);
+            $this->syncResponseToSheet($responseId, $cleanedAnswers);
         }
 
         if ($form->create_work_task_on_submit && $form->linked_work_project_id) {
@@ -369,11 +430,9 @@ class FormBuilderService
             $query->where('form_id', $expectedFormId);
         }
         $resp = $query->firstOrFail();
-        $version = DB::table('form_versions')->where('id', $resp->form_version_id)->firstOrFail();
-        $schema = json_decode($version->schema_json, true, 512, JSON_THROW_ON_ERROR)['questions'] ?? [];
         $answers = json_decode($resp->answers_json, true, 512, JSON_THROW_ON_ERROR) ?? [];
 
-        return $this->syncResponseToSheet($responseId, $schema, $answers);
+        return $this->syncResponseToSheet($responseId, $answers);
     }
 
     public function setCollaborator(User $actor, string $formId, int $userId, string $role, bool $canViewResponses, bool $canExport): void
@@ -421,8 +480,7 @@ class FormBuilderService
     public function exportResponsesCsv(User $actor, string $formId): string
     {
         $form = $this->authorizeForm($actor, $formId, true, true);
-        $version = DB::table('form_versions')->where('id', $form->active_version_id)->first();
-        $questions = $version ? (json_decode($version->schema_json, true, 512, JSON_THROW_ON_ERROR)['questions'] ?? []) : [];
+        $questions = $this->responseColumns($form->id);
 
         $responses = DB::table('form_responses')
             ->where('form_id', $form->id)
@@ -432,7 +490,7 @@ class FormBuilderService
 
         $handle = fopen('php://temp', 'r+');
         $headers = array_merge(['Submission ID', 'Submitted At', 'Email'], array_map(fn ($q) => SheetFormulaEngine::sanitizeCsvExportValue($q['label']), $questions));
-        fputcsv($handle, $headers);
+        fputcsv($handle, $headers, escape: '');
 
         foreach ($responses as $r) {
             $ans = json_decode($r->answers_json, true, 512, JSON_THROW_ON_ERROR);
@@ -444,7 +502,7 @@ class FormBuilderService
                 }
                 $row[] = SheetFormulaEngine::sanitizeCsvExportValue((string) $val);
             }
-            fputcsv($handle, $row);
+            fputcsv($handle, $row, escape: '');
         }
 
         rewind($handle);
@@ -466,6 +524,7 @@ class FormBuilderService
     private function normalizeAndValidateQuestions(array $questions): array
     {
         $out = [];
+        $ids = [];
         foreach ($questions as $q) {
             $type = $q['type'] ?? 'short_text';
             if (! in_array($type, self::FIELD_TYPES, true)) {
@@ -475,11 +534,28 @@ class FormBuilderService
             if ($qid === '') {
                 $qid = 'q_'.Str::lower(Str::random(10));
             }
+            if (! preg_match('/\A[a-zA-Z0-9_-]{1,64}\z/', $qid) || isset($ids[$qid]) || $qid === '_respondent_email') {
+                throw ValidationException::withMessages(['questions' => 'Each question must have a unique valid ID.']);
+            }
+            $ids[$qid] = true;
             $options = [];
-            foreach ($q['options'] ?? [] as $opt) {
+            $choices = in_array($type, self::CHOICE_TYPES, true);
+            foreach ($choices ? ($q['options'] ?? []) : [] as $opt) {
                 $optLabel = is_array($opt) ? ($opt['label'] ?? '') : (string) $opt;
                 $optId = is_array($opt) && ! empty($opt['option_id']) ? $opt['option_id'] : 'opt_'.Str::lower(Str::random(8));
+                $optLabel = trim($optLabel);
+                if ($optLabel === '') {
+                    continue;
+                }
+                if (! is_string($optId) || ! preg_match('/\A[a-zA-Z0-9_-]{1,64}\z/', $optId)
+                    || in_array($optId, array_column($options, 'option_id'), true)
+                    || in_array($optLabel, array_column($options, 'label'), true)) {
+                    throw ValidationException::withMessages(['questions' => 'Each choice must have a unique label and valid ID.']);
+                }
                 $options[] = ['option_id' => $optId, 'label' => $optLabel];
+            }
+            if ($choices && ! $options) {
+                throw ValidationException::withMessages(['questions' => 'Add at least one option for each choice question.']);
             }
             $out[] = [
                 'question_id' => $qid,
@@ -554,15 +630,23 @@ class FormBuilderService
                 continue;
             }
             $val = $cleaned[$qid] ?? null;
-            if ($q['required'] && ($val === null || $val === '' || $val === [])) {
-                throw ValidationException::withMessages([$qid => "{$q['label']} is required."]);
+            $allowed = array_column($q['options'] ?? [], 'label');
+            $rules = match ($q['type']) {
+                'short_text', 'long_text' => ['string'],
+                'email' => ['string', 'email'],
+                'number' => ['numeric'],
+                'date' => ['string', 'date_format:Y-m-d'],
+                'dropdown', 'single_choice' => ['string', Rule::in($allowed)],
+                'multi_choice' => ['array', 'list'],
+                'rating' => ['integer', 'between:1,5'],
+                'yes_no' => ['string', Rule::in(['Yes', 'No'])],
+                default => throw ValidationException::withMessages(['form' => 'This form requires an update before it can accept responses.']),
+            };
+            $validation = [$qid => [$q['required'] ? 'required' : 'nullable', ...$rules]];
+            if ($q['type'] === 'multi_choice') {
+                $validation[$qid.'.*'] = ['string', 'distinct:strict', Rule::in($allowed)];
             }
-            if ($val !== null && $val !== '' && $q['type'] === 'email' && ! filter_var($val, FILTER_VALIDATE_EMAIL)) {
-                throw ValidationException::withMessages([$qid => "{$q['label']} must be a valid email address."]);
-            }
-            if ($val !== null && $val !== '' && $q['type'] === 'number' && ! is_numeric($val)) {
-                throw ValidationException::withMessages([$qid => "{$q['label']} must be numeric."]);
-            }
+            Validator::make([$qid => $val], $validation, [], [$qid => $q['label']])->validate();
         }
 
         return $cleaned;
@@ -577,36 +661,42 @@ class FormBuilderService
         $parentVal = $answers[$cond['question_id']] ?? null;
         $targetVal = $cond['value'] ?? null;
 
-        return (string) $parentVal === (string) $targetVal;
+        return is_array($parentVal) ? in_array($targetVal, $parentVal, true) : (string) $parentVal === (string) $targetVal;
+    }
+
+    // Keep the first column position for each ID, including questions retired in later versions.
+    private function responseColumns(string $formId): array
+    {
+        $columns = [];
+        foreach (DB::table('form_versions')->where('form_id', $formId)->orderBy('version_number')->cursor() as $version) {
+            foreach (json_decode($version->schema_json, true, 512, JSON_THROW_ON_ERROR)['questions'] as $question) {
+                $columns[$question['question_id']] = $question;
+            }
+        }
+
+        return array_values($columns);
     }
 
     private function ensureRawTabHeaders(string $workbookId, array $questions): void
     {
         $tab = DB::table('sheet_tabs')->where('workbook_id', $workbookId)->where('tab_type', 'raw_responses')->first();
-        if ($tab === null) {
-            return;
-        }
-        $hasHeader = DB::table('sheet_cells')->where('tab_id', $tab->id)->where('row_index', 1)->exists();
-        if ($hasHeader) {
-            return;
-        }
         $now = now()->toDateTimeString();
-        $headers = array_merge(['Submission ID', 'Submitted At'], array_map(fn ($q) => $q['label'], $questions));
+        $tabId = $tab->id ?? DB::table('sheet_tabs')->insertGetId([
+            'workbook_id' => $workbookId, 'title' => 'Raw responses', 'sort_order' => 0,
+            'tab_type' => 'raw_responses', 'is_protected' => true, 'created_at' => $now, 'updated_at' => $now,
+        ]);
+        $headers = ['Submission ID', 'Submitted At', ...array_column($questions, 'label')];
         foreach ($headers as $idx => $label) {
-            DB::table('sheet_cells')->insert([
-                'tab_id' => $tab->id,
-                'row_index' => 1,
-                'col_index' => $idx + 1,
-                'raw_value' => $label,
-                'value_type' => 'text',
-                'computed_value' => $label,
-                'created_at' => $now,
-                'updated_at' => $now,
+            DB::table('sheet_cells')->updateOrInsert([
+                'tab_id' => $tabId, 'row_index' => 1, 'col_index' => $idx + 1,
+            ], [
+                'raw_value' => $label, 'value_type' => 'text', 'computed_value' => $label,
+                'created_at' => $now, 'updated_at' => $now,
             ]);
         }
     }
 
-    private function syncResponseToSheet(string $responseId, array $schema, array $cleanedAnswers): bool
+    private function syncResponseToSheet(string $responseId, array $cleanedAnswers): bool
     {
         $resp = DB::table('form_responses')->where('id', $responseId)->first();
         $form = $resp ? DB::table('forms')->where('id', $resp->form_id)->first() : null;
@@ -622,7 +712,7 @@ class FormBuilderService
 
             $orderedValues = [$resp->submission_id, $resp->submitted_at];
             $qIds = ['submission_id', 'submitted_at'];
-            foreach ($schema as $q) {
+            foreach ($this->responseColumns($form->id) as $q) {
                 $val = $cleanedAnswers[$q['question_id']] ?? '';
                 $orderedValues[] = is_array($val) ? implode('; ', $val) : (string) $val;
                 $qIds[] = $q['question_id'];
