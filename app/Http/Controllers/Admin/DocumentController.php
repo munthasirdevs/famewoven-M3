@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\DocumentService;
+use App\Support\DocumentPageLimit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -188,7 +189,11 @@ class DocumentController extends Controller
 
     public function exportPdf(Request $request, string $document): Response
     {
-        $pdf = $this->docs->exportPdf($request->user(), $document);
+        try {
+            $pdf = $this->docs->exportPdf($request->user(), $document);
+        } catch (DocumentPageLimit $error) {
+            return response($error->getMessage().' Split the document into shorter sections and try again.', 422);
+        }
 
         return response($pdf, 200, [
             'Content-Type' => 'application/pdf',
