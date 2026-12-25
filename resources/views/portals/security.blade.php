@@ -88,6 +88,8 @@
       <p>Review the devices signed in to your account. Device descriptions are approximate.</p>
     </header>
 
+    @include('portals.security-methods')
+
     <section class="workspace-panel" aria-labelledby="active-sessions-title">
       <h2 id="active-sessions-title">Active sessions</h2>
 

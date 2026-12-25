@@ -23,6 +23,11 @@ class AccountSecurityController extends Controller
             'portal' => Portal::forRequest($request),
             'records' => $this->registry->active($request->user(), now()->timestamp),
             'currentSessionId' => $this->sessions->recordId($request),
+            'googleAvailable' => \App\Services\GoogleIdentity::enabled(),
+            'hasApp' => app(\App\Services\MultiFactorSession::class)->hasAuthenticator($request->user()),
+            'passkeys' => $request->user()->securityMethods()->where('type', 'passkey')
+                ->whereNotNull('verified_at')->whereNull('revoked_at')->whereNotNull('credential_record')
+                ->get(['id', 'verified_at']),
         ]);
     }
 
