@@ -170,10 +170,10 @@ class GeneralSettingsService
             'section' => 'locale',
             'label' => 'Formatting locale',
             'type' => 'enum',
-            'options' => ['en-US', 'en-GB', 'de-DE', 'fr-FR'],
+            'options' => ['en-US', 'en-GB'],
             'default' => 'en-US',
             'high_impact' => false,
-            'safety_rule' => 'Supported BCP-47 locale.',
+            'safety_rule' => 'US or UK English.',
             'effect' => 'Guides UI date and number formatting presentation.',
         ],
         'date_format' => [
@@ -403,7 +403,7 @@ class GeneralSettingsService
             $row = $rows->get($key);
             $out[$key] = [
                 'key' => $key,
-                'value' => $row !== null && $row->value !== null ? (string) $row->value : (string) $meta['default'],
+                'value' => $this->displayValue($key, (string) ($row?->value ?? $meta['default'])),
                 'version' => $row !== null ? (int) $row->version : 0,
                 'default' => (string) $meta['default'],
                 'meta' => $meta,
@@ -437,11 +437,21 @@ class GeneralSettingsService
                 ->where('setting_key', $key)
                 ->value('value');
             if ($val !== null) {
-                return (string) $val;
+                return $this->displayValue($key, (string) $val);
             }
         }
 
         return (string) (self::CATALOG[$key]['default'] ?? $fallback ?? '');
+    }
+
+    private function displayValue(string $key, string $value): string
+    {
+        // Older workspaces may have saved a locale that is no longer offered.
+        if ($key === 'locale_code' && ! in_array($value, self::CATALOG[$key]['options'], true)) {
+            return self::CATALOG[$key]['default'];
+        }
+
+        return $value;
     }
 
     /**

@@ -120,7 +120,7 @@
         formatted: row.lastElementChild.textContent,
     }));
     const values = points.map(point => point.balance);
-    const formatter = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
+    const formatter = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 });
     const smallest = Math.min(0, ...values);
     const largest = Math.max(0, ...values);
     const domain = (largest - smallest) || 1;
