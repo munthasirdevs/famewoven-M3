@@ -27,6 +27,7 @@
 !/tests/Browser/
 /tests/Browser/*
 !/tests/Browser/public-pages.mjs
+!/tests/Browser/google-auth.mjs
 !/tests/Browser/render.php
 !/tests/Unit/
 !/tests/Feature/

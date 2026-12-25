@@ -76,6 +76,35 @@ class PasskeyVerifierTest extends TestCase
         $this->assertDatabaseCount('security_methods', 1);
     }
 
+    public function test_security_settings_register_and_confirm_a_passkey_before_issuing_codes(): void
+    {
+        config([
+            'security.passkey_enrollment' => true,
+            'passkeys.relying_party_id' => self::RP_ID,
+            'passkeys.allowed_origins' => [self::ORIGIN],
+            'passkeys.user_handle_secret' => 'fixture-only passkey handle secret',
+        ]);
+        \Illuminate\Support\Facades\Notification::fake();
+        $user = User::factory()->create(['role' => 'client', 'status' => 'active']);
+        $this->actingAsInPortal($user, \App\Enums\Portal::Client);
+        $key = $this->newKey();
+        $id = random_bytes(32);
+        $setup = $this->post('/client/security/methods', ['operation' => 'passkey', 'password' => 'password'])
+            ->assertOk()->assertSee('Create and verify passkey');
+        $options = json_decode($setup->viewData('options'), true, flags: JSON_THROW_ON_ERROR);
+        $this->withCredentials()->withCookie(config('session.cookie'), session()->getId());
+        $proof = $this->postJson('/client/security/methods/passkey', [
+            'credential' => $this->registration($key, $id, $options['challenge']),
+        ])->assertOk()->json('options');
+        $this->assertNull($user->securityMethods()->sole()->verified_at);
+        $this->assertDatabaseCount('multi_factor_recovery_codes', 0);
+        $this->post('/client/security/methods/passkey/confirm', [
+            'credential' => $this->assertion($key, $id, $options['user']['id'], $proof['challenge'], true),
+        ])->assertOk()->assertSee('Save your recovery codes');
+        $this->assertNotNull($user->securityMethods()->sole()->verified_at);
+        $this->assertDatabaseCount('multi_factor_recovery_codes', 10);
+    }
+
     private function registration(OpenSSLAsymmetricKey $key, string $credentialId, string $challenge): string
     {
         $coordinates = openssl_pkey_get_details($key)['ec'];
