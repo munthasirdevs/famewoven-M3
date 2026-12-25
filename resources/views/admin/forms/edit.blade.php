@@ -28,7 +28,7 @@
                 <label class="block text-xs text-[#9AA391]">Publish State</label>
                 <select name="status" class="mt-1 w-full rounded border border-[#262E22] bg-[#080A07] px-2.5 py-1.5 text-xs text-[#F2F5EC]">
                     @foreach(['draft','scheduled','open','paused','closed','archived'] as $st)
-                        <option value="{{ $st }}" @selected($form->status === $st)>{{ ucfirst($st) }}</option>
+                        <option value="{{ $st }}" @selected(old('status', $form->status) === $st)>{{ ucfirst($st) }}</option>
                     @endforeach
                 </select>
             </div>
@@ -50,29 +50,45 @@
             </div>
             <div>
                 <label class="block text-xs text-[#9AA391]">Max Responses</label>
-                <input name="max_responses" type="number" min="1" value="{{ $form->max_responses }}"
+                <input name="max_responses" type="number" min="1" value="{{ old('max_responses', $form->max_responses) }}"
                        class="mt-1 w-full rounded border border-[#262E22] bg-[#080A07] px-2.5 py-1.5 text-xs text-[#F2F5EC]">
             </div>
         </div>
 
-        <div class="border-t border-[#1E241B] pt-4 space-y-3">
-            <h2 class="text-sm font-medium text-[#F2F5EC]">Questions (Stable IDs preserved)</h2>
-            @php($renderedQs = $questions !== [] ? $questions : [['question_id' => '', 'type' => 'short_text', 'label' => 'Full Name', 'required' => true]])
-            @foreach($renderedQs as $idx => $qItem)
-                <div class="grid gap-2 sm:grid-cols-3">
-                    <input type="hidden" name="questions[{{ $idx }}][question_id]" value="{{ $qItem['question_id'] ?? '' }}">
-                    <input name="questions[{{ $idx }}][label]" type="text" value="{{ $qItem['label'] }}" required class="rounded border border-[#262E22] bg-[#080A07] px-2.5 py-1.5 text-xs text-[#F2F5EC]">
-                    <select name="questions[{{ $idx }}][type]" class="rounded border border-[#262E22] bg-[#080A07] px-2.5 py-1.5 text-xs text-[#F2F5EC]">
-                        @foreach(\App\Services\FormBuilderService::FIELD_TYPES as $ft)
-                            <option value="{{ $ft }}" @selected(($qItem['type'] ?? '') === $ft)>{{ $ft }}</option>
-                        @endforeach
-                    </select>
-                    <label class="flex items-center gap-2 text-xs text-[#9AA391]">
-                        <input type="checkbox" name="questions[{{ $idx }}][required]" value="1" @checked($qItem['required'] ?? false)> Required
-                    </label>
-                </div>
+        @if($errors->any())
+            <p role="alert" class="text-sm text-red-400">{{ $errors->first() }}</p>
+        @endif
+        @if($form->status === 'scheduled' && ! $form->opens_at)
+            <p role="status">This form is unavailable. Set an opening time and timezone to finish scheduling it.</p>
+        @endif
+        <div class="grid gap-3 sm:grid-cols-3">
+            @foreach(['opens_at' => 'Opens at (required for scheduled forms)', 'closes_at' => 'Closes at (optional)'] as $key => $label)
+                <label class="text-xs text-[#9AA391]">{{ $label }}
+                    <input type="datetime-local" step="1" name="{{ $key }}" class="workspace-field w-full"
+                        value="{{ old($key, str_replace(' ', 'T', $form->$key ?? '')) }}">
+                </label>
             @endforeach
+            <label class="text-xs text-[#9AA391]">Timezone
+                <select name="timezone" class="workspace-field w-full" required>
+                    @foreach(timezone_identifiers_list() as $zone)
+                        <option @selected($zone === old('timezone', $form->timezone))>{{ $zone }}</option>
+                    @endforeach
+                </select>
+            </label>
         </div>
+
+        <section class="border-t border-[#1E241B] pt-4 space-y-3" id="question-editor"
+                 data-choices="{{ implode(',', \App\Services\FormBuilderService::CHOICE_TYPES) }}">
+            <h2 class="text-sm font-medium text-[#F2F5EC]">Questions</h2>
+            <div data-questions class="space-y-3">
+                @foreach(old('questions', $questions ?: [['type' => 'short_text', 'label' => 'Full Name', 'required' => true]]) as $idx => $question)
+                    @include('admin.forms.question', ['index' => $idx, 'item' => $question])
+                @endforeach
+            </div>
+            <template id="new-question">@include('admin.forms.question', ['index' => 0, 'item' => []])</template>
+            <button type="button" class="workspace-action" data-action="add">Add question</button>
+        </section>
+        <script src="{{ asset('js/form-builder.js') }}" defer></script>
 
         <button type="submit" class="rounded-lg bg-[#D4F54F] px-4 py-2 text-xs font-semibold text-[#080A07]">Publish New Version</button>
     </form>

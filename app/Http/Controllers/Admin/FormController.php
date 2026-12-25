@@ -30,7 +30,7 @@ class FormController extends Controller
             'audience' => ['nullable', 'string', 'in:public,signed_in,invited,role'],
             'duplicate_policy' => ['nullable', 'string', 'in:allow,one_per_user,one_per_email'],
             'max_responses' => ['nullable', 'integer', 'min:1'],
-            'timezone' => ['nullable', 'string', 'max:64'],
+            'timezone' => ['nullable', 'string', 'timezone', 'max:64'],
             'create_linked_sheet' => ['nullable', 'boolean'],
             'linked_sheet_id' => ['nullable', 'uuid'],
             'create_work_task_on_submit' => ['nullable', 'boolean'],
@@ -43,7 +43,7 @@ class FormController extends Controller
             'duplicate_policy' => $validated['duplicate_policy'] ?? 'allow',
             'max_responses' => $validated['max_responses'] ?? null,
             'timezone' => $validated['timezone'] ?? 'UTC',
-            'create_linked_sheet' => (bool) ($validated['create_linked_sheet'] ?? true),
+            'create_linked_sheet' => $request->boolean('create_linked_sheet'),
             'linked_sheet_id' => $validated['linked_sheet_id'] ?? null,
             'create_work_task_on_submit' => (bool) ($validated['create_work_task_on_submit'] ?? false),
             'linked_work_project_id' => $validated['linked_work_project_id'] ?? null,
@@ -90,27 +90,24 @@ class FormController extends Controller
             'questions.*.label' => ['required', 'string', 'max:200'],
             'questions.*.required' => ['nullable', 'boolean'],
             'questions.*.options' => ['nullable', 'array'],
+            'questions.*.options.*.option_id' => ['nullable', 'string', 'max:64'],
+            'questions.*.options.*.label' => ['nullable', 'string', 'max:200'],
             'questions.*.condition' => ['nullable', 'array'],
             'audience' => ['nullable', 'string', 'in:public,signed_in,invited,role'],
             'allowed_roles' => ['nullable', 'array'],
             'invited_emails' => ['nullable', 'array'],
             'duplicate_policy' => ['nullable', 'string', 'in:allow,one_per_user,one_per_email'],
             'max_responses' => ['nullable', 'integer', 'min:1'],
-            'opens_at' => ['nullable', 'date'],
-            'closes_at' => ['nullable', 'date'],
-            'timezone' => ['nullable', 'string', 'max:64'],
+            'opens_at' => ['required_if:status,scheduled', 'nullable', 'date_format:Y-m-d\TH:i,Y-m-d\TH:i:s,Y-m-d H:i:s'],
+            'closes_at' => ['nullable', 'date_format:Y-m-d\TH:i,Y-m-d\TH:i:s,Y-m-d H:i:s'],
+            'timezone' => ['required_if:status,scheduled', 'nullable', 'string', 'timezone', 'max:64'],
         ]);
 
-        $settings = array_filter([
-            'audience' => $validated['audience'] ?? null,
-            'allowed_roles' => $validated['allowed_roles'] ?? null,
-            'invited_emails' => $validated['invited_emails'] ?? null,
-            'duplicate_policy' => $validated['duplicate_policy'] ?? null,
-            'max_responses' => $validated['max_responses'] ?? null,
-            'opens_at' => $validated['opens_at'] ?? null,
-            'closes_at' => $validated['closes_at'] ?? null,
-            'timezone' => $validated['timezone'] ?? null,
-        ], fn ($v) => $v !== null);
+        $settings = array_filter(
+            array_diff_key($validated, ['questions' => true, 'status' => true]),
+            fn ($value, $key) => $value !== null || in_array($key, ['opens_at', 'closes_at', 'max_responses'], true),
+            ARRAY_FILTER_USE_BOTH,
+        );
 
         $this->forms->publishVersion($request->user(), $form, $validated['questions'], $validated['status'], $settings);
 

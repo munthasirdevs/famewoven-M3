@@ -25,7 +25,8 @@
             </select>
             <div class="flex items-center gap-3">
                 <label class="flex items-center gap-1.5 text-xs text-[#9AA391]">
-                    <input type="checkbox" name="create_linked_sheet" value="1" checked> Create Linked Sheet
+                    <input type="hidden" name="create_linked_sheet" value="0">
+                    <input type="checkbox" name="create_linked_sheet" value="1" @checked(old('create_linked_sheet', true))> Create Linked Sheet
                 </label>
                 <button type="submit" class="rounded-lg bg-[#D4F54F] px-4 py-2 text-sm font-semibold text-[#080A07]">New Form</button>
             </div>
