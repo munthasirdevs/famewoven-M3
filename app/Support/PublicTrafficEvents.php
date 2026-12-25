@@ -26,23 +26,6 @@ class PublicTrafficEvents
         'insights' => '/insights',
     ];
 
-    private const SERVICE_PAGES = [
-        'creator-seeding',
-        'custom-x-campaigns',
-        'founder-ceo-campaigns',
-        'influencer-outreach',
-        'launch-campaigns',
-        'long-term-creator-partnerships',
-        'multi-creator-campaigns',
-        'organic-amplification',
-        'performance-campaigns',
-        'product-promotion',
-        'quote-reposts',
-        'sponsored-x-posts',
-        'trend-narrative-campaigns',
-        'x-threads',
-    ];
-
     private const PUBLIC_INQUIRIES = [
         'contact.store' => ['path' => '/contact', 'type' => 'inquiry_submitted'],
         'creators.store' => ['path' => '/creators', 'type' => 'creator_application_submitted'],
@@ -62,7 +45,7 @@ class PublicTrafficEvents
         if ($name === 'services.show') {
             $slug = $route->parameter('slug');
 
-            return in_array($slug, self::SERVICE_PAGES, true) ? ['path' => '/services/'.$slug, 'type' => 'page_view'] : null;
+            return isset(config('service_catalog')[$slug]) ? ['path' => '/services/'.$slug, 'type' => 'page_view'] : null;
         }
         $path = self::PUBLIC_PAGES[$name] ?? null;
 
@@ -90,7 +73,7 @@ class PublicTrafficEvents
         if (str_starts_with($path, '/services/')) {
             $slug = substr($path, strlen('/services/'));
 
-            return in_array($slug, self::SERVICE_PAGES, true);
+            return isset(config('service_catalog')[$slug]);
         }
 
         return false;
