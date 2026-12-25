@@ -10,25 +10,14 @@ use App\Support\SpreadsheetCsv;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class SubscriberController extends Controller
 {
     public function index(Request $request)
     {
-        $dashboardDateRange = DashboardDateRange::fromRequest($request);
-        $base = NewsletterSubscription::query();
-        $dashboardDateRange?->apply($base);
-        $query = (clone $base)->latest();
-
-        if ($request->filled('status') && $request->status !== 'all') {
-            $query->where('status', $request->status);
-        }
-
-        if ($request->filled('search')) {
-            $query->where('email', 'like', '%' . trim($request->search) . '%');
-        }
-
+        [$query, $base, $dashboardDateRange, $exportParameters] = $this->filteredRecords($request);
         $subscribers = $query->paginate(20)->withQueryString();
 
         $counts = [
@@ -37,7 +26,7 @@ class SubscriberController extends Controller
             'unsubscribed' => (clone $base)->where('status', NewsletterSubscription::STATUS_UNSUBSCRIBED)->count(),
         ];
 
-        return view('admin.subscribers.index', compact('subscribers', 'counts', 'dashboardDateRange'));
+        return view('admin.subscribers.index', compact('subscribers', 'counts', 'dashboardDateRange', 'exportParameters'));
     }
 
     public function store(Request $request): RedirectResponse
@@ -87,33 +76,46 @@ class SubscriberController extends Controller
         return back()->with('success', "Subscriber {$email} removed.");
     }
 
-    public function export()
+    private function filteredRecords(Request $request): array
     {
-        $subscribers = NewsletterSubscription::latest()->get();
+        $filters = $request->validate([
+            'status' => ['nullable', 'string', Rule::in(['all', NewsletterSubscription::STATUS_SUBSCRIBED, NewsletterSubscription::STATUS_UNSUBSCRIBED])],
+            'search' => ['nullable', 'string', 'max:255'],
+        ]);
+        $dashboardDateRange = DashboardDateRange::fromRequest($request);
+        $base = NewsletterSubscription::query();
+        $dashboardDateRange?->apply($base);
+        $query = (clone $base)->latest()->orderByDesc('id');
 
-        $csvHeader = ['ID', 'Email', 'Status', 'IP Address', 'Subscribed At'];
-        $handle = fopen('php://temp', 'r+');
-        SpreadsheetCsv::writeRow($handle, $csvHeader);
+        if ($request->filled('status') && $filters['status'] !== 'all') {
+            $query->where('status', $filters['status']);
+        }
 
-        foreach ($subscribers as $s) {
-            SpreadsheetCsv::writeRow($handle, [
+        if ($request->filled('search')) {
+            $query->where('email', 'like', '%' . trim($filters['search']) . '%');
+        }
+
+        $parameters = ($dashboardDateRange?->destinationParameters() ?? []) + $filters;
+
+        return [$query, $base, $dashboardDateRange, $parameters];
+    }
+
+    public function export(Request $request)
+    {
+        [$query] = $this->filteredRecords($request);
+        ActivityLogger::log('admin.export_subscribers', 'Exported Newsletter Subscribers CSV');
+
+        return SpreadsheetCsv::download(
+            'famewoven-subscribers-'.date('Ymd-His').'.csv',
+            $query,
+            ['ID', 'Email', 'Status', 'IP Address', 'Subscribed At'],
+            static fn (NewsletterSubscription $s) => [
                 $s->id,
                 $s->email,
                 $s->status,
                 $s->ip_address,
                 $s->created_at->format('Y-m-d H:i:s'),
-            ]);
-        }
-
-        rewind($handle);
-        $content = stream_get_contents($handle);
-        fclose($handle);
-
-        ActivityLogger::log('admin.export_subscribers', 'Exported Newsletter Subscribers CSV');
-
-        return response($content, 200, [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="famewoven-subscribers-' . date('Ymd-His') . '.csv"',
-        ]);
+            ],
+        );
     }
 }
