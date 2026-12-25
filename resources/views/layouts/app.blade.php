@@ -4,38 +4,46 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>@yield('title', 'Famewoven — Where Influence Is Woven | Creator Marketing Agency')</title>
-  <meta name="description" content="@yield('description', 'Famewoven weaves brands into creator culture, and tracks every dollar of it. Creator marketing, influencer campaigns, UGC production, and paid amplification for high-growth AI and tech companies.')">
-  <link rel="canonical" href="@yield('canonical', url()->current())">
+  @php
+    $pageTitle = html_entity_decode($__env->yieldContent('title', 'Famewoven'), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $description = html_entity_decode($__env->yieldContent('description'), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $canonical = \App\Support\PublicSeo::canonical(request());
+  @endphp
+  <title>{{ $pageTitle }}</title>
+  <meta name="description" content="{{ $description }}">
   <meta name="robots" content="@yield('robots', 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1')">
   <link rel="icon" type="image/png" href="{{ asset('images/icon.png') }}">
-  <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
   <link rel="apple-touch-icon" href="{{ asset('images/icon.png') }}">
   @if(config('services.google.site_verification'))
   <meta name="google-site-verification" content="{{ config('services.google.site_verification') }}">
   @endif
 
-  <!-- Open Graph / Facebook -->
+  @if ($canonical)
+  <link rel="canonical" href="{{ $canonical }}">
   <meta property="og:site_name" content="Famewoven">
   <meta property="og:locale" content="en_US">
-  <meta property="og:type" content="@yield('og_type', 'website')">
-  <meta property="og:title" content="{!! $__env->hasSection('og_title') ? $__env->yieldContent('og_title') : $__env->yieldContent('title', 'Famewoven — Where Influence Is Woven | Creator Marketing Agency') !!}">
-  <meta property="og:description" content="{!! $__env->hasSection('og_description') ? $__env->yieldContent('og_description') : $__env->yieldContent('description', 'Famewoven weaves brands into creator culture, and tracks every dollar of it. Creator marketing, influencer campaigns, UGC production, and paid amplification for high-growth AI and tech companies.') !!}">
-  <meta property="og:url" content="@yield('canonical', url()->current())">
-  <meta property="og:image" content="@yield('og_image', asset('images/namelogo.png'))">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Famewoven — Where Influence Is Woven">
+  <meta property="og:type" content="{{ request()->routeIs('work.show', 'work.case-study', 'insights.show') ? 'article' : 'website' }}">
+  <meta property="og:title" content="{{ $pageTitle }}">
+  <meta property="og:description" content="{{ $description }}">
+  <meta property="og:url" content="{{ $canonical }}">
+  <meta property="og:image" content="{{ \App\Support\PublicSeo::IMAGE }}">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="3000">
+  <meta property="og:image:height" content="431">
+  <meta property="og:image:alt" content="Famewoven wordmark">
 
-  <!-- Twitter Cards -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:site" content="@Famewoven">
   <meta name="twitter:creator" content="@Famewoven">
-  <meta name="twitter:title" content="{!! $__env->hasSection('og_title') ? $__env->yieldContent('og_title') : $__env->yieldContent('title', 'Famewoven — Where Influence Is Woven | Creator Marketing Agency') !!}">
-  <meta name="twitter:description" content="{!! $__env->hasSection('og_description') ? $__env->yieldContent('og_description') : $__env->yieldContent('description', 'Famewoven weaves brands into creator culture, and tracks every dollar of it.') !!}">
-  <meta name="twitter:image" content="@yield('og_image', asset('images/namelogo.png'))">
+  <meta name="twitter:title" content="{{ $pageTitle }}">
+  <meta name="twitter:description" content="{{ $description }}">
+  <meta name="twitter:image" content="{{ \App\Support\PublicSeo::IMAGE }}">
+  <meta name="twitter:image:alt" content="Famewoven wordmark">
 
-  @yield('schema')
+  @include('components.organization-schema', [
+      'pageNodes' => \App\Support\PublicSeo::pageNodes(request(), $canonical, $pageTitle, $description),
+  ])
+  @endif
 
   <link rel="stylesheet" href="{{ asset('css/site.css') }}">
   <link rel="preload" href="{{ asset('fonts/space-grotesk-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
