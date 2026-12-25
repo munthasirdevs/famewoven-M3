@@ -10,6 +10,7 @@ class CreatorApplication extends Model
     use HasFactory;
 
     protected $fillable = [
+        'submission_id',
         'name',
         'platform',
         'handle',

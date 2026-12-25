@@ -10,6 +10,8 @@ class StrategyCall extends Model
     use HasFactory;
 
     protected $fillable = [
+        'submission_id',
+        'service',
         'name',
         'company_name',
         'email',
