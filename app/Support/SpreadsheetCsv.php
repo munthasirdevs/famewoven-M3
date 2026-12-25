@@ -2,7 +2,9 @@
 
 namespace App\Support;
 
+use Illuminate\Database\Eloquent\Builder;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SpreadsheetCsv
 {
@@ -17,6 +19,21 @@ class SpreadsheetCsv
         if (fputcsv($stream, array_map(self::cell(...), $fields), escape: '') === false) {
             throw new RuntimeException('The CSV row could not be written.');
         }
+    }
+
+    public static function download(string $filename, Builder $query, array $header, callable $row): StreamedResponse
+    {
+        return response()->streamDownload(static function () use ($query, $header, $row): void {
+            $handle = fopen('php://output', 'wb');
+            try {
+                self::writeRow($handle, $header);
+                foreach ($query->lazy(500) as $record) {
+                    self::writeRow($handle, $row($record));
+                }
+            } finally {
+                fclose($handle);
+            }
+        }, $filename, ['Content-Type' => 'text/csv']);
     }
 
     private static function cell(string|int|float|bool|null $value): string|int|float|bool|null
