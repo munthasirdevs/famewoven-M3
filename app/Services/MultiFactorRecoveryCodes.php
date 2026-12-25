@@ -11,6 +11,7 @@ class MultiFactorRecoveryCodes
     public function issue(User $user): array
     {
         return DB::transaction(function () use ($user): array {
+            User::whereKey($user->getKey())->lockForUpdate()->firstOrFail();
             $timestamp = now();
             $codes = [];
             $rows = [];

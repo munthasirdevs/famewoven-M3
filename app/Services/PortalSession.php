@@ -72,7 +72,7 @@ class PortalSession
 
         if (! $record || ! $storedPortal || ! $this->isRecordIpAllowed($request, $record, $record->user)
             || ! $record->user->hasRole($storedPortal->roles())
-            || (! $record->mfa_verified && $record->user->requiresMultiFactor() && $this->mfa->hasEnrollment($record->user))
+            || (! $record->mfa_verified && $this->mfa->hasEnrollment($record->user))
             || ! $this->registry->touch($record->user, $record->getKey(), $now)) {
             $this->clearRememberCookie($request);
 
@@ -116,7 +116,7 @@ class PortalSession
     public function hasCurrentAccess(Request $request, User $user): bool
     {
         return $user->isActive() && $user->hasRole($this->portal($request)->roles())
-            && (! $user->requiresMultiFactor() || ! $this->mfa->hasEnrollment($user) || $this->mfa->isVerified($request, $user));
+            && (! $this->mfa->hasEnrollment($user) || $this->mfa->isVerified($request, $user));
     }
 
     public function permitsPortal(Request $request, Portal $portal): bool

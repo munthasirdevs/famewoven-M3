@@ -11,7 +11,6 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\AuthAudit;
 use App\Services\LoginThrottle;
-use App\Services\MultiFactorSession;
 use App\Services\PortalSession;
 use App\Services\PortalSignIn;
 use Illuminate\Database\QueryException;
@@ -67,7 +66,7 @@ class AuthController extends Controller
         ]);
     }
 
-    public function login(Request $request, MultiFactorSession $state, PortalSignIn $signIn, LoginThrottle $throttle, PortalSession $sessions, \App\Services\IpSecurityService $ipSecurity)
+    public function login(Request $request, PortalSignIn $signIn, LoginThrottle $throttle, \App\Services\IpSecurityService $ipSecurity)
     {
         $portal = Portal::forRequest($request);
         $request->validate([
@@ -122,22 +121,7 @@ class AuthController extends Controller
                     $guard->getProvider()->rehashPasswordIfRequired($user, $credentials);
                 }
 
-                if ($user->requiresMultiFactor() && $state->hasEnrollment($user)) {
-                    $sessions->retireRecord($request);
-                    $sessions->clearRememberCookie($request);
-                    $state->begin($request, $user, $portal, $throttle->origin($request), $remember);
-                    $ipSecurity->recordAttempt(
-                        $request,
-                        $portal,
-                        (string) $credentials['email'],
-                        \App\Models\LoginAttempt::STATUS_MFA_PENDING,
-                        $user
-                    );
-
-                    return redirect()->route('mfa.show');
-                }
-
-                return $signIn->complete($request, $user, $portal, remember: $remember);
+                return $signIn->begin($request, $user, $portal, $remember);
             }
         }
 

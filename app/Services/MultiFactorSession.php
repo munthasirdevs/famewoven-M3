@@ -9,14 +9,14 @@ use Illuminate\Support\Facades\Auth;
 
 class MultiFactorSession
 {
-    public function begin(Request $request, User $user, Portal $portal, string $passwordOrigin, bool $remember = false): void
+    public function begin(Request $request, User $user, Portal $portal, ?string $passwordOrigin, bool $remember = false): void
     {
         if (Auth::check()) {
             Auth::logout();
         }
 
         $request->session()->regenerate(true);
-        $request->session()->forget(['mfa', 'portal_session']);
+        $request->session()->forget(['mfa', 'portal_session', 'google', 'security_change']);
         $request->session()->put('mfa.pending', [
             'user_id' => $user->getKey(),
             'portal' => $portal->value,
@@ -25,6 +25,7 @@ class MultiFactorSession
             'email_fingerprint' => hash('sha256', $user->email),
             'auth_epoch' => (string) $user->auth_epoch,
             'password_origin' => $passwordOrigin,
+            'provider' => $passwordOrigin === null ? 'google' : 'password',
             'ip_address' => IpSecurityService::normalizeIp($request->ip()),
             'remember' => $remember,
         ]);
@@ -46,7 +47,8 @@ class MultiFactorSession
         }
 
         $user = User::query()->find($pending['user_id']);
-        if (! $user?->isActive() || ! $user->requiresMultiFactor()
+        if (! $user?->isActive() || ! $this->hasEnrollment($user)
+            || (($pending['provider'] ?? null) === 'google' && (! GoogleIdentity::enabled() || ! $user->google_subject_hash))
             || ! $user->hasRole($this->portal($request)->roles())
             || ($pending['auth_epoch'] ?? null) !== (string) $user->auth_epoch
             || ($pending['email_fingerprint'] ?? null) !== hash('sha256', $user->email)
@@ -75,7 +77,17 @@ class MultiFactorSession
 
     public function hasEnrollment(User $user): bool
     {
-        return $user->securityMethods()->where('type', 'passkey')
+        return $this->hasAuthenticator($user) || $this->hasPasskey($user);
+    }
+
+    public function hasAuthenticator(User $user): bool
+    {
+        return $user->getRawOriginal('authenticator_secret') !== null;
+    }
+
+    public function hasPasskey(User $user): bool
+    {
+        return $user->securityMethods()->where('type', 'passkey')->whereNull('revoked_at')
             ->whereNotNull('credential_record')->whereNotNull('verified_at')->exists();
     }
 

@@ -55,7 +55,7 @@ class EnsureUserRole
         }
 
         $mfa = app(MultiFactorSession::class);
-        if ($user->requiresMultiFactor() && $mfa->hasEnrollment($user) && ! $mfa->isVerified($request, $user)) {
+        if ($mfa->hasEnrollment($user) && ! $mfa->isVerified($request, $user)) {
             $this->sessions->end($request);
 
             if ($request->expectsJson()) {
