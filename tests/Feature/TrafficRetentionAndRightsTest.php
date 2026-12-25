@@ -150,6 +150,19 @@ class TrafficRetentionAndRightsTest extends TestCase
         $visitorToken = VisitorTraffic::query()->firstOrFail()->visitor_id;
         $this->assertSame(2, VisitorTraffic::query()->where('visitor_id', $visitorToken)->count());
 
+        // Browser visit renders HTML page without forcing an automatic JSON download
+        $htmlView = $this->get(route('privacy.analytics-data'))->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertSee('My Analytics Data');
+        $this->assertNull($htmlView->headers->get('Content-Disposition'));
+
+        // Explicit download query returns JSON attachment
+        $this->get(route('privacy.analytics-data', ['download' => 1]))->assertOk()
+            ->assertHeader('Content-Disposition', 'attachment; filename="famewoven-my-analytics-data.json"')
+            ->assertJsonPath('status', 'fulfilled')
+            ->assertJsonPath('record_count', 2);
+
         // Self-service access export returns ONLY that visitor's records
         $export = $this->getJson(route('privacy.analytics-data'))->assertOk()
             ->assertJsonPath('status', 'fulfilled')

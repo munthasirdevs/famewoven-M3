@@ -44,7 +44,7 @@
 
     <div class="legal-actions">
       <button type="button" id="cookie-page-save" class="legal-button">Save preferences</button>
-      <a href="{{ route('privacy.analytics-data') }}" class="legal-button legal-button--quiet">Export my data</a>
+      <a href="{{ request()->getBaseUrl().route('privacy.analytics-data', absolute: false) }}" class="legal-button legal-button--quiet">View my analytics data</a>
       <button type="button" id="cookie-page-erase" class="legal-button legal-button--quiet">Erase my analytics data</button>
     </div>
     <p id="cookie-page-feedback" class="legal-feedback" role="status" aria-live="polite"></p>

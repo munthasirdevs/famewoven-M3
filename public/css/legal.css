@@ -23,7 +23,10 @@
 .legal-section h2 { margin: 0 0 1rem; color: #F2F5EC; font: 600 clamp(1.5rem, 2.5vw, 2.2rem)/1.15 'Space Grotesk', sans-serif; letter-spacing: -.04em; }
 .legal-section p, .legal-section li { color: #AAB6A2; font-size: .95rem; line-height: 1.8; }
 .legal-section p + p { margin-top: 1rem; }
-.legal-section a { color: #D4F54F; text-decoration: underline; text-underline-offset: .25rem; }
+.legal-section a:not(.legal-button) { color: #D4F54F; text-decoration: underline; text-underline-offset: .25rem; }
+.legal-section a.legal-button { text-decoration: none; }
+.legal-section a.legal-button:not(.legal-button--quiet) { color: #101210; }
+.legal-section a.legal-button--quiet { color: #F2F5EC; }
 .legal-section ul { padding-left: 1.3rem; list-style: disc; }
 .legal-section li + li { margin-top: .5rem; }
 .legal-choice-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1.5rem 0; }
