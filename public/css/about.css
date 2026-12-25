@@ -7,7 +7,7 @@
 .about-hero__image { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center right; transform: translateX(6%); -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%); mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%); }
 .about-hero__content { position: relative; z-index: 2; padding-top: clamp(12rem, 20vh, 16rem); padding-bottom: 8rem; }
 .about-hero h1 { margin: 1.4rem 0 1rem; color: #F2F5EC; font: 700 clamp(1.4rem, 5vw, 4.8rem)/1.08 'Space Grotesk', sans-serif; letter-spacing: -.07em; }
-.about-hero__line { display: block; white-space: nowrap; }
+.about-hero__line { display: block; white-space: normal; overflow-wrap: anywhere; }
 .about-hero__summary { max-width: 35rem; margin: 1.8rem 0 0; color: #D6DDD0; font: 400 clamp(1rem, 1.5vw, 1.2rem)/1.55 Georgia, serif; }
 .about-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; margin-top: 2rem; }
 .about-button { display: inline-flex; align-items: center; justify-content: space-between; gap: 2rem; min-height: 50px; padding: .9rem 1.3rem; font: 700 .68rem/1.2 'JetBrains Mono', monospace; letter-spacing: .04em; text-decoration: none; text-transform: uppercase; transition: transform .2s ease, background-color .2s ease; }
@@ -71,9 +71,6 @@
   .about-principles { grid-template-columns: 1fr; gap: 2rem; margin-top: 3rem; }
   .about-team__list article { grid-template-columns: 3.5rem minmax(0, 1fr); gap: .8rem 1rem; }
   .about-team__list article > p { grid-column: 2; }
-}
-@media (max-width: 300px) {
-  .about-hero__line { white-space: normal; }
 }
 @media (prefers-reduced-motion: reduce) {
   .about-button,
