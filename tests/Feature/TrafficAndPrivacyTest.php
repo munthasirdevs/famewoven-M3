@@ -69,7 +69,7 @@ class TrafficAndPrivacyTest extends TestCase
             $this->get(route('home'))->assertOk()->assertCookieMissing(AnalyticsConsent::VISITOR_COOKIE);
             $inquiry = [
                 'name' => 'Privacy regression fixture', 'company_name' => 'Example company', 'email' => $choice.'@example.test',
-                'phone' => '+15550101234', 'goal' => 'new-launch', 'budget' => 'Not sure yet', 'details' => 'Sample inquiry details.',
+                'phone' => '+15550101234', 'goal' => 'new-launch', 'budget' => 'Not Sure Yet', 'details' => 'Sample inquiry details.',
             ];
             $redirect = $this->post(route('contact.store'), $inquiry)->assertRedirect(route('contact'))
                 ->assertSessionHas('success', 'Brief Received.')->assertCookieMissing(AnalyticsConsent::VISITOR_COOKIE);
@@ -169,7 +169,7 @@ class TrafficAndPrivacyTest extends TestCase
 
         $form = [
             'name' => 'Public form customer', 'company_name' => 'Public form company', 'email' => 'form-fixture@example.test',
-            'phone' => '+15550101122', 'goal' => 'new-launch', 'budget' => 'Not sure yet', 'details' => 'Private form answer',
+            'phone' => '+15550101122', 'goal' => 'new-launch', 'budget' => 'Not Sure Yet', 'details' => 'Private form answer',
         ];
         $this->postJson(route('contact.store', $query), $form, [
             'Referer' => 'https://source.example.test/private-form-path?token=private-form-source',

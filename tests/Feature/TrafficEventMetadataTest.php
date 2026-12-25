@@ -197,7 +197,7 @@ class TrafficEventMetadataTest extends TestCase
     {
         return [
             'name' => 'Synthetic inquiry customer', 'company_name' => 'Synthetic inquiry company', 'email' => 'inquiry-payload@example.test',
-            'phone' => '+15550101234', 'goal' => 'new-launch', 'budget' => 'Not sure yet', 'details' => 'Private inquiry answer marker',
+            'phone' => '+15550101234', 'goal' => 'new-launch', 'budget' => 'Not Sure Yet', 'details' => 'Private inquiry answer marker',
         ];
     }
 }

@@ -17,8 +17,12 @@ class StrategyInquiryRequest extends FormRequest
     ];
 
     public const BUDGETS = [
-        'Not sure yet', 'Under $2,000', '$2,000 to $5,000',
-        '$5,000 to $10,000', '$10,000 to $20,000', '$20,000+',
+        'Not Sure Yet',
+        'Under $2K',
+        '$2K to $5K',
+        '$5K to $10K',
+        '$10K to $20K',
+        '$20K+',
     ];
 
     public function rules(): array

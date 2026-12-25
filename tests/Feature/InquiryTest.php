@@ -18,6 +18,9 @@ class InquiryTest extends TestCase
         $response = $this->get('/contact');
         $response->assertStatus(200);
         $response->assertSee('Tell us what you want to move', false);
+        foreach (['Not Sure Yet', 'Under $2K', '$2K to $5K', '$5K to $10K', '$10K to $20K', '$20K+'] as $budget) {
+            $response->assertSee($budget, false);
+        }
     }
 
     public function test_strategy_call_submission_validates_required_fields(): void
@@ -35,7 +38,7 @@ class InquiryTest extends TestCase
             'email' => 'safwan@auragoods.com',
             'phone' => '+880 1700 000000',
             'goal' => 'ecommerce-sales',
-            'budget' => '$5,000 to $10,000',
+            'budget' => '$5K to $10K',
             'details' => 'Scaling our luxury apparel brand across high-reach fashion creators on X.',
         ];
 

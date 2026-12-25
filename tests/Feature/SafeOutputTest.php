@@ -190,7 +190,7 @@ class SafeOutputTest extends TestCase
     {
         return array_replace([
             'name' => 'Strategy fixture', 'company_name' => 'Fixture company', 'email' => 'strategy@example.test',
-            'phone' => '15550101010', 'goal' => 'new-launch', 'budget' => 'Not sure yet',
+            'phone' => '15550101010', 'goal' => 'new-launch', 'budget' => 'Not Sure Yet',
             'details' => 'A project fixture.',
         ], $overrides);
     }

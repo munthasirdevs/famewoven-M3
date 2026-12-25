@@ -18,7 +18,7 @@ class InquiryAndExportRegressionTest extends TestCase
     {
         return [
             'name' => 'Alpha', 'company_name' => 'Sample', 'phone' => '15550123', 'email' => 'alpha@example.test',
-            'goal' => 'new-launch', 'budget' => 'Not sure yet', 'details' => 'Product launch', 'service' => 'x-threads',
+            'goal' => 'new-launch', 'budget' => 'Not Sure Yet', 'details' => 'Product launch', 'service' => 'x-threads',
         ];
     }
 

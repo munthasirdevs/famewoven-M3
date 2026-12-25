@@ -350,7 +350,7 @@ class AdminManagementTest extends TestCase
             'email' => 'website-client@example.test',
             'phone' => '+1 555 0100',
             'goal' => 'new-launch',
-            'budget' => 'Not sure yet',
+            'budget' => 'Not Sure Yet',
             'details' => 'Planning a new creator campaign.',
         ];
         $creator = [
