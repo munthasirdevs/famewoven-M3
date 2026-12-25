@@ -32,5 +32,5 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['credential', 'recovery_code', 'new_secret']);
+        $exceptions->dontFlash(['credential', 'recovery_code', 'new_secret', 'otp', 'code', 'state', 'setup_code']);
     })->create();
