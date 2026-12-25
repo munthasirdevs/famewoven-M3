@@ -10,15 +10,16 @@ return [
     |--------------------------------------------------------------------------
     |
     | This option determines the default session driver that is utilized for
-    | incoming requests. Laravel supports a variety of storage options to
-    | persist session data. Database storage is a great default choice.
+    | incoming requests. File sessions persist across requests on one server.
+    | Multi-server deployments should set a shared store such as database or
+    | Redis in the environment.
     |
     | Supported: "file", "cookie", "database", "memcached",
     |            "redis", "dynamodb", "array"
     |
     */
 
-    'driver' => env('SESSION_DRIVER', 'database'),
+    'driver' => env('SESSION_DRIVER', 'file'),
 
     /*
     |--------------------------------------------------------------------------
@@ -106,7 +107,7 @@ return [
 
     // Serialize requests that share a session so a concurrent save cannot restore old state.
     'block' => true,
-    'block_store' => env('SESSION_BLOCK_STORE', env('APP_ENV') === 'testing' ? 'array' : 'database'),
+    'block_store' => env('SESSION_BLOCK_STORE', env('APP_ENV') === 'testing' ? 'array' : 'file'),
     'block_lock_seconds' => 60,
 
     /*
