@@ -14,11 +14,14 @@ class AnalyticsRightsController extends Controller
         $visitorId = $request->cookie(AnalyticsConsent::VISITOR_COOKIE);
         if (! is_string($visitorId) || preg_match('/\Afw_[A-Za-z0-9]{28}\z/', $visitorId) !== 1) {
             return response()->json([
-                'status' => 'unavailable',
+                'status' => 'identifier_missing',
                 'record_count' => 0,
                 'events' => [],
-                'message' => 'No active analytics identifier is stored for this browser.',
-            ], 200, ['Cache-Control' => 'no-store, private']);
+                'message' => 'Famewoven could not find an active analytics identifier in this browser, so it cannot look up browser-linked analytics records for export. The identifier may be absent because optional analytics was declined or site data was cleared.',
+            ], 200, [
+                'Cache-Control' => 'no-store, private',
+                'X-Content-Type-Options' => 'nosniff',
+            ]);
         }
 
         $payload = $retention->fulfillAccessRequest($visitorId);
@@ -28,7 +31,7 @@ class AnalyticsRightsController extends Controller
             ...$payload,
         ], 200, [
             'Cache-Control' => 'no-store, private',
-            'Content-Disposition' => 'attachment; filename="famewoven-my-analytics-data.json"',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
