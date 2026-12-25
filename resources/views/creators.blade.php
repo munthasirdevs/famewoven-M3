@@ -3,40 +3,6 @@
 @section('title', 'Creator Network & Talent Roster — Famewoven')
 @section('description', 'Join our curated roster of 500+ vetted creators, or partner with authentic voices delivering high-converting campaign sprints.')
 
-@section('schema')
-<script type="application/ld+json">
-  {
-    "@@context": "https://schema.org",
-    "@@graph": [{
-        "@@type": "Organization",
-        "@@id": "https://famewoven.com/#organization",
-        "name": "Famewoven",
-        "url": "https://famewoven.com/",
-        "logo": {
-          "@@type": "ImageObject",
-          "@@id": "https://famewoven.com/#logo",
-          "url": "{{ asset('images/namelogo.png') }}",
-          "contentUrl": "{{ asset('images/namelogo.png') }}",
-          "caption": "Famewoven Logo"
-        },
-        "description": "Famewoven is an elite creator marketing infrastructure agency that weaves AI, SaaS, and tech brands into creator culture with verifiable balance-sheet proof."
-      },
-      {
-        "@@type": "CollectionPage",
-        "@@id": "https://famewoven.com/creators#webpage",
-        "url": "{{ route('creators') }}",
-        "name": "Creator Network & Talent Roster — Famewoven",
-        "isPartOf": {
-          "@@type": "WebSite",
-          "@@id": "https://famewoven.com/#website"
-        },
-        "description": "Access 500+ vetted creators on X for high-converting brand campaigns, or apply to join our creator network."
-      }
-    ]
-  }
-</script>
-@endsection
-
 @section('content')
 <div class="pt-36 pb-24 px-6 sm:px-10 lg:px-16 max-w-[1280px] mx-auto">
 
@@ -90,6 +56,7 @@
 
       <form id="creator-apply-form" action="{{ route('creators.store') }}" method="POST" class="space-y-8">
         @csrf
+        <input type="hidden" name="submission_id" value="{{ old('submission_id', (string) \Illuminate\Support\Str::uuid()) }}">
         <input type="hidden" name="platform" value="x">
 
         <div id="creator-form-inner" class="space-y-8">
@@ -413,71 +380,7 @@
       toggleBrands.addEventListener('click', activateBrands);
     }
 
-    // Creator Form Submission
-    const form = document.getElementById('creator-apply-form');
-    const inner = document.getElementById('creator-form-inner');
-    const successBox = document.getElementById('creator-form-success');
-    const errorBox = document.getElementById('creator-form-errors');
-
-    if (form) {
-      form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const submitBtn = document.getElementById('creator-submit-btn');
-        if (submitBtn) submitBtn.disabled = true;
-        if (errorBox) {
-          errorBox.classList.add('hidden');
-          errorBox.innerHTML = '';
-        }
-
-        const formData = new FormData(form);
-
-        try {
-          const response = await fetch("{{ route('creators.store') }}", {
-            method: 'POST',
-            body: formData,
-            headers: {
-              'X-Requested-With': 'XMLHttpRequest',
-              'Accept': 'application/json'
-            }
-          });
-
-          if (response.ok) {
-            if (inner) inner.classList.add('hidden');
-            if (successBox) successBox.classList.remove('hidden');
-            return;
-          }
-
-          if (response.status === 422 && errorBox) {
-            const payload = await response.json().catch(() => ({}));
-            const messages = Object.values(payload.errors || {}).flat();
-            errorBox.innerHTML = '<ul class="list-disc list-inside space-y-1">' +
-              (messages.length ? messages : ['Please check your application fields and try again.'])
-                .map(msg => `<li>${msg.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]))}</li>`).join('') +
-              '</ul>';
-            errorBox.classList.remove('hidden');
-            if (submitBtn) submitBtn.disabled = false;
-            return;
-          }
-
-          if (response.status === 429 && errorBox) {
-            errorBox.textContent = 'Too many attempts in a short window. Please wait a minute and try again.';
-            errorBox.classList.remove('hidden');
-            if (submitBtn) submitBtn.disabled = false;
-            return;
-          }
-
-          form.submit();
-        } catch (err) {
-          if (errorBox) {
-            errorBox.textContent = 'Network error while submitting. Please check your connection and try again.';
-            errorBox.classList.remove('hidden');
-            if (submitBtn) submitBtn.disabled = false;
-          } else {
-            form.submit();
-          }
-        }
-      });
-    }
   });
 </script>
+<script defer src="{{ asset('js/inquiry.js') }}"></script>
 @endpush

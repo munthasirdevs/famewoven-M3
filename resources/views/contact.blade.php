@@ -3,41 +3,6 @@
 @section('title', 'Book a Strategy Call — Famewoven | Creator Marketing Agency')
 @section('description', 'Book a strategy call with Famewoven for custom creator marketing campaigns on X.')
 
-@section('schema')
-<script type="application/ld+json">
-{
-  "@@context": "https://schema.org",
-  "@@graph": [
-    {
-      "@@type": "Organization",
-      "@@id": "https://famewoven.com/#organization",
-      "name": "Famewoven",
-      "url": "https://famewoven.com/",
-      "logo": {
-        "@@type": "ImageObject",
-        "@@id": "https://famewoven.com/#logo",
-        "url": "{{ asset('images/namelogo.png') }}",
-        "contentUrl": "{{ asset('images/namelogo.png') }}",
-        "caption": "Famewoven Logo"
-      },
-      "description": "Famewoven is an elite creator marketing infrastructure agency that weaves AI, SaaS, and tech brands into creator culture with verifiable balance-sheet proof."
-    },
-    {
-      "@@type": "ContactPage",
-      "@@id": "https://famewoven.com/contact#webpage",
-      "url": "{{ route('contact') }}",
-      "name": "Book a Strategy Call — Famewoven",
-      "isPartOf": {
-        "@@type": "WebSite",
-        "@@id": "https://famewoven.com/#website"
-      },
-      "description": "Book a strategy call with Famewoven for custom creator marketing campaigns on X."
-    }
-  ]
-}
-</script>
-@endsection
-
 @section('content')
 <div class="pt-36 pb-24 px-6 sm:px-10 lg:px-16 max-w-[1280px] mx-auto">
   
@@ -77,6 +42,11 @@
         
         <form id="strategy-call-form" action="{{ route('contact.store') }}" method="POST" class="space-y-6">
           @csrf
+          <input type="hidden" name="submission_id" value="{{ old('submission_id', (string) \Illuminate\Support\Str::uuid()) }}">
+          @if($service)
+            <input type="hidden" name="service" value="{{ $service }}">
+            <p class="text-sm text-[#D4F54F]">Service requested: {{ config('service_catalog')[$service] }}</p>
+          @endif
           <div id="strategy-call-errors" class="hidden p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-xs"></div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div>
@@ -110,11 +80,10 @@
           <div>
             <label for="strategy-goal" class="block label-caps text-[#9AA391] mb-2">Primary Campaign Goal</label>
             <select id="strategy-goal" name="goal" required class="w-full px-4 py-3 bg-[#0E120C] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
-              <option value="ecommerce-sales" {{ old('goal') == 'ecommerce-sales' ? 'selected' : '' }}>Drive Direct E-Commerce Revenue & Orders</option>
-              <option value="new-launch" {{ old('goal') == 'new-launch' ? 'selected' : '' }}>Launch a New Collection, Product, or Menu</option>
-              <option value="ugc-ads" {{ old('goal') == 'ugc-ads' ? 'selected' : '' }}>Produce UGC Video Assets for Paid Ad Testing</option>
-              <option value="brand-awareness" {{ old('goal') == 'brand-awareness' ? 'selected' : '' }}>Saturate Market with Creator Social Proof</option>
-              <option value="app-installs" {{ old('goal') == 'app-installs' ? 'selected' : '' }}>Acquire App Users / Qualified Signups</option>
+              <option value="">Select a campaign goal</option>
+              @foreach($goals as $value => $label)
+                <option value="{{ $value }}" @selected(old('goal') === $value)>{{ $label }}</option>
+              @endforeach
             </select>
           </div>
 
@@ -122,11 +91,10 @@
           <div>
             <label for="strategy-budget" class="block label-caps text-[#9AA391] mb-2">Estimated Campaign Budget</label>
             <select id="strategy-budget" name="budget" required class="w-full px-4 py-3 bg-[#0E120C] border border-white/10 rounded-xl text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
-              <option value="50k-150k" {{ old('budget') == '50k-150k' ? 'selected' : '' }}>$50,000 - $150,000 (Targeted Pilot Sprint)</option>
-              <option value="150k-350k" {{ old('budget') == '150k-350k' ? 'selected' : '' }}>$150,000 - $350,000 (Full Multi-Creator Launch)</option>
-              <option value="350k-750k" {{ old('budget') == '350k-750k' ? 'selected' : '' }}>$350,000 - $750,000 (Omnichannel Scale & Ads)</option>
-              <option value="750k+" {{ old('budget') == '750k+' ? 'selected' : '' }}>$750,000+ (Enterprise Quarterly Retainer)</option>
-              <option value="not-sure" {{ old('budget') == 'not-sure' ? 'selected' : '' }}>Not sure yet (Help us recommend a tier)</option>
+              <option value="">Select a budget</option>
+              @foreach($budgets as $budget)
+                <option value="{{ $budget }}" @selected(old('budget') === $budget)>{{ $budget }}</option>
+              @endforeach
             </select>
           </div>
 
@@ -232,89 +200,5 @@
 @endsection
 
 @push('scripts')
-<script>
-document.addEventListener('DOMContentLoaded', () => {
-  const form = document.getElementById('strategy-call-form');
-  const successBox = document.getElementById('strategy-call-success');
-  const ticketEl = document.getElementById('strategy-call-ticket');
-  const errorBox = document.getElementById('strategy-call-errors');
-
-  const escapeHtml = (str) => String(str).replace(/[&<>"']/g, m => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-  }[m]));
-
-  if (form) {
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const submitBtn = document.getElementById('strategy-submit-btn');
-      if (submitBtn) submitBtn.disabled = true;
-      if (errorBox) {
-        errorBox.classList.add('hidden');
-        errorBox.textContent = '';
-      }
-
-      const formData = new FormData(form);
-
-      try {
-        const response = await fetch("{{ route('contact.store') }}", {
-          method: 'POST',
-          body: formData,
-          headers: {
-            'X-Requested-With': 'XMLHttpRequest',
-            'Accept': 'application/json'
-          }
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          if (ticketEl && data.ticket) {
-            ticketEl.textContent = 'Ticket: ' + data.ticket;
-          }
-          form.classList.add('hidden');
-          if (successBox) successBox.classList.remove('hidden');
-
-          const checkPath = document.getElementById('success-check-path');
-          if (checkPath && typeof gsap !== 'undefined') {
-            const l = checkPath.getTotalLength();
-            checkPath.style.strokeDasharray = l;
-            checkPath.style.strokeDashoffset = l;
-            gsap.to(checkPath, { strokeDashoffset: 0, duration: 0.8, ease: 'power2.out' });
-          }
-          return;
-        }
-
-        if (response.status === 422 && errorBox) {
-          const payload = await response.json().catch(() => ({}));
-          const messages = Object.values(payload.errors || {}).flat();
-          errorBox.innerHTML = '<ul class="list-disc list-inside space-y-1">' +
-            (messages.length ? messages : ['Please review the highlighted fields and try again.'])
-              .map(msg => `<li>${escapeHtml(msg)}</li>`).join('') +
-            '</ul>';
-          errorBox.classList.remove('hidden');
-          if (submitBtn) submitBtn.disabled = false;
-          return;
-        }
-
-        if (response.status === 429 && errorBox) {
-          errorBox.textContent = 'Too many requests in a short period. Please wait a minute and try again.';
-          errorBox.classList.remove('hidden');
-          if (submitBtn) submitBtn.disabled = false;
-          return;
-        }
-
-        form.submit();
-      } catch (err) {
-        if (errorBox) {
-          errorBox.textContent = 'Unable to reach the server. Please check your connection and try again.';
-          errorBox.classList.remove('hidden');
-          if (submitBtn) submitBtn.disabled = false;
-        } else {
-          form.submit();
-        }
-      }
-    });
-  }
-});
-</script>
+  <script defer src="{{ asset('js/inquiry.js') }}"></script>
 @endpush
-
