@@ -35,6 +35,7 @@ use App\Http\Controllers\Admin\WorkspaceOperationsController;
 use App\Http\Controllers\Admin\GeneralSettingsController;
 use App\Http\Controllers\Admin\GodSettingsController;
 use App\Http\Controllers\Auth\AccountSecurityController;
+use App\Http\Controllers\Auth\GoogleController;
 use App\Http\Controllers\Auth\OnboardingController;
 use App\Http\Controllers\Auth\MultiFactorController;
 use App\Http\Controllers\Auth\PasswordRecoveryController;
@@ -68,6 +69,12 @@ Route::post('/onboarding/{token}', [OnboardingController::class, 'claim'])->midd
 
 Route::get('/auth/session', PortalSessionController::class)->name('portal.session.status');
 Route::post('/auth/session/activity', PortalSessionController::class)->name('portal.session.activity');
+
+Route::get('/auth/google/{portal}/redirect', [GoogleController::class, 'start'])
+    ->whereIn('portal', array_column(Portal::cases(), 'value'))
+    ->middleware('throttle:12,1,google-start:')->block(30, 10)->name('google.start');
+Route::get('/auth/google/callback', [GoogleController::class, 'callback'])
+    ->middleware('throttle:20,1,google-return:')->block(30, 10)->name('google.callback');
 
 Route::prefix('auth/mfa')->name('mfa.')->group(function () {
     Route::get('/', [MultiFactorController::class, 'show'])->name('show');

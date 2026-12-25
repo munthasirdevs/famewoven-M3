@@ -3,6 +3,9 @@
 @section('title', $portal['title'])
 
 @push('head')
+@if (\App\Services\GoogleIdentity::enabled())
+  <link rel="stylesheet" href="{{ asset('css/google-login.css') }}">
+@endif
 <script src="{{ asset('js/portal-login.js') }}" defer></script>
 @endpush
 
@@ -97,6 +100,7 @@
           </button>
         </div>
       </form>
+      @include('auth.google-button')
       <p class="portal-sr-only" role="status" data-login-status></p>
     </div>
 
@@ -153,7 +157,8 @@
 
     <button class="portal-button" type="submit" data-submit-button>Sign in</button>
   </form>
-  <p class="portal-sr-only" role="status" data-login-status></p>
+  @include('auth.google-button')
+      <p class="portal-sr-only" role="status" data-login-status></p>
   <div class="portal-meta">
     <a class="portal-link" href="{{ route(\App\Enums\Portal::from($portal['slug'])->routeName('signup')) }}">Request access</a>
   </div>
