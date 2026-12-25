@@ -3,95 +3,6 @@
 @section('title', 'Influencer Outreach — Famewoven')
 @section('description', 'Finding creators, negotiating terms and onboarding them. End-to-end creator outreach on X for AI, SaaS, and developer tools.')
 
-@section('schema')
-<script type="application/ld+json">
-{
-    "@@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "Organization",
-        "@id": "https://famewoven.com/#organization",
-        "name": "Famewoven",
-        "url": "https://famewoven.com/",
-        "logo": {
-          "@type": "ImageObject",
-          "@id": "https://famewoven.com/#logo",
-          "url": "{{ asset('images/namelogo.png') }}",
-          "contentUrl": "{{ asset('images/namelogo.png') }}",
-          "caption": "Famewoven Logo"
-        },
-        "image": "{{ asset('images/namelogo.png') }}",
-        "description": "Famewoven is an elite creator marketing infrastructure agency that weaves AI, SaaS, and tech brands into creator culture with verifiable balance-sheet proof.",
-        "founder": {
-          "@id": "https://famewoven.com/#person"
-        },
-        "address": {
-          "@type": "PostalAddress",
-          "addressLocality": "Dhaka",
-          "addressCountry": "BD"
-        },
-        "sameAs": [
-          "https://x.com/famewoven",
-          "https://www.linkedin.com/company/famewoven"
-        ]
-      },
-      {
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": "https://famewoven.com/"
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Services",
-            "item": "{{ route('services.index') }}"
-          },
-          {
-            "@type": "ListItem",
-            "position": 3,
-            "name": "Influencer Outreach",
-            "item": "{{ route('services.show', 'influencer-outreach') }}"
-          }
-        ]
-      },
-      {
-        "@type": "Service",
-        "@id": "{{ route('services.show', 'influencer-outreach') }}#service",
-        "name": "Influencer Outreach",
-        "serviceType": "Creator Marketing",
-        "description": "Finding creators, negotiating terms and onboarding them. End-to-end creator outreach on X for AI, SaaS, and developer tools.",
-        "provider": {
-          "@id": "https://famewoven.com/#organization"
-        },
-        "url": "{{ route('services.show', 'influencer-outreach') }}",
-        "areaServed": "Global",
-        "audience": {
-          "@type": "Audience",
-          "audienceType": "AI, SaaS, and Technology Companies"
-        }
-      },
-      {
-        "@type": "WebPage",
-        "@id": "{{ route('services.show', 'influencer-outreach') }}#webpage",
-        "url": "{{ route('services.show', 'influencer-outreach') }}",
-        "name": "Influencer Outreach — Famewoven",
-        "isPartOf": {
-          "@id": "https://famewoven.com/#website"
-        },
-        "about": {
-          "@id": "{{ route('services.show', 'influencer-outreach') }}#service"
-        },
-        "description": "Finding creators, negotiating terms and onboarding them. End-to-end creator outreach on X for AI, SaaS, and developer tools."
-      }
-    ]
-  }
-</script>
-@endsection
-
 @section('content')
 <div class="pt-36 pb-24 px-6 sm:px-10 lg:px-16 max-w-[1280px] mx-auto">
 <div class="mb-6 flex items-center gap-2 text-xs font-mono text-[#9AA391]">
@@ -110,7 +21,7 @@
         Finding creators, negotiating terms and onboarding them. Stop spending 40 hours a week chasing unread DMs—let our established creator relationships do the heavy lifting.
       </p>
       <div class="flex flex-wrap items-center gap-4">
-        <a href="{{ route('contact', ['service' => 'influencer-outreach']) }}" class="btn-swap glass glass--lime glass--pill px-8 py-4 text-xs font-mono font-bold uppercase tracking-wider text-[#101210] shadow-xl">
+        <a href="{{ route('contact', ['service' => $serviceSlug]) }}" class="btn-swap glass glass--lime glass--pill px-8 py-4 text-xs font-mono font-bold uppercase tracking-wider text-[#101210] shadow-xl">
           <span class="btn-text-wrap"><span class="btn-text-primary">Start brief</span><span class="btn-text-clone">Start brief</span></span>
         </a>
         <a href="{{ route('services.index') }}" class="glass glass--pill px-6 py-4 text-xs font-mono uppercase tracking-wider text-[#F2F5EC] hover:text-[#D4F54F] transition-colors">
@@ -189,7 +100,7 @@
     <div class="glass glass--lime p-7 sm:p-14 rounded-3xl text-center">
       <h2 class="font-head text-3xl sm:text-5xl font-bold text-[#101210] mb-3">Delegate creator outreach</h2>
       <p class="text-sm sm:text-base text-[#101210]/80 mb-6 max-w-lg mx-auto">Get booked, onboarded creator talent ready to deploy without the administrative grind.</p>
-      <a href="{{ route('contact', ['service' => 'influencer-outreach']) }}" class="btn-swap inline-flex px-8 py-3.5 bg-[#101210] text-[#F2F5EC] rounded-full text-xs font-mono font-bold uppercase tracking-wider">
+      <a href="{{ route('contact', ['service' => $serviceSlug]) }}" class="btn-swap inline-flex px-8 py-3.5 bg-[#101210] text-[#F2F5EC] rounded-full text-xs font-mono font-bold uppercase tracking-wider">
         <span class="btn-text-wrap"><span class="btn-text-primary">Start brief</span><span class="btn-text-clone">Start brief</span></span>
       </a>
     </div>

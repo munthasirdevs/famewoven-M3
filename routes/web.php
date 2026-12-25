@@ -470,15 +470,12 @@ Route::prefix('services')->name('services.')->group(function () {
         return view('services.index');
     })->name('index');
 
+    Route::get('/index', fn () => redirect()->route('services.index', [], 301));
+
     Route::get('/{slug}', function (string $slug) {
-        if (view()->exists('services.' . $slug)) {
-            return view('services.' . $slug);
-        }
-        $viewName = 'services.' . str_replace('-', '_', $slug);
-        if (view()->exists($viewName)) {
-            return view($viewName);
-        }
-        abort(404);
+        abort_unless(isset(config('service_catalog')[$slug]), 404);
+
+        return view('services.'.$slug, ['serviceSlug' => $slug]);
     })->name('show');
 });
 

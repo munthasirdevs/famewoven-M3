@@ -3,95 +3,6 @@
 @section('title', 'X Threads — Famewoven')
 @section('description', 'Educational, storytelling, product-led or launch threads. In-depth formats on X that convert technical audiences and build authority.')
 
-@section('schema')
-<script type="application/ld+json">
-{
-    "@@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "Organization",
-        "@id": "https://famewoven.com/#organization",
-        "name": "Famewoven",
-        "url": "https://famewoven.com/",
-        "logo": {
-          "@type": "ImageObject",
-          "@id": "https://famewoven.com/#logo",
-          "url": "{{ asset('images/namelogo.png') }}",
-          "contentUrl": "{{ asset('images/namelogo.png') }}",
-          "caption": "Famewoven Logo"
-        },
-        "image": "{{ asset('images/namelogo.png') }}",
-        "description": "Famewoven is an elite creator marketing infrastructure agency that weaves AI, SaaS, and tech brands into creator culture with verifiable balance-sheet proof.",
-        "founder": {
-          "@id": "https://famewoven.com/#person"
-        },
-        "address": {
-          "@type": "PostalAddress",
-          "addressLocality": "Dhaka",
-          "addressCountry": "BD"
-        },
-        "sameAs": [
-          "https://x.com/famewoven",
-          "https://www.linkedin.com/company/famewoven"
-        ]
-      },
-      {
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": "https://famewoven.com/"
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Services",
-            "item": "{{ route('services.index') }}"
-          },
-          {
-            "@type": "ListItem",
-            "position": 3,
-            "name": "X Threads",
-            "item": "{{ route('services.show', 'x-threads') }}"
-          }
-        ]
-      },
-      {
-        "@type": "Service",
-        "@id": "{{ route('services.show', 'x-threads') }}#service",
-        "name": "X Threads",
-        "serviceType": "Creator Marketing",
-        "description": "Educational, storytelling, product-led or launch threads. In-depth formats on X that convert technical audiences and build authority.",
-        "provider": {
-          "@id": "https://famewoven.com/#organization"
-        },
-        "url": "{{ route('services.show', 'x-threads') }}",
-        "areaServed": "Global",
-        "audience": {
-          "@type": "Audience",
-          "audienceType": "AI, SaaS, and Technology Companies"
-        }
-      },
-      {
-        "@type": "WebPage",
-        "@id": "{{ route('services.show', 'x-threads') }}#webpage",
-        "url": "{{ route('services.show', 'x-threads') }}",
-        "name": "X Threads — Famewoven",
-        "isPartOf": {
-          "@id": "https://famewoven.com/#website"
-        },
-        "about": {
-          "@id": "{{ route('services.show', 'x-threads') }}#service"
-        },
-        "description": "Educational, storytelling, product-led or launch threads. In-depth formats on X that convert technical audiences and build authority."
-      }
-    ]
-  }
-</script>
-@endsection
-
 @section('content')
 <div class="pt-36 pb-24 px-6 sm:px-10 lg:px-16 max-w-[1280px] mx-auto">
 <div class="mb-6 flex items-center gap-2 text-xs font-mono text-[#9AA391]">
@@ -110,7 +21,7 @@
         Educational, storytelling, product-led or launch threads. Turn your software workflows, engineering breakthroughs, and product narratives into viral, bookmark-worthy long-form reads.
       </p>
       <div class="flex flex-wrap items-center gap-4">
-        <a href="{{ route('contact', ['service' => 'x-threads']) }}" class="btn-swap glass glass--lime glass--pill px-8 py-4 text-xs font-mono font-bold uppercase tracking-wider text-[#101210] shadow-xl">
+        <a href="{{ route('contact', ['service' => $serviceSlug]) }}" class="btn-swap glass glass--lime glass--pill px-8 py-4 text-xs font-mono font-bold uppercase tracking-wider text-[#101210] shadow-xl">
           <span class="btn-text-wrap"><span class="btn-text-primary">Start brief</span><span class="btn-text-clone">Start brief</span></span>
         </a>
         <a href="{{ route('services.index') }}" class="glass glass--pill px-6 py-4 text-xs font-mono uppercase tracking-wider text-[#F2F5EC] hover:text-[#D4F54F] transition-colors">
@@ -189,7 +100,7 @@
     <div class="glass glass--lime p-7 sm:p-14 rounded-3xl text-center">
       <h2 class="font-head text-3xl sm:text-5xl font-bold text-[#101210] mb-3">Deploy an in-depth X Thread</h2>
       <p class="text-sm sm:text-base text-[#101210]/80 mb-6 max-w-lg mx-auto">Turn complex product value into viral clarity with trusted tech creators.</p>
-      <a href="{{ route('contact', ['service' => 'x-threads']) }}" class="btn-swap inline-flex px-8 py-3.5 bg-[#101210] text-[#F2F5EC] rounded-full text-xs font-mono font-bold uppercase tracking-wider">
+      <a href="{{ route('contact', ['service' => $serviceSlug]) }}" class="btn-swap inline-flex px-8 py-3.5 bg-[#101210] text-[#F2F5EC] rounded-full text-xs font-mono font-bold uppercase tracking-wider">
         <span class="btn-text-wrap"><span class="btn-text-primary">Start brief</span><span class="btn-text-clone">Start brief</span></span>
       </a>
     </div>

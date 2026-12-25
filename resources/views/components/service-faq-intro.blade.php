@@ -5,6 +5,6 @@
   </div>
   <div class="faq-intro__details">
     <p>Practical details about this service, from planning through delivery.</p>
-    <a href="{{ route('contact') }}">Ask us something else <span aria-hidden="true">→</span></a>
+    <a href="{{ route('contact', ['service' => $serviceSlug]) }}">Ask us something else <span aria-hidden="true">→</span></a>
   </div>
 </div>
