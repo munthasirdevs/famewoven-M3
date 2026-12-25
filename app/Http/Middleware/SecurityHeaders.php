@@ -14,6 +14,13 @@ class SecurityHeaders
 
         $headers = config('security.headers', []);
 
+        if ($response->getStatusCode() >= 400 || $request->routeIs(
+            'admin.*', 'portal.*', 'password.*', 'onboarding.*', 'mfa.*',
+            'forms.public.*', 'documents.shared', 'invoices.shared', 'privacy.*', 'telemetry.*', 'traffic.*'
+        )) {
+            $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+        }
+
         if (! $response->headers->has('X-Frame-Options')) {
             $response->headers->set('X-Frame-Options', (string) ($headers['x_frame_options'] ?? 'DENY'));
         }

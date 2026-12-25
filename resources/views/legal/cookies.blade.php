@@ -1,5 +1,6 @@
 @extends('legal.base')
 
+@section('robots', 'noindex, follow')
 @section('title', 'Cookie Preferences — Famewoven')
 @section('description', 'Choose whether Famewoven may use optional analytics, and access or erase analytics data stored for this browser.')
 @section('legal_heading', 'Cookie Preferences')
