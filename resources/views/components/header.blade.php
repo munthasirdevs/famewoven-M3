@@ -126,13 +126,13 @@
         </div>
         <div class="mt-4 pt-4 border-t border-white/10 flex items-center justify-between">
           <span class="text-xs font-mono text-[#9AA391]">HeyGen</span>
-          <a href="{{ route('work.show', 'heygen') }}" class="inline-flex items-center min-h-[36px] py-1 text-xs font-semibold text-[#D4F54F] hover:underline">View Study →</a>
+          <a href="{{ route('work.show', 'heygen') }}" class="inline-flex items-center min-h-[44px] py-1 text-xs font-semibold text-[#D4F54F] hover:underline">View Study →</a>
         </div>
       </div>
     </div>
     
     <div class="mt-4 pt-4 border-t border-white/10 text-center">
-      <a href="{{ route('services.index') }}" class="inline-flex items-center min-h-[36px] py-1 text-xs font-mono font-semibold text-[#D4F54F] hover:underline">
+      <a href="{{ route('services.index') }}" class="inline-flex items-center min-h-[44px] py-1 text-xs font-mono font-semibold text-[#D4F54F] hover:underline">
         Explore all 14 creator distribution formats →
       </a>
     </div>

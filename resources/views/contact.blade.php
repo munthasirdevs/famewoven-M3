@@ -4,7 +4,7 @@
 @section('description', 'Book a strategy call with Famewoven for custom creator marketing campaigns on X.')
 
 @section('content')
-<div class="pt-36 pb-24 px-6 sm:px-10 lg:px-16 max-w-[1280px] mx-auto">
+<div class="pt-28 sm:pt-36 pb-24 px-5 sm:px-10 lg:px-16 max-w-[1280px] mx-auto">
   
   <!-- Title -->
   <div class="max-w-3xl mb-16">

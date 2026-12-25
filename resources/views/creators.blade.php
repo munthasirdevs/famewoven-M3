@@ -4,7 +4,7 @@
 @section('description', 'Join our curated roster of 500+ vetted creators, or partner with authentic voices delivering high-converting campaign sprints.')
 
 @section('content')
-<div class="pt-36 pb-24 px-6 sm:px-10 lg:px-16 max-w-[1280px] mx-auto">
+<div class="pt-28 sm:pt-36 pb-24 px-5 sm:px-10 lg:px-16 max-w-[1280px] mx-auto">
 
   <!-- Audience Toggle Switch (Creators 1st, Brands 2nd) -->
   <div class="flex justify-center mb-16">

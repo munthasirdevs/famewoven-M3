@@ -4,7 +4,7 @@
 @section('description', 'Data-driven guides, campaign blueprints, and creator economy teardowns for AI and tech brands.')
 
 @section('content')
-<div class="pt-36 pb-24 px-6 sm:px-10 lg:px-16 max-w-[1280px] mx-auto">
+<div class="pt-28 sm:pt-36 pb-24 px-5 sm:px-10 lg:px-16 max-w-[1280px] mx-auto">
 <!-- Title -->
     <div class="max-w-3xl mb-12">
       <div class="label-caps text-[#D4F54F] mb-3">Field Notes & Methodologies</div>
@@ -21,11 +21,11 @@
     </div>
 
     <!-- Typographic Articles Grid (No stock photo placeholders per Section 11.6) -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-24" id="insights-grid">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-24 items-stretch" id="insights-grid">
       @foreach (config('insights', []) as $article)
-        <a href="{{ route('insights.show', $article['slug']) }}" data-category="{{ $article['filter'] }}" class="insight-card glass glass--lift p-8 flex flex-col justify-between group">
+        <a href="{{ route('insights.show', $article['slug']) }}" data-category="{{ $article['filter'] }}" class="insight-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group">
           <div>
-            <div class="flex items-center justify-between text-xs font-mono text-[#9AA391] mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-[#9AA391] mb-5">
               <span class="text-[#D4F54F]">{{ $article['category'] }}</span>
               <span>{{ $article['read_time'] }}</span>
             </div>
@@ -44,7 +44,7 @@
       @endforeach
 
       <!-- Article 6: Newsletter Callout -->
-      <form action="{{ route('newsletter.store') }}" method="POST" class="glass glass--sub p-8 flex flex-col justify-between border-dashed border-[#D4F54F]/30 bg-[#D4F54F]/[0.02] newsletter-form">
+      <form action="{{ route('newsletter.store') }}" method="POST" class="glass glass--sub p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between border-dashed border-[#D4F54F]/30 bg-[#D4F54F]/[0.02] newsletter-form">
         @csrf
         <div>
           <div class="label-caps text-[#D4F54F] mb-3">Bi-Weekly Briefing</div>

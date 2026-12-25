@@ -4,7 +4,7 @@
 @section('description', 'Verified case studies and commercial performance data for high-growth AI and tech companies on X.')
 
 @section('content')
-<div class="pt-36 pb-24 px-6 sm:px-10 lg:px-16 max-w-[1280px] mx-auto">
+<div class="pt-28 sm:pt-36 pb-24 px-5 sm:px-10 lg:px-16 max-w-[1280px] mx-auto">
 <!-- Hero Title -->
     <div class="max-w-3xl mb-12">
       <div class="label-caps text-[#D4F54F] mb-3">Verified Results</div>
@@ -22,16 +22,16 @@
     </div>
 
     <!-- Grid of Metric Cards: Exclusively the 7 Featured AI Companies -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-24" id="case-studies-grid">
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-24 items-stretch" id="case-studies-grid">
       
       <!-- Company 1: HeyGen -->
-      <a href="{{ route('work.show', 'heygen') }}" class="case-study-card glass glass--lift p-8 flex flex-col justify-between group transition-all" data-category="video" data-cursor-view="true">
+      <a href="{{ route('work.show', 'heygen') }}" class="case-study-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="video" data-cursor-view="true">
         <div>
-          <div class="flex items-center justify-between mb-8">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
             <span class="label-caps text-[#D4F54F]">Generative AI Video</span>
             <span class="font-mono text-xs text-[#9AA391]">4-Week Sprint</span>
           </div>
-          <div class="font-head text-4xl sm:text-5xl font-bold text-[#F2F5EC] group-hover:text-[#D4F54F] transition-colors mb-4">
+          <div class="font-head text-3xl sm:text-4xl font-bold text-[#F2F5EC] group-hover:text-[#D4F54F] transition-colors mb-3">
             {{ config('case_studies.heygen.card_label') }}
           </div>
           <p class="text-sm text-[#9AA391] leading-relaxed">
@@ -45,13 +45,13 @@
       </a>
 
       <!-- Company 2: higgsfield -->
-      <a href="{{ route('work.show', 'higgsfield') }}" class="case-study-card glass glass--lift p-8 flex flex-col justify-between group transition-all" data-category="video" data-cursor-view="true">
+      <a href="{{ route('work.show', 'higgsfield') }}" class="case-study-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="video" data-cursor-view="true">
         <div>
-          <div class="flex items-center justify-between mb-8">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
             <span class="label-caps text-[#D4F54F]">Cinematic AI Video</span>
             <span class="font-mono text-xs text-[#9AA391]">Global Launch</span>
           </div>
-          <div class="font-head text-4xl sm:text-5xl font-bold text-[#F2F5EC] group-hover:text-[#D4F54F] transition-colors mb-4">
+          <div class="font-head text-3xl sm:text-4xl font-bold text-[#F2F5EC] group-hover:text-[#D4F54F] transition-colors mb-3">
             -48% CAC
           </div>
           <p class="text-sm text-[#9AA391] leading-relaxed">
@@ -65,13 +65,13 @@
       </a>
 
       <!-- Company 3: omneky -->
-      <a href="{{ route('work.show', 'omneky') }}" class="case-study-card glass glass--lift p-8 flex flex-col justify-between group transition-all" data-category="adtech" data-cursor-view="true">
+      <a href="{{ route('work.show', 'omneky') }}" class="case-study-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="adtech" data-cursor-view="true">
         <div>
-          <div class="flex items-center justify-between mb-8">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
             <span class="label-caps text-[#D4F54F]">AI Ad Generation</span>
             <span class="font-mono text-xs text-[#9AA391]">B2B Pipeline</span>
           </div>
-          <div class="font-head text-4xl sm:text-5xl font-bold text-[#F2F5EC] group-hover:text-[#D4F54F] transition-colors mb-4">
+          <div class="font-head text-3xl sm:text-4xl font-bold text-[#F2F5EC] group-hover:text-[#D4F54F] transition-colors mb-3">
             +240% Demos
           </div>
           <p class="text-sm text-[#9AA391] leading-relaxed">
@@ -85,13 +85,13 @@
       </a>
 
       <!-- Company 4: imagineart -->
-      <a href="{{ route('work.show', 'imagineart') }}" class="case-study-card glass glass--lift p-8 flex flex-col justify-between group transition-all" data-category="creative" data-cursor-view="true">
+      <a href="{{ route('work.show', 'imagineart') }}" class="case-study-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="creative" data-cursor-view="true">
         <div>
-          <div class="flex items-center justify-between mb-8">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
             <span class="label-caps text-[#D4F54F]">Creative AI & Art</span>
             <span class="font-mono text-xs text-[#9AA391]">Feature Rollout</span>
           </div>
-          <div class="font-head text-4xl sm:text-5xl font-bold text-[#F2F5EC] group-hover:text-[#D4F54F] transition-colors mb-4">
+          <div class="font-head text-3xl sm:text-4xl font-bold text-[#F2F5EC] group-hover:text-[#D4F54F] transition-colors mb-3">
             2.4M Views
           </div>
           <p class="text-sm text-[#9AA391] leading-relaxed">
@@ -105,13 +105,13 @@
       </a>
 
       <!-- Company 5: flot.ai -->
-      <a href="{{ route('work.show', 'flot-ai') }}" class="case-study-card glass glass--lift p-8 flex flex-col justify-between group transition-all" data-category="productivity" data-cursor-view="true">
+      <a href="{{ route('work.show', 'flot-ai') }}" class="case-study-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="productivity" data-cursor-view="true">
         <div>
-          <div class="flex items-center justify-between mb-8">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
             <span class="label-caps text-[#D4F54F]">AI Copilot & Desktop</span>
             <span class="font-mono text-xs text-[#9AA391]">30-Day Blitz</span>
           </div>
-          <div class="font-head text-4xl sm:text-5xl font-bold text-[#F2F5EC] group-hover:text-[#D4F54F] transition-colors mb-4">
+          <div class="font-head text-3xl sm:text-4xl font-bold text-[#F2F5EC] group-hover:text-[#D4F54F] transition-colors mb-3">
             68k Signups
           </div>
           <p class="text-sm text-[#9AA391] leading-relaxed">
@@ -125,13 +125,13 @@
       </a>
 
       <!-- Company 6: skywork -->
-      <a href="{{ route('work.show', 'skywork') }}" class="case-study-card glass glass--lift p-8 flex flex-col justify-between group transition-all" data-category="productivity" data-cursor-view="true">
+      <a href="{{ route('work.show', 'skywork') }}" class="case-study-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="productivity" data-cursor-view="true">
         <div>
-          <div class="flex items-center justify-between mb-8">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
             <span class="label-caps text-[#D4F54F]">Deep Research AI</span>
             <span class="font-mono text-xs text-[#9AA391]">Beta Expansion</span>
           </div>
-          <div class="font-head text-4xl sm:text-5xl font-bold text-[#F2F5EC] group-hover:text-[#D4F54F] transition-colors mb-4">
+          <div class="font-head text-3xl sm:text-4xl font-bold text-[#F2F5EC] group-hover:text-[#D4F54F] transition-colors mb-3">
             340k Queries
           </div>
           <p class="text-sm text-[#9AA391] leading-relaxed">
@@ -145,13 +145,13 @@
       </a>
 
       <!-- Company 7: Sintra.ai -->
-      <a href="{{ route('work.show', 'sintra-ai') }}" class="case-study-card glass glass--lift p-8 flex flex-col justify-between group transition-all" data-category="adtech" data-cursor-view="true">
+      <a href="{{ route('work.show', 'sintra-ai') }}" class="case-study-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="adtech" data-cursor-view="true">
         <div>
-          <div class="flex items-center justify-between mb-8">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
             <span class="label-caps text-[#D4F54F]">AI Automation Bots</span>
             <span class="font-mono text-xs text-[#9AA391]">Performance Push</span>
           </div>
-          <div class="font-head text-4xl sm:text-5xl font-bold text-[#F2F5EC] group-hover:text-[#D4F54F] transition-colors mb-4">
+          <div class="font-head text-3xl sm:text-4xl font-bold text-[#F2F5EC] group-hover:text-[#D4F54F] transition-colors mb-3">
             5.2x ROAS
           </div>
           <p class="text-sm text-[#9AA391] leading-relaxed">

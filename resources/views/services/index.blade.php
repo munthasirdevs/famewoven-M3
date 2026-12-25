@@ -4,7 +4,7 @@
 @section('description', "Explore Famewoven's 14 specialized creator marketing formats on X. From Sponsored Posts and Threads to Launch Campaigns and Performance Retainers.")
 
 @section('content')
-<div class="pt-36 pb-24 px-6 sm:px-10 lg:px-16 max-w-[1280px] mx-auto">
+<div class="pt-28 sm:pt-36 pb-24 px-5 sm:px-10 lg:px-16 max-w-[1280px] mx-auto">
   <!-- Header Hero -->
   <div class="max-w-3xl mb-12">
     <div class="label-caps text-[#D4F54F] mb-3">Service Architecture</div>
@@ -31,10 +31,10 @@
   </div>
 
   <!-- 14 Service Cards Grid -->
-  <div id="services-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-24">
+  <div id="services-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-24 items-stretch">
 
     <!-- 01: Sponsored X Posts (Content) -->
-    <div class="service-card glass glass--lift p-7 flex flex-col justify-between group transition-all" data-category="content">
+    <div class="service-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="content">
       <div>
         <div class="flex items-center justify-between mb-4">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-[#D4F54F]/30 bg-[#D4F54F]/10 text-[#D4F54F]">
@@ -65,7 +65,7 @@
     </div>
 
     <!-- 02: X Threads (Content) -->
-    <div class="service-card glass glass--lift p-7 flex flex-col justify-between group transition-all" data-category="content">
+    <div class="service-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="content">
       <div>
         <div class="flex items-center justify-between mb-4">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-[#D4F54F]/30 bg-[#D4F54F]/10 text-[#D4F54F]">
@@ -96,7 +96,7 @@
     </div>
 
     <!-- 03: Quote Reposts (Content) -->
-    <div class="service-card glass glass--lift p-7 flex flex-col justify-between group transition-all" data-category="content">
+    <div class="service-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="content">
       <div>
         <div class="flex items-center justify-between mb-4">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-[#D4F54F]/30 bg-[#D4F54F]/10 text-[#D4F54F]">
@@ -127,7 +127,7 @@
     </div>
 
     <!-- 04: Organic Amplification (Content) -->
-    <div class="service-card glass glass--lift p-7 flex flex-col justify-between group transition-all" data-category="content">
+    <div class="service-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="content">
       <div>
         <div class="flex items-center justify-between mb-4">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-[#D4F54F]/30 bg-[#D4F54F]/10 text-[#D4F54F]">
@@ -158,7 +158,7 @@
     </div>
 
     <!-- 05: Launch Campaigns (Campaigns) -->
-    <div class="service-card glass glass--lift p-7 flex flex-col justify-between group transition-all" data-category="campaigns">
+    <div class="service-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="campaigns">
       <div>
         <div class="flex items-center justify-between mb-4">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-[#7CB83A]/40 bg-[#7CB83A]/10 text-[#F0FFB0]">
@@ -189,7 +189,7 @@
     </div>
 
     <!-- 06: Product Promotion (Campaigns) -->
-    <div class="service-card glass glass--lift p-7 flex flex-col justify-between group transition-all" data-category="campaigns">
+    <div class="service-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="campaigns">
       <div>
         <div class="flex items-center justify-between mb-4">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-[#7CB83A]/40 bg-[#7CB83A]/10 text-[#F0FFB0]">
@@ -220,7 +220,7 @@
     </div>
 
     <!-- 07: Multi-Creator Campaigns (Campaigns) -->
-    <div class="service-card glass glass--lift p-7 flex flex-col justify-between group transition-all" data-category="campaigns">
+    <div class="service-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="campaigns">
       <div>
         <div class="flex items-center justify-between mb-4">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-[#7CB83A]/40 bg-[#7CB83A]/10 text-[#F0FFB0]">
@@ -251,7 +251,7 @@
     </div>
 
     <!-- 08: Founder/CEO Campaigns (Campaigns) -->
-    <div class="service-card glass glass--lift p-7 flex flex-col justify-between group transition-all" data-category="campaigns">
+    <div class="service-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="campaigns">
       <div>
         <div class="flex items-center justify-between mb-4">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-[#7CB83A]/40 bg-[#7CB83A]/10 text-[#F0FFB0]">
@@ -282,7 +282,7 @@
     </div>
 
     <!-- 09: Trend & Narrative Campaigns (Campaigns) -->
-    <div class="service-card glass glass--lift p-7 flex flex-col justify-between group transition-all" data-category="campaigns">
+    <div class="service-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="campaigns">
       <div>
         <div class="flex items-center justify-between mb-4">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-[#7CB83A]/40 bg-[#7CB83A]/10 text-[#F0FFB0]">
@@ -313,7 +313,7 @@
     </div>
 
     <!-- 10: Performance Campaigns (Campaigns) -->
-    <div class="service-card glass glass--lift p-7 flex flex-col justify-between group transition-all" data-category="campaigns">
+    <div class="service-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="campaigns">
       <div>
         <div class="flex items-center justify-between mb-4">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-[#7CB83A]/40 bg-[#7CB83A]/10 text-[#F0FFB0]">
@@ -344,7 +344,7 @@
     </div>
 
     <!-- 11: Creator Seeding (Partnerships & Growth) -->
-    <div class="service-card glass glass--lift p-7 flex flex-col justify-between group transition-all" data-category="partnerships">
+    <div class="service-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="partnerships">
       <div>
         <div class="flex items-center justify-between mb-4">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-[#9AA391]/30 bg-white/[0.04] text-[#F2F5EC]">
@@ -375,7 +375,7 @@
     </div>
 
     <!-- 12: Influencer Outreach (Partnerships & Growth) -->
-    <div class="service-card glass glass--lift p-7 flex flex-col justify-between group transition-all" data-category="partnerships">
+    <div class="service-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="partnerships">
       <div>
         <div class="flex items-center justify-between mb-4">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-[#9AA391]/30 bg-white/[0.04] text-[#F2F5EC]">
@@ -406,7 +406,7 @@
     </div>
 
     <!-- 13: Long-Term Creator Partnerships (Partnerships & Growth) -->
-    <div class="service-card glass glass--lift p-7 flex flex-col justify-between group transition-all" data-category="partnerships">
+    <div class="service-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="partnerships">
       <div>
         <div class="flex items-center justify-between mb-4">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-[#9AA391]/30 bg-white/[0.04] text-[#F2F5EC]">
@@ -437,7 +437,7 @@
     </div>
 
     <!-- 14: Custom X Campaigns (Partnerships & Growth) -->
-    <div class="service-card glass glass--lift p-7 flex flex-col justify-between group transition-all" data-category="partnerships">
+    <div class="service-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="partnerships">
       <div>
         <div class="flex items-center justify-between mb-4">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-mono font-semibold border border-[#9AA391]/30 bg-white/[0.04] text-[#F2F5EC]">
