@@ -23,6 +23,13 @@ class PublicFormController extends Controller
         $questions = $version
             ? (json_decode($version->schema_json, true, 512, JSON_THROW_ON_ERROR)['questions'] ?? [])
             : [];
+        foreach ($questions as $question) {
+            if (! in_array($question['type'], FormBuilderService::FIELD_TYPES, true)
+                || (in_array($question['type'], FormBuilderService::CHOICE_TYPES, true) && empty($question['options']))) {
+                $effective = 'unavailable';
+                break;
+            }
+        }
         $submissionId = old('submission_id');
 
         return view('forms.show', [

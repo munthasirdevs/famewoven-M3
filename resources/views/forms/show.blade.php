@@ -43,16 +43,47 @@
                 </div>
 
                 @foreach($questions as $q)
+                    @php
+                        $id = $q['question_id'];
+                        $type = $q['type'];
+                        $value = old('answers.'.$id);
+                        $required = $q['required'] && empty($q['condition']);
+                        $fieldClass = 'mt-1 w-full rounded-lg border border-[#262E22] bg-[#080A07] px-3 py-2 text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F]';
+                    @endphp
                     <div>
-                        <label for="q-{{ $q['question_id'] }}" class="block text-sm font-medium text-[#F2F5EC]">
-                            {{ $q['label'] }} @if($q['required']) <span class="text-[#D4F54F]">*</span> @endif
-                        </label>
-                        @if($q['type'] === 'long_text')
-                            <textarea id="q-{{ $q['question_id'] }}" name="answers[{{ $q['question_id'] }}]" rows="3"
-                                      class="mt-1 w-full rounded-lg border border-[#262E22] bg-[#080A07] px-3 py-2 text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] focus:outline-none"></textarea>
+                        @if(in_array($type, ['single_choice', 'multi_choice'], true))
+                            <fieldset>
+                                <legend>{{ $q['label'] }} {{ $q['required'] ? '*' : '' }}</legend>
+                                @foreach($q['options'] as $option)
+                                    <label class="flex items-center gap-2">
+                                        <input type="{{ $type === 'single_choice' ? 'radio' : 'checkbox' }}"
+                                               name="answers[{{ $id }}]{{ $type === 'multi_choice' ? '[]' : '' }}"
+                                               value="{{ $option['label'] }}" @checked(in_array($option['label'], (array) $value, true))
+                                               @required($required && $type === 'single_choice')>
+                                        {{ $option['label'] }}
+                                    </label>
+                                @endforeach
+                            </fieldset>
                         @else
-                            <input id="q-{{ $q['question_id'] }}" name="answers[{{ $q['question_id'] }}]" type="text"
-                                   class="mt-1 w-full rounded-lg border border-[#262E22] bg-[#080A07] px-3 py-2 text-base sm:text-sm text-[#F2F5EC] focus:border-[#D4F54F] focus:outline-none">
+                            <label for="q-{{ $id }}" class="block text-sm font-medium text-[#F2F5EC]">
+                                {{ $q['label'] }} {{ $q['required'] ? '*' : '' }}
+                            </label>
+                            @if($type === 'long_text')
+                                <textarea id="q-{{ $id }}" name="answers[{{ $id }}]" rows="3" class="{{ $fieldClass }}"
+                                          @required($required)>{{ is_scalar($value) ? $value : '' }}</textarea>
+                            @elseif(in_array($type, ['dropdown', 'rating', 'yes_no'], true))
+                                @php($options = match ($type) { 'rating' => range(1, 5), 'yes_no' => ['Yes', 'No'], default => array_column($q['options'], 'label') })
+                                <select id="q-{{ $id }}" name="answers[{{ $id }}]" class="{{ $fieldClass }}" @required($required)>
+                                    <option value="">Choose an option</option>
+                                    @foreach($options as $option)
+                                        <option value="{{ $option }}" @selected($value === (string) $option)>{{ $option }}</option>
+                                    @endforeach
+                                </select>
+                            @else
+                                <input id="q-{{ $id }}" name="answers[{{ $id }}]" type="{{ $type === 'short_text' ? 'text' : $type }}"
+                                       @if($type === 'number') step="any" @endif value="{{ is_scalar($value) ? $value : '' }}"
+                                       class="{{ $fieldClass }}" @required($required)>
+                            @endif
                         @endif
                     </div>
                 @endforeach
