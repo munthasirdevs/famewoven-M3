@@ -8,12 +8,13 @@ use App\Models\User;
 
 class AuthAudit
 {
-    public static function signIn(Portal $portal, User $user, bool $mfa, bool $remembered = false): void
+    public static function signIn(Portal $portal, User $user, bool $mfa, bool $remembered = false, bool $google = false): void
     {
         self::write('auth.login', 'User authenticated successfully', $user, [
             'portal' => $portal->value,
             'role' => $portal === Portal::Admin ? $user->staffRole() : $portal->roles()[0],
             'mfa' => $mfa,
+            ...($google ? ['provider' => 'google'] : []),
             ...($remembered ? ['remembered' => true] : []),
         ]);
     }
@@ -34,6 +35,11 @@ class AuthAudit
     public static function signOut(Portal $portal, User $user): void
     {
         self::write('auth.logout', 'User signed out', $user, ['portal' => $portal->value]);
+    }
+
+    public static function securityChange(User $user, string $description): void
+    {
+        self::write('auth.security.changed', $description, $user);
     }
 
     public static function passkeyEnrolled(User $user, int $methodId): void
