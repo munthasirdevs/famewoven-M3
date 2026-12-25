@@ -1,26 +1,72 @@
 (function () {
   if (typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   gsap.registerPlugin(ScrollTrigger);
 
   // Stagger fade-in for cards
   document.querySelectorAll('.stagger-grid').forEach(grid => {
     gsap.fromTo(grid.children,
-      { y: 35, opacity: 0 },
+      { y: 24, opacity: 0 },
       {
         y: 0,
         opacity: 1,
-        duration: 0.75,
-        stagger: 0.1,
+        duration: 0.65,
+        stagger: 0.08,
         ease: 'power3.out',
         scrollTrigger: {
           trigger: grid,
-          start: 'top 85%',
+          start: 'top 86%',
           once: true
         }
       }
     );
   });
+
+  // Founder Section & Final CTA kinetic scroll reveals
+  [
+    { section: '#founder-section', selector: '.founder-reveal' },
+    { section: '#final-cta', selector: '.cta-reveal' }
+  ].forEach(({ section, selector }) => {
+    const root = document.querySelector(section);
+    if (!root) return;
+    const targets = root.querySelectorAll(selector);
+    if (!targets.length) return;
+
+    gsap.fromTo(targets,
+      { y: 18, scale: 0.985, opacity: 0 },
+      {
+        y: 0,
+        scale: 1,
+        opacity: 1,
+        duration: 0.6,
+        stagger: 0.075,
+        ease: 'power3.out',
+        clearProps: 'transform',
+        scrollTrigger: {
+          trigger: root,
+          start: 'top 82%',
+          once: true
+        }
+      }
+    );
+  });
+
+  // Subtle magnetic pull on Founder & Final CTA primary buttons (fine pointer only)
+  if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    document.querySelectorAll('.cta-primary-btn').forEach(btn => {
+      btn.addEventListener('pointermove', event => {
+        if (event.pointerType !== 'mouse') return;
+        const rect = btn.getBoundingClientRect();
+        const x = ((event.clientX - rect.left) / rect.width - 0.5) * 10;
+        const y = ((event.clientY - rect.top) / rect.height - 0.5) * 6;
+        gsap.to(btn, { x, y, duration: 0.25, ease: 'power2.out', overwrite: 'auto' });
+      });
+      btn.addEventListener('pointerleave', () => {
+        gsap.to(btn, { x: 0, y: 0, duration: 0.35, ease: 'power3.out', overwrite: 'auto' });
+      });
+    });
+  }
 
   // The Weave System Thread Draw (Section 10.4)
   const threadPath = document.getElementById('weave-thread-path');

@@ -851,17 +851,17 @@
   <div class="glass p-8 sm:p-16 relative overflow-hidden">
     <div class="label-caps text-[#D4F54F] mb-6">Client Endorsements</div>
 
-    <!-- Slider Wrapper -->
-    <div class="relative min-h-[180px] sm:min-h-[140px]">
+    <!-- Slider Wrapper (CSS Grid stacked so tallest quote always sets natural height) -->
+    <div class="testimonial-track grid">
       <!-- Slide 1 -->
-      <div class="testimonial-slide opacity-100 transition-opacity duration-700 absolute inset-0">
+      <div class="testimonial-slide col-start-1 row-start-1 opacity-100 pointer-events-auto transition-opacity duration-700">
         <blockquote class="font-head text-2xl sm:text-3xl lg:text-4xl font-medium text-[#F2F5EC] leading-snug">
           "Famewoven is the first agency that didn't hand us screenshot PDFs. They gave us an attribution link that
           tied every sale directly to creator posts."
         </blockquote>
         <div class="mt-6 flex items-center gap-3">
           <div
-            class="w-8 h-8 rounded-full bg-[#D4F54F] text-[#101210] font-bold text-xs flex items-center justify-center font-mono">
+            class="w-8 h-8 rounded-full bg-[#D4F54F] text-[#101210] font-bold text-xs flex items-center justify-center font-mono shrink-0">
             TR</div>
           <div>
             <div class="font-mono text-sm font-semibold text-[#F2F5EC]">Tanvir Rahman</div>
@@ -871,18 +871,123 @@
       </div>
 
       <!-- Slide 2 -->
-      <div class="testimonial-slide opacity-0 pointer-events-none transition-opacity duration-700 absolute inset-0">
+      <div class="testimonial-slide col-start-1 row-start-1 opacity-0 pointer-events-none transition-opacity duration-700">
         <blockquote class="font-head text-2xl sm:text-3xl lg:text-4xl font-medium text-[#F2F5EC] leading-snug">
           "Their creator vetting process filtered out 80% of accounts we thought were good. The remaining 20% drove
           4x the orders of our previous campaigns."
         </blockquote>
         <div class="mt-6 flex items-center gap-3">
           <div
-            class="w-8 h-8 rounded-full bg-[#D4F54F] text-[#101210] font-bold text-xs flex items-center justify-center font-mono">
+            class="w-8 h-8 rounded-full bg-[#D4F54F] text-[#101210] font-bold text-xs flex items-center justify-center font-mono shrink-0">
             SA</div>
           <div>
             <div class="font-mono text-sm font-semibold text-[#F2F5EC]">Samira Ahmed</div>
             <div class="text-xs text-[#9AA391]">Growth Lead · Sintra.ai</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10.10.5 Founder Section (Zayven Knox) -->
+@php
+  $founder = collect(\App\Support\SiteConfig::leadership())->firstWhere('role', 'Founder') ?? [
+    'initials' => 'ZK',
+    'name' => 'Zayven Knox',
+    'role' => 'Founder',
+    'link_label' => 'X / @ZayvenKnox',
+    'url' => 'https://x.com/ZayvenKnox',
+    'bio' => "Founder of Famewoven, shaping the agency's creator growth thesis, partner relationships, and strategic direction across AI, SaaS, and technology brands.",
+  ];
+@endphp
+<section id="founder-section" class="portfolio-tail portfolio-tail--founder py-20 sm:py-28 px-6 sm:px-10 lg:px-16 max-w-[1280px] mx-auto" aria-labelledby="founder-heading">
+  <div class="founder-stage glass p-6 sm:p-10 lg:p-14 relative overflow-hidden">
+    <div class="founder-stage__grid" aria-hidden="true"></div>
+    <div class="founder-stage__glow" aria-hidden="true"></div>
+
+    <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+      <!-- Left: Founder Identity & Live Proof Card -->
+      <div class="lg:col-span-5 founder-reveal">
+        <div class="founder-card p-6 sm:p-7">
+          <div class="flex items-center justify-between gap-3 mb-6">
+            <span class="founder-status-pill">
+              <span class="founder-pulse" aria-hidden="true"></span>
+              <span>Direct founder access</span>
+            </span>
+            <span class="font-mono text-[11px] text-[#9AA391] uppercase tracking-wider">Founder / 01</span>
+          </div>
+
+          <div class="flex items-center gap-5 mb-6">
+            <div class="founder-emblem shrink-0" aria-hidden="true">
+              <span class="founder-orbit"></span>
+              <span class="founder-emblem__core">{{ $founder['initials'] }}</span>
+            </div>
+            <div class="min-w-0">
+              <h3 class="font-head text-2xl sm:text-3xl font-bold text-[#F2F5EC] tracking-tight truncate">{{ $founder['name'] }}</h3>
+              <p class="font-mono text-xs text-[#D4F54F] uppercase tracking-wider mt-1">{{ $founder['role'] }} · Famewoven</p>
+              <a href="{{ $founder['url'] }}" target="_blank" rel="noopener noreferrer"
+                class="founder-handle-link inline-flex items-center min-h-[44px] gap-1.5 text-xs font-mono text-[#9AA391] hover:text-[#D4F54F] transition-colors mt-1">
+                <span>{{ $founder['link_label'] }}</span>
+                <span class="founder-arrow" aria-hidden="true">↗</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="founder-stats grid grid-cols-3 gap-2 pt-5 border-t border-white/10">
+            <div>
+              <strong>500+</strong>
+              <span>Creators</span>
+            </div>
+            <div>
+              <strong>30+</strong>
+              <span>Launches</span>
+            </div>
+            <div>
+              <strong>{{ \App\Support\SiteConfig::responseTimeLabel() }}</strong>
+              <span>Reply</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Direct Founder Thesis & CTA -->
+      <div class="lg:col-span-7 space-y-5">
+        <div class="label-caps text-[#D4F54F] founder-reveal">Built by Operators · For Founders</div>
+        <h2 id="founder-heading" class="font-head text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-[#F2F5EC] leading-[1.06] founder-reveal">
+          We built Famewoven so founders never gamble on creator distribution.
+        </h2>
+        <div class="space-y-4 text-sm sm:text-base text-[#AAB6A2] leading-relaxed max-w-2xl founder-reveal">
+          <p>
+            Too many AI and SaaS launches burn five figures on creator posts with no idea which voices actually moved signups. We started Famewoven to fix that: vet every audience first, coordinate creators around one clear product story, and track every click and conversion live.
+          </p>
+          <p>
+            When you work with us, you are not handed off to a junior account layer. Every strategy brief, creator shortlist, and launch sprint is reviewed directly by our core leadership team.
+          </p>
+        </div>
+
+        <div class="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-4 founder-reveal">
+          <div>
+            <div class="font-head text-lg font-bold text-[#F2F5EC]">{{ $founder['name'] }}</div>
+            <div class="font-mono text-[11px] text-[#9AA391] uppercase tracking-wider">Founder · Famewoven</div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <a href="{{ route('contact') }}"
+              class="btn-swap cta-primary-btn glass glass--lime glass--pill px-6 py-3 text-xs font-mono font-bold uppercase tracking-wider text-[#101210]">
+              <span class="btn-text-wrap">
+                <span class="btn-text-primary">Talk to our team</span>
+                <span class="btn-text-clone">Talk to our team</span>
+              </span>
+              <svg class="btn-icon w-3.5 h-3.5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+              </svg>
+            </a>
+            <a href="{{ route('about') }}"
+              class="inline-flex items-center min-h-[44px] px-2 gap-1.5 text-xs font-mono text-[#F2F5EC] hover:text-[#D4F54F] transition-colors">
+              <span>Meet the full team</span>
+              <span aria-hidden="true">→</span>
+            </a>
           </div>
         </div>
       </div>
@@ -1100,27 +1205,52 @@
 
 </section>
 
-<!-- 10.12 Final CTA Banner (Section 10.12 Full bleed lime gradient glass) -->
-<section class="portfolio-tail portfolio-tail--cta py-20 px-6 sm:px-10 lg:px-16 max-w-[1280px] mx-auto">
-  <div class="glass portfolio-cta-panel p-10 sm:p-16 relative overflow-hidden">
+<!-- 10.12 Final CTA Banner -->
+<section id="final-cta" class="portfolio-tail portfolio-tail--cta py-20 px-6 sm:px-10 lg:px-16 max-w-[1280px] mx-auto" aria-labelledby="final-cta-heading">
+  <div class="glass portfolio-cta-panel p-7 sm:p-12 lg:p-16 relative overflow-hidden">
+    <div class="cta-grid-bg" aria-hidden="true"></div>
+    <div class="cta-aura" aria-hidden="true"></div>
+
     <div class="portfolio-cta-inner relative z-10">
-      <div class="label-caps text-[#D4F54F] mb-5">Start the next campaign</div>
-      <h2 class="font-head text-3xl sm:text-6xl font-bold tracking-tight text-[#101210] mb-4">
+      <div class="cta-pill cta-reveal">
+        <span class="founder-pulse" aria-hidden="true"></span>
+        <span>48-hour strategy plan · {{ \App\Support\SiteConfig::responseTimeLabel() }} response</span>
+      </div>
+
+      <h2 id="final-cta-heading" class="font-head text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-[#F2F5EC] cta-reveal">
         Let's weave your brand into culture.
       </h2>
-      <p class="text-base sm:text-lg text-[#101210]/80 mb-8 max-w-xl mx-auto font-medium">
-        Tell us your goal. You get a custom creator strategy and attribution plan in 48 hours.
-      </p>
-      <a href="{{ route('contact') }}"
-        class="btn-swap inline-flex items-center justify-center px-9 py-4 bg-[#101210] text-[#F2F5EC] hover:text-[#D4F54F] rounded-full text-xs font-mono font-bold uppercase tracking-wider transition-colors shadow-2xl">
-        <span class="btn-text-wrap">
-          <span class="btn-text-primary">Book a strategy call</span>
-          <span class="btn-text-clone">Book a strategy call</span>
-        </span>
-        <svg class="btn-icon w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-        </svg>
-      </a>
+
+      <div class="cta-side cta-reveal">
+        <p class="text-base sm:text-lg text-[#AAB6A2] leading-relaxed mb-7">
+          Share your launch window and target buyer. You get a vetted creator shortlist and live attribution plan within 48 hours.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <a href="{{ route('contact') }}"
+            class="btn-swap cta-primary-btn cta-shimmer-btn inline-flex items-center justify-center px-8 py-4 rounded-full text-xs font-mono font-bold uppercase tracking-wider text-[#101210]">
+            <span class="btn-text-wrap">
+              <span class="btn-text-primary">Book a strategy call</span>
+              <span class="btn-text-clone">Book a strategy call</span>
+            </span>
+            <svg class="btn-icon w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+            </svg>
+          </a>
+
+          <a href="mailto:{{ \App\Support\SiteConfig::contactEmail() }}"
+            class="inline-flex items-center justify-center min-h-[52px] px-5 py-3 rounded-full border border-white/15 bg-white/[0.03] hover:border-[#D4F54F]/50 hover:text-[#D4F54F] text-xs font-mono text-[#F2F5EC] transition-colors">
+            <span>{{ \App\Support\SiteConfig::contactEmail() }}</span>
+            <span class="ml-1.5" aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>
+
+      <ul class="cta-proof-strip cta-reveal">
+        <li><span class="text-[#D4F54F]" aria-hidden="true">✓</span> Shortlist approved before launch</li>
+        <li><span class="text-[#D4F54F]" aria-hidden="true">✓</span> Transparent creator fees</li>
+        <li><span class="text-[#D4F54F]" aria-hidden="true">✓</span> Live UTM conversion tracking</li>
+      </ul>
     </div>
   </div>
 </section>
