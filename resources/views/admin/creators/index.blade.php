@@ -17,7 +17,7 @@
       <h2 class="font-head text-2xl font-bold text-[#F2F5EC]">Creator Network Applicants</h2>
     </div>
     <div class="flex items-center gap-3">
-      <a href="{{ route('admin.creators.export') }}"
+      <a href="{{ route('admin.creators.export', $exportParameters) }}"
         class="glass px-4 py-2.5 rounded-xl text-xs font-mono text-[#F2F5EC] hover:text-cyan-400 border border-white/10 flex items-center gap-2 transition-colors">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
         <span>Export CSV</span>
@@ -43,23 +43,23 @@
     
     <!-- Status Filter Pills -->
     <div class="flex flex-wrap items-center gap-2">
-      <a href="{{ route('admin.creators.index', array_merge(request()->except('status'), ['status' => 'all'])) }}"
+      <a href="{{ route('admin.creators.index', array_merge(request()->except(['status', 'page']), ['status' => 'all'])) }}"
         class="px-3.5 py-1.5 rounded-full text-xs font-mono transition-colors {{ (!request('status') || request('status') === 'all') ? 'bg-[#D4F54F] text-[#101210] font-bold' : 'text-[#9AA391] hover:text-[#F2F5EC] bg-white/[0.04]' }}">
         All ({{ $counts['all'] }})
       </a>
-      <a href="{{ route('admin.creators.index', array_merge(request()->except('status'), ['status' => 'pending'])) }}"
+      <a href="{{ route('admin.creators.index', array_merge(request()->except(['status', 'page']), ['status' => 'pending'])) }}"
         class="px-3.5 py-1.5 rounded-full text-xs font-mono transition-colors {{ request('status') === 'pending' ? 'bg-amber-500 text-[#101210] font-bold' : 'text-amber-400 bg-amber-500/10 border border-amber-500/20' }}">
         To Vet ({{ $counts['pending'] }})
       </a>
-      <a href="{{ route('admin.creators.index', array_merge(request()->except('status'), ['status' => 'accepted'])) }}"
+      <a href="{{ route('admin.creators.index', array_merge(request()->except(['status', 'page']), ['status' => 'accepted'])) }}"
         class="px-3.5 py-1.5 rounded-full text-xs font-mono transition-colors {{ request('status') === 'accepted' ? 'bg-[#D4F54F] text-[#101210] font-bold' : 'text-[#D4F54F] bg-[#D4F54F]/10 border border-[#D4F54F]/20' }}">
         Accepted ({{ $counts['accepted'] }})
       </a>
-      <a href="{{ route('admin.creators.index', array_merge(request()->except('status'), ['status' => 'active'])) }}"
+      <a href="{{ route('admin.creators.index', array_merge(request()->except(['status', 'page']), ['status' => 'active'])) }}"
         class="px-3.5 py-1.5 rounded-full text-xs font-mono transition-colors {{ request('status') === 'active' ? 'bg-cyan-500 text-[#101210] font-bold' : 'text-cyan-400 bg-cyan-500/10 border border-cyan-500/20' }}">
         Active Roster ({{ $counts['active'] }})
       </a>
-      <a href="{{ route('admin.creators.index', array_merge(request()->except('status'), ['status' => 'rejected'])) }}"
+      <a href="{{ route('admin.creators.index', array_merge(request()->except(['status', 'page']), ['status' => 'rejected'])) }}"
         class="px-3.5 py-1.5 rounded-full text-xs font-mono transition-colors {{ request('status') === 'rejected' ? 'bg-red-500 text-white font-bold' : 'text-red-400 bg-red-500/10 border border-red-500/20' }}">
         Rejected ({{ $counts['rejected'] }})
       </a>
@@ -82,7 +82,7 @@
         Filter
       </button>
       @if(request('search'))
-      <a href="{{ route('admin.creators.index', request()->except('search')) }}" class="text-xs text-[#9AA391] hover:text-white font-mono">✕ Clear</a>
+      <a href="{{ route('admin.creators.index', request()->except(['search', 'page'])) }}" class="text-xs text-[#9AA391] hover:text-white font-mono">✕ Clear</a>
       @endif
     </form>
   </div>

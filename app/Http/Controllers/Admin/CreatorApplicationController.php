@@ -21,28 +21,7 @@ class CreatorApplicationController extends Controller
 
     public function index(Request $request)
     {
-        $dashboardDateRange = DashboardDateRange::fromRequest($request);
-        $base = CreatorApplication::query();
-        $dashboardDateRange?->apply($base);
-        $query = (clone $base)->latest();
-
-        if ($request->filled('status') && $request->status !== 'all') {
-            $query->where('status', $request->status);
-        }
-
-        if ($request->filled('niche') && $request->niche !== 'all') {
-            $query->where('niche', $request->niche);
-        }
-
-        if ($request->filled('search')) {
-            $search = trim($request->search);
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('handle', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
-            });
-        }
-
+        [$query, $base, $dashboardDateRange, $exportParameters] = $this->filteredRecords($request);
         $creators = $query->paginate(15)->withQueryString();
 
         $counts = [
@@ -59,7 +38,7 @@ class CreatorApplicationController extends Controller
             'list_niche' => $request->query('niche'),
         ], fn ($value) => is_string($value) && $value !== '');
 
-        return view('admin.creators.index', compact('creators', 'counts', 'dashboardDateRange', 'recordParameters'));
+        return view('admin.creators.index', compact('creators', 'counts', 'dashboardDateRange', 'exportParameters', 'recordParameters'));
     }
 
     public function store(CreatorApplicationRequest $request): RedirectResponse
@@ -131,16 +110,50 @@ class CreatorApplicationController extends Controller
         return array_filter($filters, fn ($value) => $value !== null && $value !== '');
     }
 
-    public function export()
+    private function filteredRecords(Request $request): array
     {
-        $creators = CreatorApplication::latest()->get();
+        $filters = $request->validate([
+            'status' => ['nullable', 'string', Rule::in(['all', ...self::STATUSES])],
+            'search' => ['nullable', 'string', 'max:255'],
+            'niche' => ['nullable', 'string', 'max:255'],
+        ]);
+        $dashboardDateRange = DashboardDateRange::fromRequest($request);
+        $base = CreatorApplication::query();
+        $dashboardDateRange?->apply($base);
+        $query = (clone $base)->latest()->orderByDesc('id');
 
-        $csvHeader = ['ID', 'Name', 'Platform', 'Handle', 'Niche', 'Audience Size', 'Email', 'Status', 'Notes', 'Submitted At'];
-        $handle = fopen('php://temp', 'r+');
-        SpreadsheetCsv::writeRow($handle, $csvHeader);
+        if ($request->filled('status') && $filters['status'] !== 'all') {
+            $query->where('status', $filters['status']);
+        }
 
-        foreach ($creators as $c) {
-            SpreadsheetCsv::writeRow($handle, [
+        if ($request->filled('niche') && $filters['niche'] !== 'all') {
+            $query->where('niche', $filters['niche']);
+        }
+
+        if ($request->filled('search')) {
+            $search = trim($filters['search']);
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('handle', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+
+        $parameters = ($dashboardDateRange?->destinationParameters() ?? []) + $filters;
+
+        return [$query, $base, $dashboardDateRange, $parameters];
+    }
+
+    public function export(Request $request)
+    {
+        [$query] = $this->filteredRecords($request);
+        ActivityLogger::log('admin.export_creators', 'Exported Creator Network CSV');
+
+        return SpreadsheetCsv::download(
+            'famewoven-creators-'.date('Ymd-His').'.csv',
+            $query,
+            ['ID', 'Name', 'Platform', 'Handle', 'Niche', 'Audience Size', 'Email', 'Status', 'Notes', 'Submitted At'],
+            static fn (CreatorApplication $c) => [
                 $c->id,
                 $c->name,
                 $c->platform,
@@ -151,18 +164,7 @@ class CreatorApplicationController extends Controller
                 $c->status,
                 $c->notes,
                 $c->created_at->format('Y-m-d H:i:s'),
-            ]);
-        }
-
-        rewind($handle);
-        $content = stream_get_contents($handle);
-        fclose($handle);
-
-        ActivityLogger::log('admin.export_creators', 'Exported Creator Network CSV');
-
-        return response($content, 200, [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="famewoven-creators-' . date('Ymd-His') . '.csv"',
-        ]);
+            ],
+        );
     }
 }
