@@ -2,7 +2,6 @@
 
 Famewoven's web platform and internal Command Center combines a public agency website, creator and brand intake, multi-portal authentication, and an operations workspace built with Laravel 13 and Tailwind CSS 4.
 
-[System audit and cleanup report](SYSTEM_AUDIT.md)
 
 ---
 
@@ -88,6 +87,18 @@ If Redis is available, set `SESSION_BLOCK_STORE=redis` on all web instances to m
 
 ---
 
+## English content and search indexing
+
+Use English for public pages, portal messages, emails, PDF labels, fixtures and project documentation. The application defaults to English. Workspaces can choose US or UK English for formatting. The automated text check flags non-Latin scripts in project files. Review the wording of new copy as well, since other languages also use the Latin alphabet.
+
+The [public page list](app/Support/PublicSeo.php) drives canonical links, structured data and `/sitemap.xml`. The sitemap includes published services, case studies and articles from the configuration catalogs. Keep `public/sitemap.xml` out of the release so the web server forwards requests to Laravel. The sitemap in [robots.txt](public/robots.txt) and the public origin use `https://famewoven.com`.
+
+The [Google sign-in review](GOOGLE_AUTH_REVIEW.md) records proposed changes and release checks. The current login flow is unchanged.
+
+## Document PDF export
+
+Document export runs Node.js and headless Chrome on the application server. Keep the production dependencies installed with `npm ci` and install Google Chrome, or set `DOCUMENT_PDF_BROWSER` to the absolute path of a compatible Chromium executable. Set `DOCUMENT_PDF_NODE` if Node is outside the PHP process's PATH. The renderer uses the local Inter Latin font for English documents, accepts plain text over standard input and limits exports to 100 pages.
+
 ## Running Tests
 
 Clear cached configuration and run the full PHPUnit test suite:
@@ -101,7 +112,11 @@ Or run targeted suites directly:
 ```bash
 php artisan test tests/Feature/AdminAuthTest.php
 php artisan test tests/Feature/AdminEnhancementsTest.php
+php artisan test tests/Feature/InquiryAndExportRegressionTest.php tests/Feature/FormPublishingRegressionTest.php
+node tests/Browser/public-pages.mjs
 ```
+
+The browser check uses local Chrome, an in-memory SQLite database and mocked form responses. It checks the About heading, consent panel, home actions, Insights filters and inquiry retries without sending leads.
 
 ---
 
