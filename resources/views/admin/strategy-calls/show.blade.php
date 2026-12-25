@@ -60,6 +60,9 @@
           <div class="p-4 rounded-xl bg-white/[0.02] border border-white/5">
             <div class="text-[#9AA391] font-mono mb-1">Commercial Growth Goal</div>
             <div class="text-base font-semibold text-[#F2F5EC]">{{ $strategyCall->goal }}</div>
+            @if($strategyCall->service)
+              <p class="text-sm text-[#9AA391]">Service: {{ config('service_catalog')[$strategyCall->service] ?? $strategyCall->service }}</p>
+            @endif
           </div>
 
           <div class="p-4 rounded-xl bg-white/[0.02] border border-white/5">

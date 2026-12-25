@@ -16,7 +16,7 @@
       <h2 class="font-head text-2xl font-bold text-[#F2F5EC]">Strategy inquiries</h2>
     </div>
     <div class="flex items-center gap-3">
-      <a href="{{ route('admin.strategy-calls.export') }}"
+      <a href="{{ route('admin.strategy-calls.export', $exportParameters) }}"
         class="glass px-4 py-2.5 rounded-xl text-xs font-mono text-[#F2F5EC] hover:text-[#D4F54F] border border-white/10 flex items-center gap-2 transition-colors">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
         <span>Export CSV</span>
@@ -41,23 +41,23 @@
     
     <!-- Status Filter Pills -->
     <div class="flex flex-wrap items-center gap-2">
-      <a href="{{ route('admin.strategy-calls.index', array_merge(request()->except('status'), ['status' => 'all'])) }}"
+      <a href="{{ route('admin.strategy-calls.index', array_merge(request()->except(['status', 'page']), ['status' => 'all'])) }}"
         class="px-3.5 py-1.5 rounded-full text-xs font-mono transition-colors {{ (!request('status') || request('status') === 'all') ? 'bg-[#D4F54F] text-[#101210] font-bold' : 'text-[#9AA391] hover:text-[#F2F5EC] bg-white/[0.04]' }}">
         All ({{ $counts['all'] }})
       </a>
-      <a href="{{ route('admin.strategy-calls.index', array_merge(request()->except('status'), ['status' => 'pending'])) }}"
+      <a href="{{ route('admin.strategy-calls.index', array_merge(request()->except(['status', 'page']), ['status' => 'pending'])) }}"
         class="px-3.5 py-1.5 rounded-full text-xs font-mono transition-colors {{ request('status') === 'pending' ? 'bg-amber-500 text-[#101210] font-bold' : 'text-amber-400 bg-amber-500/10 border border-amber-500/20' }}">
         Pending ({{ $counts['pending'] }})
       </a>
-      <a href="{{ route('admin.strategy-calls.index', array_merge(request()->except('status'), ['status' => 'reviewed'])) }}"
+      <a href="{{ route('admin.strategy-calls.index', array_merge(request()->except(['status', 'page']), ['status' => 'reviewed'])) }}"
         class="px-3.5 py-1.5 rounded-full text-xs font-mono transition-colors {{ request('status') === 'reviewed' ? 'bg-cyan-500 text-[#101210] font-bold' : 'text-cyan-400 bg-cyan-500/10 border border-cyan-500/20' }}">
         Reviewed ({{ $counts['reviewed'] }})
       </a>
-      <a href="{{ route('admin.strategy-calls.index', array_merge(request()->except('status'), ['status' => 'contacted'])) }}"
+      <a href="{{ route('admin.strategy-calls.index', array_merge(request()->except(['status', 'page']), ['status' => 'contacted'])) }}"
         class="px-3.5 py-1.5 rounded-full text-xs font-mono transition-colors {{ request('status') === 'contacted' ? 'bg-[#D4F54F] text-[#101210] font-bold' : 'text-[#D4F54F] bg-[#D4F54F]/10 border border-[#D4F54F]/20' }}">
         Contacted ({{ $counts['contacted'] }})
       </a>
-      <a href="{{ route('admin.strategy-calls.index', array_merge(request()->except('status'), ['status' => 'closed'])) }}"
+      <a href="{{ route('admin.strategy-calls.index', array_merge(request()->except(['status', 'page']), ['status' => 'closed'])) }}"
         class="px-3.5 py-1.5 rounded-full text-xs font-mono transition-colors {{ request('status') === 'closed' ? 'bg-white/30 text-white font-bold' : 'text-[#9AA391] bg-white/[0.04]' }}">
         Closed ({{ $counts['closed'] }})
       </a>
@@ -69,6 +69,14 @@
       @if(request('status'))
       <input type="hidden" name="status" value="{{ request('status') }}">
       @endif
+      <label class="workspace-label">Service
+        <select name="service" class="workspace-field">
+          <option value="">All services</option>
+          @foreach(config('service_catalog') as $slug => $label)
+            <option value="{{ $slug }}" @selected(request('service') === $slug)>{{ $label }}</option>
+          @endforeach
+        </select>
+      </label>
       <div class="min-w-0">
         <label for="strategy-call-search" class="workspace-label">Search strategy calls</label>
         <input id="strategy-call-search" type="search" name="search" value="{{ request('search') }}" placeholder="Company or name"
@@ -78,7 +86,7 @@
         Filter
       </button>
       @if(request('search'))
-      <a href="{{ route('admin.strategy-calls.index', request()->except('search')) }}" class="text-xs text-[#9AA391] hover:text-white font-mono">✕ Clear</a>
+      <a href="{{ route('admin.strategy-calls.index', request()->except(['search', 'page'])) }}" class="text-xs text-[#9AA391] hover:text-white font-mono">✕ Clear</a>
       @endif
     </form>
   </div>
@@ -112,6 +120,9 @@
             <td class="py-4 px-6">
               <span class="px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/5 font-mono text-[11px] text-[#F2F5EC]">
                 {{ $call->goal }}
+                @if($call->service)
+                  <span class="block text-xs text-[#9AA391]">{{ config('service_catalog')[$call->service] ?? $call->service }}</span>
+                @endif
               </span>
             </td>
             <td class="py-4 px-6 font-mono font-semibold text-[#D4F54F]">

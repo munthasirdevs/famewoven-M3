@@ -21,24 +21,7 @@ class StrategyCallController extends Controller
 
     public function index(Request $request)
     {
-        $dashboardDateRange = DashboardDateRange::fromRequest($request);
-        $base = StrategyCall::query();
-        $dashboardDateRange?->apply($base);
-        $query = (clone $base)->latest();
-
-        if ($request->filled('status') && $request->status !== 'all') {
-            $query->where('status', $request->status);
-        }
-
-        if ($request->filled('search')) {
-            $search = trim($request->search);
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('company_name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
-            });
-        }
-
+        [$query, $base, $dashboardDateRange, $exportParameters] = $this->filteredRecords($request);
         $calls = $query->paginate(15)->withQueryString();
 
         $counts = [
@@ -52,9 +35,10 @@ class StrategyCallController extends Controller
         $recordParameters = ($dashboardDateRange?->destinationParameters() ?? []) + array_filter([
             'list_status' => $request->query('status'),
             'list_search' => $request->query('search'),
+            'list_service' => $request->query('service'),
         ], fn ($value) => is_string($value) && $value !== '');
 
-        return view('admin.strategy-calls.index', compact('calls', 'counts', 'dashboardDateRange', 'recordParameters'));
+        return view('admin.strategy-calls.index', compact('calls', 'counts', 'dashboardDateRange', 'exportParameters', 'recordParameters'));
     }
 
     public function store(StrategyInquiryRequest $request): RedirectResponse
@@ -76,6 +60,7 @@ class StrategyCallController extends Controller
         $listParameters = $dates + array_filter([
             'status' => $filters['list_status'] ?? null,
             'search' => $filters['list_search'] ?? null,
+            'service' => $filters['list_service'] ?? null,
         ], fn ($value) => $value !== null);
 
         return view('admin.strategy-calls.show', compact('strategyCall', 'dashboardDateRange', 'recordParameters', 'listParameters'));
@@ -118,21 +103,55 @@ class StrategyCallController extends Controller
         $filters = Validator::make($request->query(), [
             'list_status' => ['nullable', 'string', Rule::in(['all', ...self::STATUSES])],
             'list_search' => ['nullable', 'string'],
+            'list_service' => ['nullable', 'string', Rule::in(array_keys(config('service_catalog')))],
         ])->validate();
 
         return array_filter($filters, fn ($value) => $value !== null && $value !== '');
     }
 
-    public function export()
+    private function filteredRecords(Request $request): array
     {
-        $calls = StrategyCall::latest()->get();
+        $filters = $request->validate([
+            'status' => ['nullable', 'string', Rule::in(['all', ...self::STATUSES])],
+            'search' => ['nullable', 'string', 'max:255'],
+            'service' => ['nullable', 'string', Rule::in(array_keys(config('service_catalog')))],
+        ]);
+        $dashboardDateRange = DashboardDateRange::fromRequest($request);
+        $base = StrategyCall::query();
+        $dashboardDateRange?->apply($base);
+        if (! empty($filters['service'])) {
+            $base->where('service', $filters['service']);
+        }
+        $query = (clone $base)->latest()->orderByDesc('id');
 
-        $csvHeader = ['ID', 'Name', 'Company', 'Email', 'Phone', 'Goal', 'Budget', 'Status', 'Notes', 'Submitted At'];
-        $handle = fopen('php://temp', 'r+');
-        SpreadsheetCsv::writeRow($handle, $csvHeader);
+        if ($request->filled('status') && $filters['status'] !== 'all') {
+            $query->where('status', $filters['status']);
+        }
 
-        foreach ($calls as $call) {
-            SpreadsheetCsv::writeRow($handle, [
+        if ($request->filled('search')) {
+            $search = trim($filters['search']);
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('company_name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%");
+            });
+        }
+
+        $parameters = ($dashboardDateRange?->destinationParameters() ?? []) + $filters;
+
+        return [$query, $base, $dashboardDateRange, $parameters];
+    }
+
+    public function export(Request $request)
+    {
+        [$query] = $this->filteredRecords($request);
+        ActivityLogger::log('admin.export_strategy_calls', 'Exported Strategy Calls CSV');
+
+        return SpreadsheetCsv::download(
+            'famewoven-strategy-calls-'.date('Ymd-His').'.csv',
+            $query,
+            ['ID', 'Name', 'Company', 'Email', 'Phone', 'Goal', 'Budget', 'Status', 'Notes', 'Submitted At', 'Service'],
+            static fn (StrategyCall $call) => [
                 $call->id,
                 $call->name,
                 $call->company_name,
@@ -143,18 +162,8 @@ class StrategyCallController extends Controller
                 $call->status,
                 $call->notes,
                 $call->created_at->format('Y-m-d H:i:s'),
-            ]);
-        }
-
-        rewind($handle);
-        $content = stream_get_contents($handle);
-        fclose($handle);
-
-        ActivityLogger::log('admin.export_strategy_calls', 'Exported Strategy Calls CSV');
-
-        return response($content, 200, [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => 'attachment; filename="famewoven-strategy-calls-' . date('Ymd-His') . '.csv"',
-        ]);
+                $call->service,
+            ],
+        );
     }
 }
