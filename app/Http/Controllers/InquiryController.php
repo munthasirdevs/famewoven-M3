@@ -10,12 +10,18 @@ use App\Services\ActivityLogger;
 use App\Support\PublicTrafficEvents;
 use App\Support\SiteConfig;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class InquiryController extends Controller
 {
-    public function showContact()
+    public function showContact(Request $request)
     {
+        $service = old('service', $request->query('service'));
+
         return view('contact', [
+            'service' => is_string($service) && isset(config('service_catalog')[$service]) ? $service : null,
+            'goals' => StrategyInquiryRequest::GOALS,
+            'budgets' => StrategyInquiryRequest::BUDGETS,
             'siteEmail' => SiteConfig::contactEmail(),
             'sitePhone' => SiteConfig::contactPhone(),
             'siteWhatsapp' => SiteConfig::whatsappDigits(),
@@ -25,24 +31,29 @@ class InquiryController extends Controller
 
     public function storeStrategyCall(Request $request, StrategyInquiryRequest $inquiry)
     {
-        $call = StrategyCall::create($inquiry->validated());
-
-        ActivityLogger::log(
-            'inquiry.strategy_call',
-            "New Strategy Call request from {$call->name} ({$call->company_name})",
-            [
-                'id' => $call->id,
-                'name' => $call->name,
-                'company' => $call->company_name,
-                'email' => $call->email,
-                'budget' => $call->budget,
-                'goal' => $call->goal,
-            ]
+        $call = StrategyCall::firstOrCreate(
+            ['submission_id' => $inquiry->validated('submission_id') ?? (string) Str::uuid()],
+            $inquiry->safe()->except('submission_id'),
         );
 
-        $ticket = 'FW-STRATEGY-' . now()->year . '-' . str_pad((string)$call->id, 4, '0', STR_PAD_LEFT);
+        if ($call->wasRecentlyCreated) {
+            ActivityLogger::log(
+                'inquiry.strategy_call',
+                "New Strategy Call request from {$call->name} ({$call->company_name})",
+                [
+                    'id' => $call->id,
+                    'name' => $call->name,
+                    'company' => $call->company_name,
+                    'email' => $call->email,
+                    'budget' => $call->budget,
+                    'goal' => $call->goal,
+                ]
+            );
+        }
 
-        $request->attributes->set(PublicTrafficEvents::INQUIRY_ACCEPTED, $call->exists);
+        $ticket = 'FW-STRATEGY-' . $call->created_at->year . '-' . str_pad((string)$call->id, 4, '0', STR_PAD_LEFT);
+
+        $request->attributes->set(PublicTrafficEvents::INQUIRY_ACCEPTED, $call->wasRecentlyCreated);
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
@@ -61,22 +72,27 @@ class InquiryController extends Controller
 
     public function storeCreatorApplication(Request $request, CreatorApplicationRequest $submission)
     {
-        $application = CreatorApplication::create($submission->applicationAttributes());
-
-        ActivityLogger::log(
-            'inquiry.creator_application',
-            "New Creator Application from {$application->name} (@{$application->handle})",
-            [
-                'id' => $application->id,
-                'name' => $application->name,
-                'platform' => $application->platform,
-                'handle' => $application->handle,
-                'niche' => $application->niche,
-                'audience_size' => $application->audience_size,
-            ]
+        $application = CreatorApplication::firstOrCreate(
+            ['submission_id' => $submission->validated('submission_id') ?? (string) Str::uuid()],
+            $submission->applicationAttributes(),
         );
 
-        $request->attributes->set(PublicTrafficEvents::INQUIRY_ACCEPTED, $application->exists);
+        if ($application->wasRecentlyCreated) {
+            ActivityLogger::log(
+                'inquiry.creator_application',
+                "New Creator Application from {$application->name} (@{$application->handle})",
+                [
+                    'id' => $application->id,
+                    'name' => $application->name,
+                    'platform' => $application->platform,
+                    'handle' => $application->handle,
+                    'niche' => $application->niche,
+                    'audience_size' => $application->audience_size,
+                ]
+            );
+        }
+
+        $request->attributes->set(PublicTrafficEvents::INQUIRY_ACCEPTED, $application->wasRecentlyCreated);
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,

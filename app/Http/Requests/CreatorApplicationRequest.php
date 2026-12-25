@@ -9,6 +9,7 @@ class CreatorApplicationRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'submission_id' => $this->routeIs('creators.store') ? ['nullable', 'uuid'] : ['exclude'],
             'name' => 'required|string|max:255',
             'platform' => 'nullable|string|max:50',
             'handle' => 'required|string|max:255',
