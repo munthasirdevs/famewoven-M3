@@ -505,6 +505,13 @@ Route::get('/insights', function () {
     return view('insights.index');
 })->name('insights');
 
+Route::get('/insights/{slug}', function (string $slug) {
+    $articles = config('insights', []);
+    abort_unless(isset($articles[$slug]), 404);
+
+    return view('insights.show', ['article' => $articles[$slug]]);
+})->name('insights.show');
+
 // SEO Endpoints
 Route::get('/sitemap.xml', function () {
     return response()->view('sitemap', ['urls' => PublicSeo::sitemapUrls()], 200, [
