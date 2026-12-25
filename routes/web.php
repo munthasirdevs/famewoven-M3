@@ -344,8 +344,8 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
         Route::post('/security/ip-rules', [\App\Http\Controllers\Admin\IpSecurityController::class, 'storeRule'])->name('security.ip-rules.store');
         Route::delete('/security/ip-rules/{ipRule}', [\App\Http\Controllers\Admin\IpSecurityController::class, 'destroyRule'])->name('security.ip-rules.destroy');
         Route::get('/logs/system', [LogController::class, 'systemLogs'])->name('logs.system');
-        Route::get('/logs/system/download', [LogController::class, 'downloadSystemLog'])->name('logs.system.download');
-        Route::post('/logs/system/clear', [LogController::class, 'clearSystemLog'])->name('logs.system.clear');
+        Route::get('/logs/system/download', [LogController::class, 'downloadSystemLogs'])->name('logs.system.download');
+        Route::post('/logs/system/clear', [LogController::class, 'clearSystemLogs'])->name('logs.system.clear');
     });
 
     // User Governance & RBAC (Admin / Super Admin only)
