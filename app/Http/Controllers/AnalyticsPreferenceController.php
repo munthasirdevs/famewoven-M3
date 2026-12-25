@@ -4,12 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\AnalyticsConsentRecord;
 use App\Support\AnalyticsConsent;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Throwable;
 
 class AnalyticsPreferenceController extends Controller
 {
@@ -33,7 +33,7 @@ class AnalyticsPreferenceController extends Controller
                 'signal_state' => $blockedBySignal ? 'browser_signal_override' : 'explicit_choice',
                 'decided_at' => $decidedAt,
             ]);
-        } catch (QueryException $error) {
+        } catch (Throwable $error) {
             Log::warning('Analytics consent could not be recorded.', ['failure_type' => $error::class]);
 
             if ($effectiveChoice === AnalyticsConsent::ESSENTIAL) {
@@ -57,6 +57,7 @@ class AnalyticsPreferenceController extends Controller
             'choice' => $effectiveChoice,
             'policy_version' => $policyVersion,
             'recorded_at' => $decidedAt->toIso8601String(),
+            'audit_recorded' => true,
         ], headers: ['Cache-Control' => 'no-store, private'])
             ->withCookie(AnalyticsConsent::issue($request, $effectiveChoice));
 

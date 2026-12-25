@@ -196,6 +196,19 @@
       modal.showModal();
     }
 
+    function getCsrfHeaders() {
+      const headers = {
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        'X-CSRF-TOKEN': csrfToken,
+      };
+      const xsrf = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+      if (xsrf) {
+        try { headers['X-XSRF-TOKEN'] = decodeURIComponent(xsrf[1]); } catch {}
+      }
+      return headers;
+    }
+
     async function saveChoice(choice, feedback = modal.open ? modalFeedback : bannerFeedback) {
       if (saving || (analyticsBlocked && choice === 'analytics')) return;
 
@@ -214,14 +227,16 @@
           credentials: 'same-origin',
           signal: request.signal,
           headers: {
-            'Accept': 'application/json',
+            ...getCsrfHeaders(),
             'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': csrfToken,
           },
           body: JSON.stringify({ choice }),
         });
 
         const result = await response.json().catch(() => ({}));
+        if (response.status === 419) {
+          throw new Error('Your session expired. Refresh the page and save your preference again.');
+        }
         if (!response.ok) {
           throw new Error(result.message || 'Your choice could not be saved. Please try again.');
         }
@@ -230,11 +245,12 @@
         }
 
         confirmedChoice = result.choice;
+        analyticsToggle.checked = result.choice === 'analytics';
         setStatus(result.audit_recorded === false
           ? 'Essential only saved in this browser; consent history unavailable'
           : (result.choice === 'analytics' ? 'Optional analytics allowed' : 'Essential only'));
         setPageChoice(result.choice);
-        banner.hidden = result.audit_recorded !== false || feedback !== bannerFeedback;
+        banner.hidden = true;
         if (result.audit_recorded === false) {
           feedback.textContent = result.message;
           if (feedback === pageFeedback) feedback.dataset.state = 'warning';
@@ -277,7 +293,7 @@
           method: 'POST',
           mode: 'same-origin',
           credentials: 'same-origin',
-          headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrfToken },
+          headers: getCsrfHeaders(),
         });
         if (!res.ok) throw new Error('Erase request failed');
         const payload = await res.json();
@@ -311,7 +327,7 @@
     });
 
     updateControls();
-    banner.hidden = pageSave !== null || confirmedChoice !== null || analyticsBlocked;
+    banner.hidden = pageSave !== null || pageErase !== null || confirmedChoice !== null || analyticsBlocked;
     if (banner.hidden) return;
 
     // On small screens place consent in the page flow so it never covers the actions.

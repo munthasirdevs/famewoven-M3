@@ -66,6 +66,8 @@ class VerifyPortalRequestForgery extends PreventRequestForgery
             if (is_string($host) && in_array($host, $loopbacks, true) && is_string($scheme) && is_int($port)) {
                 foreach ($loopbacks as $alias) {
                     $expanded[] = "{$scheme}://{$alias}:{$port}";
+                    $expanded[] = "http://{$alias}:80";
+                    $expanded[] = "https://{$alias}:443";
                 }
             }
         }
