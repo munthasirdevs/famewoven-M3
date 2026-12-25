@@ -72,7 +72,7 @@ class TrafficController extends Controller
                 'total_sessions_display' => number_format($data['totalSessions']),
                 'avg_views_display' => $data['totalSessions'] > 0
                     ? $data['avgViewsPerSession'].' events / 30m session'
-                    : 'Average unavailable',
+                    : 'No sessions to average yet',
                 'recent_activity_5m' => $data['recentActivity5m'],
                 'recent_activity_display' => number_format($data['recentActivity5m']),
                 'conversions_count' => $data['conversionsCount'],

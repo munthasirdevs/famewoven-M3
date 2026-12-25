@@ -121,6 +121,12 @@
   </div>
 
   <!-- Primary KPI Cards Grid (TRF06 / TRF10) -->
+  @if (($totalEvents ?? 0) === 0)
+    <section class="glass px-5 py-4 rounded-2xl border border-[#D4F54F]/20 bg-[#D4F54F]/[0.03]" aria-label="Traffic reporting status">
+      <h2 class="font-head text-sm font-bold text-[#F2F5EC]">No consented traffic events in this view yet</h2>
+      <p class="mt-1 text-xs leading-relaxed text-[#9AA391]">Famewoven records public-site analytics after visitors opt in to optional analytics. Check the date range and filters above, then revisit as consented activity is recorded.</p>
+    </section>
+  @endif
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
     <!-- Recorded page views -->
     <div class="glass p-5 rounded-2xl border border-white/10 relative overflow-hidden group hover:border-[#D4F54F]/30 transition-colors">
@@ -165,7 +171,7 @@
         @if ($totalSessions > 0)
           {{ $avgViewsPerSession }} events / 30m session
         @else
-          Average unavailable
+          No sessions to average yet
         @endif
       </div>
     </div>
@@ -301,7 +307,7 @@
     </div>
     @else
     <div class="h-44 grid place-items-center text-xs font-mono text-[#9AA391]">
-      No traffic data points recorded for this timeframe yet.
+      No consented Famewoven public-site activity matches this timeframe yet.
     </div>
     @endif
   </div>
