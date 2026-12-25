@@ -41,6 +41,9 @@ class User extends Authenticatable
         'password',
         'remember_token',
         'auth_epoch',
+        'google_subject_hash',
+        'authenticator_secret',
+        'authenticator_last_step',
     ];
 
     /**
@@ -54,6 +57,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
             'password' => 'hashed',
+            'authenticator_secret' => 'encrypted',
+            'authenticator_last_step' => 'integer',
             'is_designated_owner' => 'boolean',
         ];
     }
