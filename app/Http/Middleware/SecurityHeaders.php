@@ -15,10 +15,18 @@ class SecurityHeaders
         $headers = config('security.headers', []);
 
         if ($response->getStatusCode() >= 400 || $request->routeIs(
-            'admin.*', 'portal.*', 'password.*', 'onboarding.*', 'mfa.*',
+            'admin.*', 'portal.*', 'password.*', 'onboarding.*', 'mfa.*', 'google.*', 'security.*',
             'forms.public.*', 'documents.shared', 'invoices.shared', 'privacy.*', 'telemetry.*', 'traffic.*'
         )) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+        }
+
+        if ($request->routeIs('google.*', 'security.*', 'mfa.*')) {
+            $response->headers->set('Cache-Control', 'no-store, private');
+            // A no-referrer policy strips the Origin from browser form submissions.
+            if (! $response->headers->has('Referrer-Policy')) {
+                $response->headers->set('Referrer-Policy', $request->routeIs('google.*') ? 'no-referrer' : 'same-origin');
+            }
         }
 
         if (! $response->headers->has('X-Frame-Options')) {
