@@ -76,6 +76,8 @@ Route::prefix('auth/mfa')->name('mfa.')->group(function () {
         Route::post('/passkey/assertion-options', [MultiFactorController::class, 'assertionOptions'])
             ->block(10, 10)->name('passkey.assertion');
         Route::post('/passkey/verify', [MultiFactorController::class, 'verify'])->block(10, 10)->name('passkey.verify');
+        Route::post('/authenticator', [MultiFactorController::class, 'authenticateCode'])
+            ->middleware('throttle:6,1,authenticator:')->block(10, 10)->name('authenticator');
         Route::post('/recovery', [MultiFactorController::class, 'recover'])->block(10, 10)->name('recovery');
     });
 
