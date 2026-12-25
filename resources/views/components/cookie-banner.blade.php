@@ -15,8 +15,20 @@
 
   #cookie-consent-modal::backdrop { background: #080a07d9; }
   #cookie-consent-banner .glass { background: rgba(14, 18, 12, .96); }
-  @media (max-height: 500px) and (min-width: 640px) {
-    #cookie-consent-banner { right: .5rem; bottom: .5rem; max-width: 18rem; }
+  html { scroll-padding-bottom: var(--consent-clearance, 0px); }
+  body { padding-bottom: var(--consent-clearance, 0px); }
+  #cookie-consent-banner { bottom: max(1rem, env(safe-area-inset-bottom)); }
+  #cookie-consent-system[data-inline] #cookie-consent-banner {
+    position: static;
+    max-width: 36rem;
+    margin-inline: auto;
+    padding: 6rem 1rem 1rem;
+  }
+  #cookie-consent-system[data-inline]:has(#cookie-consent-banner:not([hidden])) + main #hero {
+    padding-top: 1rem;
+    min-height: auto;
+  }
+  @media (max-height: 500px) {
     #cookie-consent-banner .glass { padding: .75rem; }
     #cookie-consent-banner p { margin: .25rem 0 .5rem; font-size: .75rem; line-height: 1.4; }
   }
@@ -117,7 +129,7 @@
       </button>
       <a href="{{ request()->getBaseUrl().route('privacy.analytics-data', absolute: false) }}"
         class="inline-flex items-center min-h-[44px] px-3 py-2 rounded-lg bg-white/[0.04] text-[#AAB6A2] border border-white/10 text-xs font-mono hover:text-white">
-        Export my data
+        View my analytics data
       </a>
       <button type="button" id="cookie-modal-erase"
         class="min-h-[44px] px-3 py-2 rounded-lg bg-white/[0.04] text-[#FFB4AB] border border-white/10 text-xs font-mono hover:bg-white/[0.08]">
@@ -209,21 +221,29 @@
           body: JSON.stringify({ choice }),
         });
 
-        if (!response.ok) throw new Error('Preference request failed');
-
-        const result = await response.json();
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          throw new Error(result.message || 'Your choice could not be saved. Please try again.');
+        }
         if (result.choice !== 'analytics' && result.choice !== 'essential') {
           throw new Error('Preference response is invalid');
         }
 
         confirmedChoice = result.choice;
-        setStatus(result.choice === 'analytics' ? 'Optional analytics allowed' : 'Essential only');
+        setStatus(result.audit_recorded === false
+          ? 'Essential only saved in this browser; consent history unavailable'
+          : (result.choice === 'analytics' ? 'Optional analytics allowed' : 'Essential only'));
         setPageChoice(result.choice);
-        banner.hidden = true;
-        if (modal.open) modal.close();
-        if (feedback === pageFeedback) feedback.textContent = 'Your preferences have been saved.';
-      } catch {
-        feedback.textContent = 'Your choice could not be saved. Try again.';
+        banner.hidden = result.audit_recorded !== false || feedback !== bannerFeedback;
+        if (result.audit_recorded === false) {
+          feedback.textContent = result.message;
+          if (feedback === pageFeedback) feedback.dataset.state = 'warning';
+        } else {
+          if (modal.open) modal.close();
+          if (feedback === pageFeedback) feedback.textContent = 'Your preferences have been saved.';
+        }
+      } catch (error) {
+        feedback.textContent = error instanceof Error ? error.message : 'Your choice could not be saved. Please try again.';
         if (feedback === pageFeedback) feedback.dataset.state = 'error';
       } finally {
         window.clearTimeout(timeout);
@@ -292,5 +312,34 @@
 
     updateControls();
     banner.hidden = pageSave !== null || confirmedChoice !== null || analyticsBlocked;
+    if (banner.hidden) return;
+
+    // On small screens place consent in the page flow so it never covers the actions.
+    const main = document.querySelector('main');
+    const compact = window.matchMedia('(max-width: 85rem), (max-height: 700px)');
+    const root = document.documentElement;
+    function positionBanner() {
+      if (banner.hidden) {
+        root.style.removeProperty('--consent-clearance');
+        return;
+      }
+      const inline = compact.matches || banner.firstElementChild.offsetHeight > window.innerHeight * 0.45;
+      consent.toggleAttribute('data-inline', inline);
+      if (inline && main && consent.nextElementSibling !== main) main.before(consent);
+      const clearance = inline ? 0 : window.innerHeight - banner.getBoundingClientRect().top + 12;
+      root.style.setProperty('--consent-clearance', clearance + 'px');
+    }
+    positionBanner();
+    window.addEventListener('resize', positionBanner);
+    if (window.ResizeObserver) new ResizeObserver(positionBanner).observe(banner);
+    new MutationObserver(positionBanner).observe(banner, { attributes: true, attributeFilter: ['hidden'] });
+    document.addEventListener('focusin', event => {
+      if (banner.hidden || consent.contains(event.target) || consent.hasAttribute('data-inline')) return;
+      const target = event.target.getBoundingClientRect();
+      const panel = banner.getBoundingClientRect();
+      if (target.right > panel.left && target.bottom > panel.top) {
+        event.target.scrollIntoView({ block: 'center', behavior: 'instant' });
+      }
+    });
   })();
 </script>
