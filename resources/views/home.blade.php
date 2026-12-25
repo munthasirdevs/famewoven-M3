@@ -13,89 +13,6 @@
 @section('title', 'Famewoven — Where Influence Is Woven | Creator Marketing Agency')
 @section('description', 'Famewoven weaves brands into creator culture, and tracks every dollar of it. Creator marketing, influencer campaigns, UGC production, and paid amplification for high-growth AI and tech companies.')
 
-@section('schema')
-<script type="application/ld+json">
-  {
-    "@@context": "https://schema.org",
-    "@graph": [{
-        "@type": "Organization",
-        "@id": "{{ route('home') }}#organization",
-        "name": "Famewoven",
-        "url": "{{ route('home') }}",
-        "logo": {
-          "@type": "ImageObject",
-          "@id": "{{ route('home') }}#logo",
-          "url": "{{ asset('images/namelogo.png') }}",
-          "contentUrl": "{{ asset('images/namelogo.png') }}",
-          "caption": "Famewoven Logo"
-        },
-        "image": "{{ asset('images/namelogo.png') }}",
-        "description": "Famewoven is an elite creator marketing infrastructure agency that weaves AI, SaaS, and tech brands into creator culture with verifiable balance-sheet proof.",
-        "founder": {
-          "@id": "{{ route('home') }}#person"
-        },
-        "address": {
-          "@type": "PostalAddress",
-          "addressLocality": "Dhaka",
-          "addressCountry": "BD"
-        },
-        "sameAs": [
-          "https://x.com/famewoven",
-          "https://www.linkedin.com/company/famewoven"
-        ]
-      },
-      {
-        "@type": "Person",
-        "@id": "{{ route('home') }}#person",
-        "name": "Munthasir Rahman",
-        "alternateName": [
-          "Munthasir",
-          "Muntasir",
-          "Muntasir Rahman",
-          "Md Munthasir",
-          "Md Muntasir",
-          "Montasir"
-        ],
-        "jobTitle": "Managing Partner & Systems Architect",
-        "worksFor": {
-          "@id": "{{ route('home') }}#organization"
-        },
-        "url": "{{ route('about') }}",
-        "disambiguatingDescription": "Founder and Systems Architect of Famewoven, specializing in quantitative creator distribution networks and AI marketing systems. Frequently transliterated or searched as Muntasir Rahman.",
-        "sameAs": [
-          "{{ route('about') }}",
-          "https://github.com/munthasir"
-        ]
-      },
-      {
-        "@type": "WebSite",
-        "@id": "{{ route('home') }}#website",
-        "url": "{{ route('home') }}",
-        "name": "Famewoven",
-        "description": "Where Influence Is Woven — Creator Marketing Agency",
-        "publisher": {
-          "@id": "{{ route('home') }}#organization"
-        },
-        "inLanguage": "en-US"
-      },
-      {
-        "@type": "WebPage",
-        "@id": "{{ route('home') }}#webpage",
-        "url": "{{ route('home') }}",
-        "name": "Famewoven — Where Influence Is Woven | Creator Marketing Agency",
-        "isPartOf": {
-          "@id": "{{ route('home') }}#website"
-        },
-        "about": {
-          "@id": "{{ route('home') }}#organization"
-        },
-        "description": "Famewoven weaves brands into creator culture, and tracks every dollar of it. Creator marketing, influencer campaigns, UGC production, and paid amplification."
-      }
-    ]
-  }
-</script>
-@endsection
-
 @section('content')
 <!-- 10.1 Hero Section -->
 <section id="hero"
@@ -314,7 +231,7 @@
   <!-- 3 Featured AI Case Study Metric Cards (from the 7 Client Portfolio) -->
   <div class="portfolio-work-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
     <!-- Card 1: HeyGen -->
-    <a href="{{ route('work.case-study') }}" class="case-study-card portfolio-work-card portfolio-work-card--heygen glass glass--lift p-8 flex flex-col justify-between group"
+    <a href="{{ route('work.show', 'heygen') }}" class="case-study-card portfolio-work-card portfolio-work-card--heygen glass glass--lift p-8 flex flex-col justify-between group"
       data-cursor-view="true">
       <div>
         <div class="flex items-center justify-between mb-8">
@@ -324,7 +241,7 @@
         <div class="portfolio-work-art" aria-hidden="true"><span>HEYGEN</span><i></i><i></i><i></i></div>
         <div
           class="font-head text-4xl sm:text-5xl font-bold text-[#F2F5EC] group-hover:text-[#D4F54F] transition-colors mb-3">
-          4.6x ROAS
+          {{ config('case_studies.heygen.card_label') }}
         </div>
         <p class="text-sm text-[#9AA391]">
           Engineered launch for HeyGen. 24 AI educators & tech founders demonstrating real-time avatar translation.
@@ -338,7 +255,7 @@
     </a>
 
     <!-- Card 2: higgsfield -->
-    <a href="{{ route('work.case-study') }}" class="case-study-card portfolio-work-card portfolio-work-card--higgsfield glass glass--lift p-8 flex flex-col justify-between group"
+    <a href="{{ route('work.show', 'higgsfield') }}" class="case-study-card portfolio-work-card portfolio-work-card--higgsfield glass glass--lift p-8 flex flex-col justify-between group"
       data-cursor-view="true">
       <div>
         <div class="flex items-center justify-between mb-8">
@@ -362,7 +279,7 @@
     </a>
 
     <!-- Card 3: Sintra.ai -->
-    <a href="{{ route('work.case-study') }}" class="case-study-card portfolio-work-card portfolio-work-card--sintra glass glass--lift p-8 flex flex-col justify-between group"
+    <a href="{{ route('work.show', 'sintra-ai') }}" class="case-study-card portfolio-work-card portfolio-work-card--sintra glass glass--lift p-8 flex flex-col justify-between group"
       data-cursor-view="true">
       <div>
         <div class="flex items-center justify-between mb-8">

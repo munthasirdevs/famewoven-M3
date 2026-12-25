@@ -491,6 +491,13 @@ Route::prefix('work')->name('work.')->group(function () {
     Route::get('/case-study', function () {
         return view('work.case-study');
     })->name('case-study');
+
+    Route::get('/{slug}', function (string $slug) {
+        $studies = config('case_studies', []);
+        abort_unless(isset($studies[$slug]), 404);
+
+        return view('work.show', ['study' => $studies[$slug]]);
+    })->name('show');
 });
 
 // Insights

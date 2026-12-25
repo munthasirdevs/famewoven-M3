@@ -1,107 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'HeyGen Case Study — 4.6x ROAS in 4 Weeks | Famewoven')
-@section('description', 'How HeyGen generated $3.84M in tracked pipeline using 24 vetted AI creators with verified attribution on X.')
-
-@section('schema')
-<script type="application/ld+json">
-{
-    "@@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "Organization",
-        "@id": "https://famewoven.com/#organization",
-        "name": "Famewoven",
-        "url": "https://famewoven.com/",
-        "logo": {
-          "@type": "ImageObject",
-          "@id": "https://famewoven.com/#logo",
-          "url": "{{ asset('images/namelogo.png') }}",
-          "contentUrl": "{{ asset('images/namelogo.png') }}",
-          "caption": "Famewoven Logo"
-        },
-        "image": "{{ asset('images/namelogo.png') }}",
-        "description": "Famewoven is an elite creator marketing infrastructure agency that weaves AI, SaaS, and tech brands into creator culture with verifiable balance-sheet proof.",
-        "founder": {
-          "@id": "https://famewoven.com/#person"
-        },
-        "address": {
-          "@type": "PostalAddress",
-          "addressLocality": "Dhaka",
-          "addressCountry": "BD"
-        },
-        "sameAs": [
-          "https://x.com/famewoven",
-          "https://www.linkedin.com/company/famewoven"
-        ]
-      },
-      {
-        "@type": "Person",
-        "@id": "https://famewoven.com/#person",
-        "name": "Munthasir Rahman",
-        "alternateName": [
-          "Munthasir",
-          "Muntasir",
-          "Muntasir Rahman",
-          "Md Munthasir",
-          "Md Muntasir",
-          "Montasir"
-        ],
-        "jobTitle": "Managing Partner & Systems Architect",
-        "worksFor": {
-          "@id": "https://famewoven.com/#organization"
-        },
-        "url": "{{ route('about') }}",
-        "disambiguatingDescription": "Founder and Systems Architect of Famewoven, specializing in quantitative creator distribution networks and AI marketing systems. Frequently transliterated or searched as Muntasir Rahman.",
-        "sameAs": [
-          "{{ route('about') }}",
-          "https://github.com/munthasir"
-        ]
-      },
-      {
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": "https://famewoven.com/"
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Work",
-            "item": "{{ route('work.index') }}"
-          },
-          {
-            "@type": "ListItem",
-            "position": 3,
-            "name": "HeyGen AI Case Study",
-            "item": "{{ route('work.case-study') }}"
-          }
-        ]
-      },
-      {
-        "@type": "Article",
-        "@id": "{{ route('work.case-study') }}#article",
-        "headline": "4.6x ROAS in 4 Weeks — HeyGen AI Case Study",
-        "url": "{{ route('work.case-study') }}",
-        "description": "How HeyGen generated $3.84M in verified pipeline revenue with a 4.6x ROAS across 24 vetted AI creators and whitelisted paid social ads.",
-        "author": {
-          "@id": "https://famewoven.com/#person"
-        },
-        "publisher": {
-          "@id": "https://famewoven.com/#organization"
-        },
-        "datePublished": "2026-10-15T00:00:00+06:00",
-        "dateModified": "2026-11-01T00:00:00+06:00",
-        "mainEntityOfPage": "{{ route('work.case-study') }}",
-        "image": "{{ asset('images/namelogo.png') }}"
-      }
-    ]
-  }
-</script>
-@endsection
+@section('title', 'HeyGen Case Study | Creator Product Demos | Famewoven')
+@section('description', 'See how Famewoven selected 24 AI creators, tested product demos and tracked responses to HeyGen campaign links over four weeks.')
 
 @section('content')
 <div class="pt-36 pb-24 px-6 sm:px-10 lg:px-16 max-w-[1000px] mx-auto">
@@ -114,31 +14,20 @@
     <div class="mb-14">
       <div class="label-caps text-[#D4F54F] mb-3">Case Study · Generative AI Video</div>
       <h1 class="font-head text-4xl sm:text-7xl font-bold tracking-tight text-[#F2F5EC] mb-4">
-        4.6x ROAS in 4 weeks.
+        {{ config('case_studies.heygen.headline') }}
       </h1>
       <p class="text-xl text-[#9AA391] leading-relaxed">
         How HeyGen bypassed generative AI market noise by turning 24 vetted AI creators into an enterprise customer acquisition engine.
       </p>
     </div>
 
-    <!-- Results Counter Band (Blueprint spec 11.4) -->
     <div class="glass p-8 mb-16 grid grid-cols-2 sm:grid-cols-4 gap-6 text-center">
-      <div>
-        <div class="font-head text-3xl sm:text-4xl font-bold text-[#D4F54F]">$3.84M</div>
-        <div class="label-caps text-[#9AA391] mt-1">Tracked Revenue</div>
-      </div>
-      <div>
-        <div class="font-head text-3xl sm:text-4xl font-bold text-[#F2F5EC]">4.6x</div>
-        <div class="label-caps text-[#9AA391] mt-1">Verified ROAS</div>
-      </div>
-      <div>
-        <div class="font-head text-3xl sm:text-4xl font-bold text-[#D4F54F]">24</div>
-        <div class="label-caps text-[#9AA391] mt-1">Creators Deployed</div>
-      </div>
-      <div>
-        <div class="font-head text-3xl sm:text-4xl font-bold text-[#F2F5EC]">-42%</div>
-        <div class="label-caps text-[#9AA391] mt-1">Blended CAC</div>
-      </div>
+      @foreach(config('case_studies.heygen.metrics') as $metric)
+        <div>
+          <div class="font-head text-3xl sm:text-4xl font-bold text-[#F2F5EC]">{{ $metric['value'] }}</div>
+          <div class="label-caps text-[#9AA391] mt-1">{{ $metric['label'] }}</div>
+        </div>
+      @endforeach
     </div>
 
     <!-- Challenge Section -->

@@ -120,13 +120,13 @@
       <!-- Featured Case Study Card Right -->
       <div class="md:col-span-5 glass glass--sub p-5 flex flex-col justify-between">
         <div>
-          <div class="label-caps text-[#D4F54F] mb-1">Featured Result</div>
-          <div class="font-head text-2xl font-bold text-[#F2F5EC] mt-1">4.6x ROAS</div>
+          <div class="label-caps text-[#D4F54F] mb-1">Featured campaign</div>
+          <div class="font-head text-2xl font-bold text-[#F2F5EC] mt-1">{{ config('case_studies.heygen.card_label') }}</div>
           <p class="text-xs text-[#9AA391] mt-2">Generative AI video launch deployed across 24 vetted AI creators with Whitelisted Meta & X ads.</p>
         </div>
         <div class="mt-4 pt-4 border-t border-white/10 flex items-center justify-between">
           <span class="text-xs font-mono text-[#9AA391]">HeyGen</span>
-          <a href="{{ route('work.case-study') }}" class="inline-flex items-center min-h-[36px] py-1 text-xs font-semibold text-[#D4F54F] hover:underline">View Study →</a>
+          <a href="{{ route('work.show', 'heygen') }}" class="inline-flex items-center min-h-[36px] py-1 text-xs font-semibold text-[#D4F54F] hover:underline">View Study →</a>
         </div>
       </div>
     </div>

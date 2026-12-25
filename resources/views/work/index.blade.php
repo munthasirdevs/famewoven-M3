@@ -3,73 +3,6 @@
 @section('title', 'Case Studies & Tracked Creator Results — Famewoven')
 @section('description', 'Verified case studies and commercial performance data for high-growth AI and tech companies on X.')
 
-@section('schema')
-<script type="application/ld+json">
-{
-    "@@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "Organization",
-        "@id": "https://famewoven.com/#organization",
-        "name": "Famewoven",
-        "url": "https://famewoven.com/",
-        "logo": {
-          "@type": "ImageObject",
-          "@id": "https://famewoven.com/#logo",
-          "url": "{{ asset('images/namelogo.png') }}",
-          "contentUrl": "{{ asset('images/namelogo.png') }}",
-          "caption": "Famewoven Logo"
-        },
-        "image": "{{ asset('images/namelogo.png') }}",
-        "description": "Famewoven is an elite creator marketing infrastructure agency that weaves AI, SaaS, and tech brands into creator culture with verifiable balance-sheet proof.",
-        "founder": {
-          "@id": "https://famewoven.com/#person"
-        },
-        "address": {
-          "@type": "PostalAddress",
-          "addressLocality": "Dhaka",
-          "addressCountry": "BD"
-        },
-        "sameAs": [
-          "https://x.com/famewoven",
-          "https://www.linkedin.com/company/famewoven"
-        ]
-      },
-      {
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          {
-            "@type": "ListItem",
-            "position": 1,
-            "name": "Home",
-            "item": "https://famewoven.com/"
-          },
-          {
-            "@type": "ListItem",
-            "position": 2,
-            "name": "Work",
-            "item": "{{ route('work.index') }}"
-          }
-        ]
-      },
-      {
-        "@type": "CollectionPage",
-        "@id": "{{ route('work.index') }}#webpage",
-        "url": "{{ route('work.index') }}",
-        "name": "Case Studies & Work — Famewoven",
-        "isPartOf": {
-          "@id": "https://famewoven.com/#website"
-        },
-        "about": {
-          "@id": "https://famewoven.com/#organization"
-        },
-        "description": "Portfolio of verified creator marketing campaigns for top AI and technology companies."
-      }
-    ]
-  }
-</script>
-@endsection
-
 @section('content')
 <div class="pt-36 pb-24 px-6 sm:px-10 lg:px-16 max-w-[1280px] mx-auto">
 <!-- Hero Title -->
@@ -81,25 +14,25 @@
 
     <!-- Filter Chips (AI Tools & Platforms) -->
     <div class="flex flex-wrap items-center gap-2 mb-16" id="work-filters">
-      <button data-filter="all" class="filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold bg-[#D4F54F] text-[#101210] border border-[#D4F54F] transition-all">All Companies</button>
-      <button data-filter="video" class="filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all">AI Video</button>
-      <button data-filter="adtech" class="filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all">Automation & AdTech</button>
-      <button data-filter="creative" class="filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all">Creative AI</button>
-      <button data-filter="productivity" class="filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all">Productivity & Search</button>
+      <button type="button" aria-pressed="true" data-filter="all" class="filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold bg-[#D4F54F] text-[#101210] border border-[#D4F54F] transition-all">All Companies</button>
+      <button type="button" aria-pressed="false" data-filter="video" class="filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all">AI Video</button>
+      <button type="button" aria-pressed="false" data-filter="adtech" class="filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all">Automation & AdTech</button>
+      <button type="button" aria-pressed="false" data-filter="creative" class="filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all">Creative AI</button>
+      <button type="button" aria-pressed="false" data-filter="productivity" class="filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all">Productivity & Search</button>
     </div>
 
     <!-- Grid of Metric Cards: Exclusively the 7 Featured AI Companies -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-24" id="case-studies-grid">
       
       <!-- Company 1: HeyGen -->
-      <a href="{{ route('work.case-study') }}" class="case-study-card glass glass--lift p-8 flex flex-col justify-between group transition-all" data-category="video" data-cursor-view="true">
+      <a href="{{ route('work.show', 'heygen') }}" class="case-study-card glass glass--lift p-8 flex flex-col justify-between group transition-all" data-category="video" data-cursor-view="true">
         <div>
           <div class="flex items-center justify-between mb-8">
             <span class="label-caps text-[#D4F54F]">Generative AI Video</span>
             <span class="font-mono text-xs text-[#9AA391]">4-Week Sprint</span>
           </div>
           <div class="font-head text-4xl sm:text-5xl font-bold text-[#F2F5EC] group-hover:text-[#D4F54F] transition-colors mb-4">
-            4.6x ROAS
+            {{ config('case_studies.heygen.card_label') }}
           </div>
           <p class="text-sm text-[#9AA391] leading-relaxed">
             Multi-creator product demo campaign across 24 AI educators & tech founders demonstrating real-time avatar translation and workflow automation.
@@ -112,7 +45,7 @@
       </a>
 
       <!-- Company 2: higgsfield -->
-      <a href="{{ route('work.case-study') }}" class="case-study-card glass glass--lift p-8 flex flex-col justify-between group transition-all" data-category="video" data-cursor-view="true">
+      <a href="{{ route('work.show', 'higgsfield') }}" class="case-study-card glass glass--lift p-8 flex flex-col justify-between group transition-all" data-category="video" data-cursor-view="true">
         <div>
           <div class="flex items-center justify-between mb-8">
             <span class="label-caps text-[#D4F54F]">Cinematic AI Video</span>
@@ -132,7 +65,7 @@
       </a>
 
       <!-- Company 3: omneky -->
-      <a href="{{ route('work.case-study') }}" class="case-study-card glass glass--lift p-8 flex flex-col justify-between group transition-all" data-category="adtech" data-cursor-view="true">
+      <a href="{{ route('work.show', 'omneky') }}" class="case-study-card glass glass--lift p-8 flex flex-col justify-between group transition-all" data-category="adtech" data-cursor-view="true">
         <div>
           <div class="flex items-center justify-between mb-8">
             <span class="label-caps text-[#D4F54F]">AI Ad Generation</span>
@@ -152,7 +85,7 @@
       </a>
 
       <!-- Company 4: imagineart -->
-      <a href="{{ route('work.case-study') }}" class="case-study-card glass glass--lift p-8 flex flex-col justify-between group transition-all" data-category="creative" data-cursor-view="true">
+      <a href="{{ route('work.show', 'imagineart') }}" class="case-study-card glass glass--lift p-8 flex flex-col justify-between group transition-all" data-category="creative" data-cursor-view="true">
         <div>
           <div class="flex items-center justify-between mb-8">
             <span class="label-caps text-[#D4F54F]">Creative AI & Art</span>
@@ -172,7 +105,7 @@
       </a>
 
       <!-- Company 5: flot.ai -->
-      <a href="{{ route('work.case-study') }}" class="case-study-card glass glass--lift p-8 flex flex-col justify-between group transition-all" data-category="productivity" data-cursor-view="true">
+      <a href="{{ route('work.show', 'flot-ai') }}" class="case-study-card glass glass--lift p-8 flex flex-col justify-between group transition-all" data-category="productivity" data-cursor-view="true">
         <div>
           <div class="flex items-center justify-between mb-8">
             <span class="label-caps text-[#D4F54F]">AI Copilot & Desktop</span>
@@ -192,7 +125,7 @@
       </a>
 
       <!-- Company 6: skywork -->
-      <a href="{{ route('work.case-study') }}" class="case-study-card glass glass--lift p-8 flex flex-col justify-between group transition-all" data-category="productivity" data-cursor-view="true">
+      <a href="{{ route('work.show', 'skywork') }}" class="case-study-card glass glass--lift p-8 flex flex-col justify-between group transition-all" data-category="productivity" data-cursor-view="true">
         <div>
           <div class="flex items-center justify-between mb-8">
             <span class="label-caps text-[#D4F54F]">Deep Research AI</span>
@@ -212,7 +145,7 @@
       </a>
 
       <!-- Company 7: Sintra.ai -->
-      <a href="{{ route('work.case-study') }}" class="case-study-card glass glass--lift p-8 flex flex-col justify-between group transition-all" data-category="adtech" data-cursor-view="true">
+      <a href="{{ route('work.show', 'sintra-ai') }}" class="case-study-card glass glass--lift p-8 flex flex-col justify-between group transition-all" data-category="adtech" data-cursor-view="true">
         <div>
           <div class="flex items-center justify-between mb-8">
             <span class="label-caps text-[#D4F54F]">AI Automation Bots</span>
@@ -245,6 +178,7 @@
 
             // Active button styles
             filterBtns.forEach(b => {
+              b.setAttribute('aria-pressed', b === this ? 'true' : 'false');
               b.className = 'filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all';
             });
             this.className = 'filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold bg-[#D4F54F] text-[#101210] border border-[#D4F54F] transition-all';
