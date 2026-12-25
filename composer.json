@@ -7,13 +7,16 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "bacon/bacon-qr-code": "3.*",
         "brick/math": "^1.0",
+        "firebase/php-jwt": "7.*",
         "laravel/framework": "^13.0",
         "laravel/passkeys": "0.3.0",
         "laravel/tinker": "^3.0",
         "league/commonmark": "^2.8",
         "open-telemetry/exporter-otlp": "^1.7",
         "open-telemetry/sdk": "^1.19",
+        "spomky-labs/otphp": "11.*",
         "symfony/html-sanitizer": "^7.4 || ^8.0"
     },
     "require-dev": {
