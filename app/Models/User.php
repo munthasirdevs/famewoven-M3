@@ -59,7 +59,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'authenticator_secret' => 'encrypted',
             'authenticator_last_step' => 'integer',
-            'is_designated_owner' => 'boolean',
+            'staff_pages' => 'array',
         ];
     }
 
@@ -83,22 +83,12 @@ class User extends Authenticatable
     /**
      * Role definitions
      */
-    public const ROLE_SUPER_ADMIN = 'super_admin';
-
     public const ROLE_ADMIN = 'admin';
-
-    public const ROLE_EDITOR = 'editor';
-
-    public const ROLE_VIEWER = 'viewer';
+    public const ROLE_STAFF = 'staff';
 
     public static function roles(): array
     {
-        return [
-            self::ROLE_SUPER_ADMIN => 'Super Admin',
-            self::ROLE_ADMIN => 'Admin',
-            self::ROLE_EDITOR => 'Editor',
-            self::ROLE_VIEWER => 'Viewer',
-        ];
+        return [self::ROLE_STAFF => 'Staff', self::ROLE_ADMIN => 'Admin'];
     }
 
     /**
@@ -109,46 +99,20 @@ class User extends Authenticatable
         return $this->memberships()->inDefaultWorkspace()->whereIn('role', (array) $roles)->exists();
     }
 
-    public function isSuperAdmin(): bool
+    public static function activeAdministrators(): Builder
     {
-        return $this->hasRole(self::ROLE_SUPER_ADMIN);
-    }
-
-    public function isDesignatedOwner(): bool
-    {
-        return $this->isActive()
-            && $this->isSuperAdmin()
-            && (bool) ($this->getAttribute('is_designated_owner') ?? false);
-    }
-
-    public static function designatedOwnersCount(): int
-    {
-        if (! \Illuminate\Support\Facades\Schema::hasColumn('users', 'is_designated_owner')) {
-            return 0;
-        }
-
-        return static::query()
-            ->where('status', AccountStatus::Active->value)
-            ->where('is_designated_owner', true)
-            ->whereHas('memberships', fn (Builder $query) => $query
-                ->inDefaultWorkspace()
-                ->where('role', self::ROLE_SUPER_ADMIN))
-            ->count();
+        return static::query()->where('status', AccountStatus::Active->value)
+            ->whereHas('memberships', fn (Builder $query) => $query->inDefaultWorkspace()->where('role', self::ROLE_ADMIN));
     }
 
     public function isAdmin(): bool
     {
-        return $this->hasRole([self::ROLE_SUPER_ADMIN, self::ROLE_ADMIN]);
+        return $this->hasRole(self::ROLE_ADMIN);
     }
 
-    public function isEditor(): bool
+    public function hasPage(string $key): bool
     {
-        return $this->hasRole(self::ROLE_EDITOR);
-    }
-
-    public function isViewer(): bool
-    {
-        return $this->hasRole(self::ROLE_VIEWER);
+        return in_array($key, $this->staff_pages ?? [], true);
     }
 
     public function canManageUsers(): bool
@@ -163,7 +127,7 @@ class User extends Authenticatable
 
     public function canManageSubmissions(): bool
     {
-        return $this->hasRole([self::ROLE_SUPER_ADMIN, self::ROLE_ADMIN, self::ROLE_EDITOR]);
+        return $this->isAdmin() || ($this->hasRole(self::ROLE_STAFF) && $this->hasPage('edit-intake'));
     }
 
     /**
@@ -188,85 +152,22 @@ class User extends Authenticatable
      */
     public function effectivePermissionsFor(array $roles): array
     {
-        $permissions = [];
-        foreach ($roles as $role) {
-            $this->addRolePermissions((string) $role, $permissions);
+        if (in_array(self::ROLE_ADMIN, $roles, true)) {
+            return array_fill_keys(['view-all-records', 'manage-users', 'manage-general-settings', 'view-work',
+                'create-work', 'access-finance', 'manage-integrations', 'access-god-settings'], true);
+        }
+        if (! in_array(self::ROLE_STAFF, $roles, true)) {
+            return [];
         }
 
-        return $this->validatePermissionCombination($roles, $permissions);
+        return array_filter([
+            'view-work' => $this->hasPage('projects'),
+            'create-work' => $this->hasPage('projects') && $this->hasPage('create-work'),
+            'view-assigned-tasks' => $this->hasPage('projects'),
+            'access-finance' => $this->hasPage('finance'),
+        ]);
     }
 
-    /**
-     * Add permissions for a specific role.
-     */
-    protected function addRolePermissions(string $role, array &$permissions): void
-    {
-        $rolePermissions = match ($role) {
-            self::ROLE_SUPER_ADMIN => [
-                'view-all-records' => true,
-                'manage-users' => true,
-                'manage-general-settings' => true,
-                'view-work' => true,
-                'create-work' => true,
-                'access-finance' => true,
-                'manage-integrations' => true,
-            ],
-            self::ROLE_ADMIN => [
-                'view-all-records' => true,
-                'manage-users' => true,
-                'manage-general-settings' => true,
-                'view-work' => true,
-                'create-work' => true,
-            ],
-            self::ROLE_EDITOR => [
-                'view-work' => true,
-                'create-work' => true,
-                'view-assigned-tasks' => true,
-                'edit-own-work' => true,
-            ],
-            self::ROLE_VIEWER => [
-                'view-work' => true,
-                'view-own-work' => true,
-            ],
-            default => [],
-        };
-
-        foreach ($rolePermissions as $perm => $value) {
-            if ($value === true) {
-                $permissions[$perm] = true;
-            }
-        }
-    }
-
-    /**
-     * Enforce explicit denial rules and prevent role-overlap ambiguity from granting
-     * financial approval or system ownership unintentionally.
-     */
-    protected function validatePermissionCombination(array $roles, array $permissions): array
-    {
-        $isSuperAdmin = in_array(self::ROLE_SUPER_ADMIN, $roles, true);
-        $hasAdmin = $isSuperAdmin || in_array(self::ROLE_ADMIN, $roles, true);
-
-        // God Settings is exclusively limited to designated active super-admin owners
-        if ($isSuperAdmin && $this->isDesignatedOwner()) {
-            $permissions['access-god-settings'] = true;
-        } else {
-            unset($permissions['access-god-settings']);
-        }
-
-        // Editors/viewers or mixed external memberships never inherit finance automatically
-        if (! $hasAdmin) {
-            unset($permissions['access-finance'], $permissions['manage-users'], $permissions['manage-general-settings']);
-        }
-
-        return $permissions;
-    }
-
-    /**
-     * Check if combined roles result in denial of expected access.
-     *
-     * @param  array<string>  $deniedPermissions  Permissions that remain denied
-     */
     public function hasEffectiveDenial(array $deniedPermissions): bool
     {
         $permissions = $this->effectivePermissions();
@@ -302,7 +203,12 @@ class User extends Authenticatable
 
     public function grantWorkspaceRole(string $role): void
     {
-        $this->changeWorkspaceRoles(fn (): bool => $this->addWorkspaceRole($role), pruneDashboard: array_key_exists($role, self::roles()));
+        if (array_key_exists($role, self::roles())) {
+            $this->replaceStaffRole($role);
+
+            return;
+        }
+        $this->changeWorkspaceRoles(fn (): bool => $this->addWorkspaceRole($role));
     }
 
     public function replaceStaffRole(string $role): void
@@ -314,12 +220,17 @@ class User extends Authenticatable
                 ->where('role', '!=', $role)
                 ->delete();
 
+            if ($removed > 0) {
+                $this->forceFill(['staff_title' => null, 'staff_pages' => null])->save();
+            }
+
             return $granted || $removed > 0;
         }, pruneDashboard: true);
     }
 
     public function removeStaffRoles(): void
     {
+        $this->forceFill(['staff_pages' => null, 'staff_title' => null])->save();
         $this->changeWorkspaceRoles(fn (): bool => $this->memberships()->inDefaultWorkspace()
             ->whereIn('role', array_keys(self::roles()))->delete() > 0, pruneDashboard: true);
     }
@@ -332,7 +243,7 @@ class User extends Authenticatable
     private function changeWorkspaceRoles(Closure $change, bool $pruneDashboard = false): void
     {
         $this->getConnection()->transaction(function () use ($change, $pruneDashboard): void {
-            $user = $this->newModelQuery()->lockForUpdate()->findOrFail($this->getKey(), [$this->getKeyName(), 'auth_epoch']);
+            $user = $this->newModelQuery()->lockForUpdate()->findOrFail($this->getKey(), [$this->getKeyName(), 'auth_epoch', 'staff_pages']);
             if (! $change()) {
                 return;
             }
@@ -369,29 +280,7 @@ class User extends Authenticatable
             return;
         }
 
-        $query->when($role === self::ROLE_VIEWER, function ($q) {
-            // Viewers can only see their own assigned work
-            $q->whereHas('memberships', fn (Builder $membership) =>
-                $membership->inDefaultWorkspace()->where('role', self::ROLE_VIEWER)
-            );
-        });
-
-        $query->when($role === self::ROLE_EDITOR, function ($q) {
-            // Editors can see assigned work plus work shared with their team
-            $q->where(function ($q) {
-                $q->whereHas('memberships', fn (Builder $membership) =>
-                    $membership->inDefaultWorkspace()->where('role', self::ROLE_EDITOR)
-                )
-                    ->orWhereHas('createdTasks', fn (Builder $task) =>
-                        $task->sharedWithTeam()
-                    );
-            });
-        });
-
-        $query->when(in_array($role, [self::ROLE_ADMIN, self::ROLE_SUPER_ADMIN], true), function ($q) {
-            // Admins and super admins have full access unless restricted
-            // No additional scope needed - they see everything
-        });
+        $query->when($role === self::ROLE_STAFF, fn ($q) => $q->whereKey($this->getKey()));
     }
 
     public function scopePrivateFiles(Builder $query): void
@@ -403,14 +292,14 @@ class User extends Authenticatable
         }
 
         // Private files remain private when their identifier is guessed or copied
-        $query->when(! in_array($role, [self::ROLE_SUPER_ADMIN], true), function ($q) {
+        $query->when($role !== self::ROLE_ADMIN, function ($q) {
             $q->where('owner_user_id', $this->getKey());
         });
     }
 
     public function staffRole(): ?string
     {
-        $validRoles = array_keys(self::roles());
+        $validRoles = [self::ROLE_ADMIN, self::ROLE_STAFF];
 
         if ($this->relationLoaded('memberships')) {
             $workspaceId = Workspace::defaultId();

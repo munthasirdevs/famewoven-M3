@@ -22,13 +22,29 @@ class UserFactory extends Factory
      *
      * @return array<string, mixed>
      */
+    public function configure(): static
+    {
+        // Reproduce pre-migration fixtures with the corresponding page grants.
+        return $this->afterMaking(function (User $user): void {
+            if (in_array($user->role, ['editor', 'viewer'], true)) {
+                $pages = ['projects', 'clients', 'applications', 'subscribers', 'traffic', 'activity', 'dashboard'];
+                if ($user->role === 'editor') {
+                    $pages[] = 'create-work';
+                    $pages[] = 'edit-intake';
+                }
+                $user->staff_pages = $pages;
+                $user->role = User::ROLE_STAFF;
+            }
+        });
+    }
+
     public function definition(): array
     {
         return [
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
             'email_verified_at' => now(),
-            'role' => User::ROLE_VIEWER,
+            'role' => User::ROLE_STAFF,
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
         ];
