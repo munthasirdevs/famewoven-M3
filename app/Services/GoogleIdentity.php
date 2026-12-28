@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\Portal;
 use Firebase\JWT\JWK;
 use Firebase\JWT\JWT;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
@@ -21,6 +22,12 @@ final class GoogleIdentity
     private const TOKEN = 'https://oauth2.googleapis.com/token';
 
     public static function enabled(): bool
+    {
+        return (request()->attributes->get('page_policy')['google_sign_in'] ?? false) === true
+            && self::configured();
+    }
+
+    public static function configured(): bool
     {
         $url = config('services.google.redirect');
         $origin = rtrim(config('app.url'), '/');
@@ -68,9 +75,17 @@ final class GoogleIdentity
         ], '', '&', PHP_QUERY_RFC3986);
     }
 
+    private function googleRequest(): PendingRequest
+    {
+        $bundle = config('services.google.ca_bundle');
+
+        return Http::acceptJson()->withoutRedirecting()->connectTimeout(3)
+            ->withOptions(['verify' => is_string($bundle) && trim($bundle) !== '' ? $bundle : true]);
+    }
+
     public function exchange(#[\SensitiveParameter] string $code, #[\SensitiveParameter] string $verifier, string $nonce): string
     {
-        $token = Http::asForm()->acceptJson()->withoutRedirecting()->connectTimeout(3)->timeout(8)
+        $token = $this->googleRequest()->asForm()->timeout(8)
             ->post(self::TOKEN, [
                 'grant_type' => 'authorization_code',
                 'code' => $code,
@@ -113,7 +128,7 @@ final class GoogleIdentity
         $set = Cache::get('google.oidc.jwks');
         if (! is_array($set) || (! in_array($kid, array_column($set['keys'], 'kid'), true)
             && Cache::add('google.oidc.refresh', true, 30))) {
-            $response = Http::acceptJson()->withoutRedirecting()->connectTimeout(3)->timeout(5)->get(self::CERTS)->throw();
+            $response = $this->googleRequest()->timeout(5)->get(self::CERTS)->throw();
             $set = ['keys' => array_values(array_filter($response->json('keys'), static fn ($key) => ($key['kty'] ?? null) === 'RSA' && ($key['alg'] ?? null) === 'RS256' && ($key['use'] ?? null) === 'sig'
             ))];
             $keys = JWK::parseKeySet($set);

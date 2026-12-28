@@ -39,6 +39,7 @@ return [
         'enabled' => env('GOOGLE_AUTH_ENABLED', false),
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'ca_bundle' => env('GOOGLE_CA_BUNDLE'),
         'redirect' => env('GOOGLE_REDIRECT_URI', rtrim(env('APP_URL', 'http://localhost'), '/').'/auth/google/callback'),
         'site_verification' => env('GOOGLE_SITE_VERIFICATION'),
     ],
