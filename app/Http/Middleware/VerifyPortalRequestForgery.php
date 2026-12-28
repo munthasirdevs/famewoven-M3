@@ -19,7 +19,7 @@ class VerifyPortalRequestForgery extends PreventRequestForgery
             throw new TokenMismatchException('CSRF token mismatch.');
         }
 
-        $approvedOrigins = $this->approvedOrigins();
+        $approvedOrigins = $this->approvedOrigins($request->getSchemeAndHttpHost());
 
         foreach (['Origin', 'Referer'] as $header) {
             if (! $request->headers->has($header)) {
@@ -44,7 +44,7 @@ class VerifyPortalRequestForgery extends PreventRequestForgery
     }
 
     /** @return list<string> */
-    private function approvedOrigins(): array
+    private function approvedOrigins(string $servingOrigin): array
     {
         $configured = array_values(array_filter(array_map($this->normalizeOrigin(...), [
             config('app.url'),
@@ -57,6 +57,14 @@ class VerifyPortalRequestForgery extends PreventRequestForgery
 
         $loopbacks = ['localhost', '127.0.0.1', '[::1]'];
         $expanded = $configured;
+        $localOrigin = $this->normalizeOrigin($servingOrigin, true);
+        // Artisan may select a different port when the configured port is busy.
+        // Only trust the actual loopback origin, never an arbitrary Origin header.
+        if ($localOrigin !== null
+            && in_array(parse_url((string) config('app.url'), PHP_URL_HOST), $loopbacks, true)
+            && in_array(parse_url($localOrigin, PHP_URL_HOST), $loopbacks, true)) {
+            $expanded[] = $localOrigin;
+        }
 
         foreach ($configured as $origin) {
             $host = parse_url($origin, PHP_URL_HOST);
