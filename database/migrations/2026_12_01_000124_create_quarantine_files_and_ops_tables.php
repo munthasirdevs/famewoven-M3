@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('workspace_files', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignId('workspace_id')->constrained('workspaces')->cascadeOnDelete();
-            $table->string('entity_type', 32); // document | work_task | form_response | finance_expense | invoice
+            $table->string('entity_type', 32); // work_task | finance_expense | invoice
             $table->string('entity_id', 64);
             $table->foreignId('uploaded_by_user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('original_name', 255);

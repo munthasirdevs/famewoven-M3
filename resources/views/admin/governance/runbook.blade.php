@@ -35,7 +35,7 @@
                 @csrf
                 <select name="entity_type" class="w-full rounded border border-[#262E22] bg-[#080A07] px-2.5 py-1.5 text-[#F2F5EC]">
                     <option value="work_task">Work Task Attachment</option>
-                    <option value="document">Document Attachment</option>
+                    <option value="invoice">Invoice attachment</option>
                     <option value="finance_expense">Finance Evidence</option>
                 </select>
                 <input name="entity_id" type="text" required placeholder="Linked Record ID" class="w-full rounded border border-[#262E22] bg-[#080A07] px-2.5 py-1.5 text-[#F2F5EC]">

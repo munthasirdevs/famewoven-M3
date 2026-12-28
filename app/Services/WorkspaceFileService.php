@@ -23,9 +23,6 @@ class WorkspaceFileService
 
     public function __construct(
         private readonly OperationalMonitorService $monitor,
-        private readonly DocumentService $documents,
-        private readonly SheetService $sheets,
-        private readonly FormBuilderService $forms,
     ) {}
 
     /** @return Collection<int, stdClass> */
@@ -159,21 +156,10 @@ class WorkspaceFileService
     private function authorizeLinkedEntity(User $actor, int $workspace, string $type, string $id): void
     {
         match ($type) {
-            'document' => $this->documents->authorizeDocument($actor, $id),
-            'sheet' => $this->sheets->authorizeWorkbook($actor, $id),
-            'form_response' => $this->authorizeFormResponse($actor, $id),
             'work_task' => $this->authorizeWorkTask($actor, $workspace, $id),
             'finance_expense', 'invoice' => $this->authorizeFinanceRecord($actor, $workspace, $type, $id),
             default => abort(404),
         };
-    }
-
-    private function authorizeFormResponse(User $actor, string $id): void
-    {
-        $formId = DB::table('form_responses')->where('id', $id)->whereNull('deleted_at')->value('form_id');
-        abort_if($formId === null, 404);
-
-        $this->forms->authorizeForm($actor, $formId, requireResponseAccess: true);
     }
 
     private function authorizeWorkTask(User $actor, int $workspace, string $id): void

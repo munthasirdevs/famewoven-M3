@@ -36,7 +36,7 @@ class SpreadsheetCsv
         }, $filename, ['Content-Type' => 'text/csv']);
     }
 
-    private static function cell(string|int|float|bool|null $value): string|int|float|bool|null
+    public static function cell(string|int|float|bool|null $value): string|int|float|bool|null
     {
         // Treat malformed UTF-8 as text too when the prefix check cannot classify it.
         if (is_string($value) && preg_match(self::UNSAFE_TEXT_PREFIX, $value) !== 0) {

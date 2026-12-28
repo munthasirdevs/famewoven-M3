@@ -16,7 +16,7 @@ class SecurityHeaders
 
         if ($response->getStatusCode() >= 400 || $request->routeIs(
             'admin.*', 'portal.*', 'password.*', 'onboarding.*', 'mfa.*', 'google.*', 'security.*',
-            'forms.public.*', 'documents.shared', 'invoices.shared', 'privacy.*', 'telemetry.*', 'traffic.*'
+            'invoices.shared', 'privacy.*', 'telemetry.*', 'traffic.*'
         )) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
         }

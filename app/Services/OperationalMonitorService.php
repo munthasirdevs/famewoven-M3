@@ -76,9 +76,6 @@ class OperationalMonitorService
             'users' => DB::table('users')->count(),
             'work_projects' => DB::table('work_projects')->count(),
             'invoices' => DB::table('invoices')->count(),
-            'forms' => DB::table('forms')->count(),
-            'sheet_workbooks' => DB::table('sheet_workbooks')->count(),
-            'documents' => DB::table('documents')->count(),
             'finance_journals' => DB::table('finance_journals')->count(),
         ];
 
