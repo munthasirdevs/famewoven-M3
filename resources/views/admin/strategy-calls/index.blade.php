@@ -16,11 +16,11 @@
       <h2 class="font-head text-2xl font-bold text-[#F2F5EC]">Strategy inquiries</h2>
     </div>
     <div class="flex items-center gap-3">
-      <a href="{{ route('admin.strategy-calls.export', $exportParameters) }}"
+      @if (\App\Support\PageAccess::visible('admin.strategy-calls.export'))<a href="{{ route('admin.strategy-calls.export', $exportParameters) }}"
         class="glass px-4 py-2.5 rounded-xl text-xs font-mono text-[#F2F5EC] hover:text-[#D4F54F] border border-white/10 flex items-center gap-2 transition-colors">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
         <span>Export CSV</span>
-      </a>
+      </a>@endif
     </div>
   </div>
 
@@ -41,26 +41,26 @@
     
     <!-- Status Filter Pills -->
     <div class="flex flex-wrap items-center gap-2">
-      <a href="{{ route('admin.strategy-calls.index', array_merge(request()->except(['status', 'page']), ['status' => 'all'])) }}"
+      @if (\App\Support\PageAccess::visible('admin.strategy-calls.index'))<a href="{{ route('admin.strategy-calls.index', array_merge(request()->except(['status', 'page']), ['status' => 'all'])) }}"
         class="px-3.5 py-1.5 rounded-full text-xs font-mono transition-colors {{ (!request('status') || request('status') === 'all') ? 'bg-[#D4F54F] text-[#101210] font-bold' : 'text-[#9AA391] hover:text-[#F2F5EC] bg-white/[0.04]' }}">
         All ({{ $counts['all'] }})
-      </a>
-      <a href="{{ route('admin.strategy-calls.index', array_merge(request()->except(['status', 'page']), ['status' => 'pending'])) }}"
+      </a>@endif
+      @if (\App\Support\PageAccess::visible('admin.strategy-calls.index'))<a href="{{ route('admin.strategy-calls.index', array_merge(request()->except(['status', 'page']), ['status' => 'pending'])) }}"
         class="px-3.5 py-1.5 rounded-full text-xs font-mono transition-colors {{ request('status') === 'pending' ? 'bg-amber-500 text-[#101210] font-bold' : 'text-amber-400 bg-amber-500/10 border border-amber-500/20' }}">
         Pending ({{ $counts['pending'] }})
-      </a>
-      <a href="{{ route('admin.strategy-calls.index', array_merge(request()->except(['status', 'page']), ['status' => 'reviewed'])) }}"
+      </a>@endif
+      @if (\App\Support\PageAccess::visible('admin.strategy-calls.index'))<a href="{{ route('admin.strategy-calls.index', array_merge(request()->except(['status', 'page']), ['status' => 'reviewed'])) }}"
         class="px-3.5 py-1.5 rounded-full text-xs font-mono transition-colors {{ request('status') === 'reviewed' ? 'bg-cyan-500 text-[#101210] font-bold' : 'text-cyan-400 bg-cyan-500/10 border border-cyan-500/20' }}">
         Reviewed ({{ $counts['reviewed'] }})
-      </a>
-      <a href="{{ route('admin.strategy-calls.index', array_merge(request()->except(['status', 'page']), ['status' => 'contacted'])) }}"
+      </a>@endif
+      @if (\App\Support\PageAccess::visible('admin.strategy-calls.index'))<a href="{{ route('admin.strategy-calls.index', array_merge(request()->except(['status', 'page']), ['status' => 'contacted'])) }}"
         class="px-3.5 py-1.5 rounded-full text-xs font-mono transition-colors {{ request('status') === 'contacted' ? 'bg-[#D4F54F] text-[#101210] font-bold' : 'text-[#D4F54F] bg-[#D4F54F]/10 border border-[#D4F54F]/20' }}">
         Contacted ({{ $counts['contacted'] }})
-      </a>
-      <a href="{{ route('admin.strategy-calls.index', array_merge(request()->except(['status', 'page']), ['status' => 'closed'])) }}"
+      </a>@endif
+      @if (\App\Support\PageAccess::visible('admin.strategy-calls.index'))<a href="{{ route('admin.strategy-calls.index', array_merge(request()->except(['status', 'page']), ['status' => 'closed'])) }}"
         class="px-3.5 py-1.5 rounded-full text-xs font-mono transition-colors {{ request('status') === 'closed' ? 'bg-white/30 text-white font-bold' : 'text-[#9AA391] bg-white/[0.04]' }}">
         Closed ({{ $counts['closed'] }})
-      </a>
+      </a>@endif
     </div>
 
     <!-- Search input -->
@@ -86,7 +86,7 @@
         Filter
       </button>
       @if(request('search'))
-      <a href="{{ route('admin.strategy-calls.index', request()->except(['search', 'page'])) }}" class="text-xs text-[#9AA391] hover:text-white font-mono">✕ Clear</a>
+      @if (\App\Support\PageAccess::visible('admin.strategy-calls.index'))<a href="{{ route('admin.strategy-calls.index', request()->except(['search', 'page'])) }}" class="text-xs text-[#9AA391] hover:text-white font-mono">✕ Clear</a>@endif
       @endif
     </form>
   </div>
@@ -138,11 +138,11 @@
               <span class="text-[10px]">{{ $call->created_at->format('h:i A') }}</span>
             </td>
             <td class="py-4 px-6 text-right">
-              <a href="{{ route('admin.strategy-calls.show', ['strategyCall' => $call] + $recordParameters) }}" data-review-record-link
+              @if (\App\Support\PageAccess::visible('admin.strategy-calls.show'))<a href="{{ route('admin.strategy-calls.show', ['strategyCall' => $call] + $recordParameters) }}" data-review-record-link
                 class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-[#D4F54F] hover:text-[#101210] text-[#F2F5EC] font-mono text-xs font-semibold transition-all">
                 <span>Review</span>
                 <span>→</span>
-              </a>
+              </a>@endif
             </td>
           </tr>
           @empty

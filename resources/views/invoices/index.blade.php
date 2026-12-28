@@ -12,11 +12,15 @@
     @if ($invoiceAudience === 'staff')
       <x-billing-heading title="Invoice register">
         <div class="billing-heading-actions">
-          @can('manage-invoice-drafts')
+          @php($canDraft = Gate::allows('manage-invoice-drafts') && \App\Support\PageAccess::visible('admin.invoice-drafts.index'))
+          @php($canExpense = Gate::allows('access-finance') && \App\Support\PageAccess::visible('admin.finance.section.expenses'))
+          @if ($canDraft)
             <a class="workspace-action" href="{{ route('admin.invoice-drafts.index') }}">Drafts</a>
-          @endcan
+          @endif
+          @if ($canDraft || $canExpense)
           <a class="workspace-action workspace-action--primary"
-            href="{{ route('admin.invoices.create', $entryType === 'expense' || Gate::denies('manage-invoice-drafts') ? ['entry_type' => 'expense'] : []) }}">New entry</a>
+            href="{{ route('admin.invoices.create', $canExpense && ($entryType === 'expense' || ! $canDraft) ? ['entry_type' => 'expense'] : []) }}">New entry</a>
+          @endif
         </div>
       </x-billing-heading>
       @if ($errors->any())

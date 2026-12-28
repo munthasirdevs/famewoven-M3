@@ -9,7 +9,7 @@
           $expensePending = in_array($expense->status, ['draft', 'submitted', 'approved'], true);
           $needsApprovalReason = $expense->requires_dual_approval && (int) $expense->submitted_by === (int) auth()->id();
           $canComplete = in_array($expense->status, ['draft', 'submitted'], true)
-            && (! $needsApprovalReason || auth()->user()->isDesignatedOwner());
+            && (! $needsApprovalReason || auth()->user()->isAdmin());
           $expenseStatus = match (true) {
             $expense->status === 'posted' => 'Paid',
             $expensePending => 'Pending',

@@ -18,13 +18,13 @@
         <p>Track projects, deadlines, and team workload.</p>
       </div>
       <div class="work-actions">
-        <a class="workspace-action" href="{{ route('admin.work.tasks.index', ['view' => 'board']) }}">
+        @if (\App\Support\PageAccess::visible('admin.work.tasks.index'))<a class="workspace-action" href="{{ route('admin.work.tasks.index', ['view' => 'board']) }}">
           @include('admin.work.icon', ['icon' => 'board']) Open task board
-        </a>
+        </a>@endif
         @if ($canCreateProject)
-          <a class="workspace-action workspace-action--primary" href="{{ route('admin.work.projects.create') }}">
+          @if (\App\Support\PageAccess::visible('admin.work.projects.create'))<a class="workspace-action workspace-action--primary" href="{{ route('admin.work.projects.create') }}">
             @include('admin.work.icon', ['icon' => 'plus']) New project
-          </a>
+          </a>@endif
         @endif
       </div>
     </header>
@@ -38,10 +38,10 @@
             <span class="work-ui-count">{{ $projects->total() }}</span>
           </div>
           <nav class="work-ui-tabs" aria-label="Project views">
-            <a href="{{ route('admin.work.index') }}" data-work-project-state-link="current"
-              @unless ($showArchived) aria-current="page" @endunless>Current</a>
-            <a href="{{ route('admin.work.index', ['project_state' => 'archived']) }}" data-work-project-state-link="archived"
-              @if ($showArchived) aria-current="page" @endif>Archived</a>
+            @if (\App\Support\PageAccess::visible('admin.work.index'))<a href="{{ route('admin.work.index') }}" data-work-project-state-link="current"
+              @unless ($showArchived) aria-current="page" @endunless>Current</a>@endif
+            @if (\App\Support\PageAccess::visible('admin.work.index'))<a href="{{ route('admin.work.index', ['project_state' => 'archived']) }}" data-work-project-state-link="archived"
+              @if ($showArchived) aria-current="page" @endif>Archived</a>@endif
           </nav>
           @if ($projects->isEmpty())
             @if ($projects->total() > 0)
@@ -57,12 +57,12 @@
               @foreach ($projects as $project)
                 @php($listedState = \App\Support\WorkProjectLifecycle::state($project))
                 <li>
-                  <a class="work-ui-list-item work-ui-project" href="{{ route('admin.work.projects.show', ['project' => $project->id]) }}">
+                  @if (\App\Support\PageAccess::visible('admin.work.projects.show'))<a class="work-ui-list-item work-ui-project" href="{{ route('admin.work.projects.show', ['project' => $project->id]) }}">
                     <span class="work-ui-icon-tile">@include('admin.work.icon', ['icon' => 'projects'])</span>
                     <span><strong>{{ $project->title }}</strong><small>Owner {{ $project->owner_name ?? 'Unavailable' }}</small></span>
                     <span class="work-ui-badge" data-work-project-state="{{ $listedState }}">{{ ucfirst($listedState) }}</span>
                     @include('admin.work.icon', ['icon' => 'arrow'])
-                  </a>
+                  </a>@endif
                 </li>
               @endforeach
             </ul>
@@ -77,8 +77,8 @@
     </div>
 
     <div class="work-actions work-ui-footer">
-      <a class="work-link" href="{{ route('admin.work.tasks.index') }}">Browse all tasks</a>
-      <a class="work-link" href="{{ route('admin.work.presence.settings') }}" data-work-presence-settings-link>Availability settings</a>
+      @if (\App\Support\PageAccess::visible('admin.work.tasks.index'))<a class="work-link" href="{{ route('admin.work.tasks.index') }}">Browse all tasks</a>@endif
+      @if (\App\Support\PageAccess::visible('admin.work.presence.settings'))<a class="work-link" href="{{ route('admin.work.presence.settings') }}" data-work-presence-settings-link>Availability settings</a>@endif
     </div>
   </div>
 @endsection

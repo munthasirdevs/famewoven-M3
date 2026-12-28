@@ -14,7 +14,7 @@
     <span class="finance-chip" data-finance-status="{{ $expense->status }}">{{ \Illuminate\Support\Str::headline($expense->status) }}</span>
     @if (in_array($expense->status, ['draft', 'submitted'], true))
       @php($needsIndependentApproval = $expense->requires_dual_approval && (int) $expense->submitted_by === (int) auth()->id())
-      @if ($needsIndependentApproval && ! auth()->user()->isDesignatedOwner())
+      @if ($needsIndependentApproval && ! auth()->user()->isAdmin())
         <span class="finance-muted">Needs a second approver</span>
       @else
         <form class="finance-actions" method="POST" action="{{ route('admin.finance.expenses.approve', $expense->id) }}">

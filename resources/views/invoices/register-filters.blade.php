@@ -18,7 +18,8 @@
       <span class="billing-filter-label">Entry type</span>
       <nav class="finance-tabs finance-ranges" aria-label="Filter by entry type">
         @foreach (['income' => 'Income', 'expense' => 'Expense'] as $key => $label)
-          @php($typeContext = $key === 'expense' ? \Illuminate\Support\Arr::except($filterContext, ['client', 'project', 'state']) : $filterContext)
+          @continue($key === 'expense' && (! Gate::allows('access-finance') || ! \App\Support\PageAccess::visible('admin.finance.section.expenses')))
+    @php($typeContext = $key === 'expense' ? \Illuminate\Support\Arr::except($filterContext, ['client', 'project', 'state']) : $filterContext)
           <a href="{{ route('admin.invoices.index', [...$typeContext, 'entry_type' => $key]) }}"
             @if ($entryType === $key) aria-current="true" @endif>{{ $label }}</a>
         @endforeach

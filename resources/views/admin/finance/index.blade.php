@@ -26,7 +26,8 @@
       <x-billing-entry />
     </x-billing-heading>
     <nav class="finance-tabs finance-section-nav" aria-label="Finance sections">
-      @foreach (['overview', 'income', 'expenses', 'pending', 'reports'] as $key)
+      @foreach (array_keys($sections) as $key)
+        @continue(! \App\Support\PageAccess::visible('admin.finance.section.'.$key))
         <a href="{{ $key === 'overview' ? route('admin.finance.index', $currencyQuery) : route('admin.finance.section', ['section' => $key, ...$currencyQuery]) }}"
           @if ($section === $key) aria-current="page" @endif>{{ $sections[$key][0] }}</a>
       @endforeach

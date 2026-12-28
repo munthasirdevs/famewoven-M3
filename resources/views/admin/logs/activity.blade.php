@@ -14,7 +14,7 @@
       <p class="text-xs text-[#9AA391] mt-1">Immutable trail of logins, inquiries, status modifications, and system events.</p>
     </div>
     <div class="flex items-center gap-3">
-      @if(in_array(auth()->user()?->staffRole(), [\App\Models\User::ROLE_SUPER_ADMIN, \App\Models\User::ROLE_ADMIN], true))
+      @if(in_array(auth()->user()?->staffRole(), [\App\Models\User::ROLE_ADMIN], true))
       <a href="{{ route('admin.logs.login-history') }}"
         class="glass px-4 py-2.5 rounded-xl text-xs font-mono text-[#D4F54F] hover:text-[#F0FFB0] border border-white/10 transition-colors">
         <span>Login History &amp; IP Rules</span>

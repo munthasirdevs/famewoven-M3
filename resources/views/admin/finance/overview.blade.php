@@ -26,7 +26,7 @@
       </div>
       <div class="finance-panel-heading">
         <p class="finance-period-date">{{ now()->format('F Y') }}</p>
-        <a class="finance-link" href="{{ $sectionUrl('periods') }}">Manage periods <span aria-hidden="true">↗</span></a>
+        @if (\App\Support\PageAccess::visible('admin.finance.section.periods'))<a class="finance-link" href="{{ $sectionUrl('periods') }}">Manage periods <span aria-hidden="true">↗</span></a>@endif
       </div>
     </section>
   </div>
@@ -34,7 +34,7 @@
   <section class="workspace-panel finance-panel finance-activity" id="finance-activity" aria-labelledby="finance-recent-heading">
     <div class="finance-panel-heading">
       <h2 id="finance-recent-heading">Recent journals</h2>
-      <a class="finance-link" href="{{ $sectionUrl('journals') }}">View all <span aria-hidden="true">↗</span></a>
+      @if (\App\Support\PageAccess::visible('admin.finance.section.journals'))<a class="finance-link" href="{{ $sectionUrl('journals') }}">View all <span aria-hidden="true">↗</span></a>@endif
     </div>
     <nav class="finance-tabs finance-ranges" aria-label="Recent journal activity">
       @foreach (['all' => 'All', 'in' => 'Cash in', 'out' => 'Cash out'] as $key => $label)
@@ -74,7 +74,7 @@
   <section class="workspace-panel finance-panel finance-ledger" aria-labelledby="finance-breakdown-heading">
     <div class="finance-panel-heading">
       <h2 id="finance-breakdown-heading">Ledger breakdown</h2>
-      <a class="finance-link" href="{{ $sectionUrl('reports') }}">View report <span aria-hidden="true">↗</span></a>
+      @if (\App\Support\PageAccess::visible('admin.finance.section.reports'))<a class="finance-link" href="{{ $sectionUrl('reports') }}">View report <span aria-hidden="true">↗</span></a>@endif
     </div>
     @if ($metrics !== [])
       @include('admin.finance.ledger-metrics', ['metrics' => $metrics])

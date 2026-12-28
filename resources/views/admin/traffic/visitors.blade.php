@@ -267,7 +267,7 @@
     @endif
   </div>
 
-  <!-- Retention & Data Rights Policy Card (Super Admin / Admin) -->
+  <!-- Retention & Data Rights Policy Card (Admin) -->
   @if(auth()->user()->isAdmin())
     <div class="glass p-6 rounded-3xl border border-white/10 space-y-5">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">

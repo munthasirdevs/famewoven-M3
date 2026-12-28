@@ -27,22 +27,22 @@
     <div class="flex flex-wrap items-center gap-3">
       <!-- Period Selector -->
       <div class="flex items-center rounded-xl bg-white/[0.03] border border-white/10 p-1 text-xs font-mono">
-        <a href="{{ route('admin.traffic.index', ['period' => 'today'] + $filterParams) }}"
+        @if (\App\Support\PageAccess::visible('admin.traffic.index'))<a href="{{ route('admin.traffic.index', ['period' => 'today'] + $filterParams) }}"
            class="px-3 py-1.5 rounded-lg transition-colors {{ $period === 'today' ? 'bg-[#D4F54F] text-[#101210] font-bold' : 'text-[#9AA391] hover:text-white' }}">
           Today
-        </a>
-        <a href="{{ route('admin.traffic.index', ['period' => '7d'] + $filterParams) }}"
+        </a>@endif
+        @if (\App\Support\PageAccess::visible('admin.traffic.index'))<a href="{{ route('admin.traffic.index', ['period' => '7d'] + $filterParams) }}"
            class="px-3 py-1.5 rounded-lg transition-colors {{ $period === '7d' ? 'bg-[#D4F54F] text-[#101210] font-bold' : 'text-[#9AA391] hover:text-white' }}">
           7 Days
-        </a>
-        <a href="{{ route('admin.traffic.index', ['period' => '30d'] + $filterParams) }}"
+        </a>@endif
+        @if (\App\Support\PageAccess::visible('admin.traffic.index'))<a href="{{ route('admin.traffic.index', ['period' => '30d'] + $filterParams) }}"
            class="px-3 py-1.5 rounded-lg transition-colors {{ $period === '30d' ? 'bg-[#D4F54F] text-[#101210] font-bold' : 'text-[#9AA391] hover:text-white' }}">
           30 Days
-        </a>
-        <a href="{{ route('admin.traffic.index', ['period' => 'all'] + $filterParams) }}"
+        </a>@endif
+        @if (\App\Support\PageAccess::visible('admin.traffic.index'))<a href="{{ route('admin.traffic.index', ['period' => 'all'] + $filterParams) }}"
            class="px-3 py-1.5 rounded-lg transition-colors {{ $period === 'all' ? 'bg-[#D4F54F] text-[#101210] font-bold' : 'text-[#9AA391] hover:text-white' }}">
           All Time
-        </a>
+        </a>@endif
       </div>
 
       <!-- Reporting Timezone Selector -->
@@ -64,17 +64,17 @@
       </form>
 
       <!-- Bot Filter Toggle -->
-      <a href="{{ route('admin.traffic.index', ['filter_bot' => $filterBot ? '0' : '1'] + $filterParams) }}"
+      @if (\App\Support\PageAccess::visible('admin.traffic.index'))<a href="{{ route('admin.traffic.index', ['filter_bot' => $filterBot ? '0' : '1'] + $filterParams) }}"
          class="px-3.5 py-2 rounded-xl border text-xs font-mono flex items-center gap-2 transition-colors {{ $filterBot ? 'bg-amber-500/10 border-amber-500/30 text-amber-300' : 'bg-white/[0.03] border-white/10 text-[#9AA391] hover:text-white' }}">
         <span class="w-1.5 h-1.5 rounded-full {{ $filterBot ? 'bg-amber-400' : 'bg-emerald-400' }}"></span>
         <span>{{ $filterBot ? 'Including known bots' : 'Excluding known bots' }} ({{ number_format($categoryCounts['known_bot'] ?? 0) }})</span>
-      </a>
+      </a>@endif
 
       <!-- Uncertain Classification Toggle -->
-      <a href="{{ route('admin.traffic.index', ['include_uncertain' => $includeUncertain ? '0' : '1'] + $filterParams) }}"
+      @if (\App\Support\PageAccess::visible('admin.traffic.index'))<a href="{{ route('admin.traffic.index', ['include_uncertain' => $includeUncertain ? '0' : '1'] + $filterParams) }}"
          class="px-3.5 py-2 rounded-xl border text-xs font-mono flex items-center gap-2 transition-colors {{ $includeUncertain ? 'bg-white/[0.03] border-white/10 text-[#9AA391] hover:text-white' : 'bg-purple-500/10 border-purple-500/30 text-purple-300' }}">
         <span>{{ $includeUncertain ? 'Including uncertain' : 'Excluding uncertain' }} ({{ number_format($categoryCounts['uncertain'] ?? 0) }})</span>
-      </a>
+      </a>@endif
 
       <!-- Manual Refresh -->
       <button type="button" data-traffic-refresh
@@ -83,18 +83,18 @@
       </button>
 
       <!-- Full Visitor Logs Link -->
-      <a href="{{ route('admin.traffic.visitors') }}"
+      @if (\App\Support\PageAccess::visible('admin.traffic.visitors'))<a href="{{ route('admin.traffic.visitors') }}"
          class="px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-[#F2F5EC] border border-white/10 text-xs font-mono flex items-center gap-1.5 transition-colors">
         <svg class="w-4 h-4 text-[#D4F54F]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
         <span>All Visitor Logs →</span>
-      </a>
+      </a>@endif
 
       <!-- Export CSV -->
-      <a href="{{ route('admin.traffic.export', $filterParams) }}"
+      @if (\App\Support\PageAccess::visible('admin.traffic.export'))<a href="{{ route('admin.traffic.export', $filterParams) }}"
          class="px-3.5 py-2 rounded-xl bg-[#D4F54F] text-[#101210] font-mono text-xs font-bold uppercase tracking-wider hover:bg-[#F0FFB0] transition-colors flex items-center gap-1.5 shadow-lg shadow-[#D4F54F]/10">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
         <span>Export CSV</span>
-      </a>
+      </a>@endif
     </div>
   </div>
 
@@ -511,10 +511,10 @@
           <h3 class="font-head text-lg font-bold text-[#F2F5EC]">Recent Inbound Hits</h3>
         </div>
       </div>
-      <a href="{{ route('admin.traffic.visitors') }}" class="text-xs font-mono text-[#D4F54F] hover:underline flex items-center gap-1">
+      @if (\App\Support\PageAccess::visible('admin.traffic.visitors'))<a href="{{ route('admin.traffic.visitors') }}" class="text-xs font-mono text-[#D4F54F] hover:underline flex items-center gap-1">
         <span>View traffic records</span>
         <span>→</span>
-      </a>
+      </a>@endif
     </div>
 
     <div class="overflow-x-auto" role="region" aria-label="Recent traffic records" tabindex="0">

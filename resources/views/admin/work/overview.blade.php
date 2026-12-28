@@ -25,7 +25,7 @@
 
     <dl class="work-ui-metrics">
       <div>
-        <dt><a class="work-ui-metric-link" href="{{ route('admin.work.tasks.index', ['overdue' => 1]) }}">Overdue active tasks</a></dt>
+        <dt>@if (\App\Support\PageAccess::visible('admin.work.tasks.index'))<a class="work-ui-metric-link" href="{{ route('admin.work.tasks.index', ['overdue' => 1]) }}">Overdue active tasks</a>@endif</dt>
         <dd data-work-overdue-total>{{ $workOverview['overdue'] }}</dd>
       </div>
       <div>
