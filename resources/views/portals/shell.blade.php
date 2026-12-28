@@ -20,9 +20,9 @@
 <body>
   <div class="portal-shell">
     <header class="portal-brand">
-      <a href="{{ route('home') }}">
+      @if (\App\Support\PageAccess::visible('home'))<a href="{{ route('home') }}">
         <img src="{{ asset('images/namelogo.webp') }}" width="195" height="28" alt="{{ config('site.brand_name', 'Famewoven') }} home">
-      </a>
+      </a>@endif
     </header>
 
     <main>
@@ -30,7 +30,7 @@
     </main>
 
     <footer class="portal-footer">
-      <a class="portal-link" href="{{ route('home') }}">Return to the public website</a>
+      @if (\App\Support\PageAccess::visible('home'))<a class="portal-link" href="{{ route('home') }}">Return to the public website</a>@endif
     </footer>
   </div>
   @stack('portal-dialogs')

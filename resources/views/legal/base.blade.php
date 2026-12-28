@@ -8,7 +8,7 @@
   <div class="legal-page">
     <div class="legal-page__inner">
       <header id="legal-content" class="legal-hero">
-        <a href="{{ route('home') }}" class="legal-back">← Back to home</a>
+        @if (\App\Support\PageAccess::visible('home'))<a href="{{ route('home') }}" class="legal-back">← Back to home</a>@endif
         <p class="legal-kicker">Famewoven / Policies</p>
         <h1>@yield('legal_heading')</h1>
         <p class="legal-summary">@yield('legal_summary')</p>

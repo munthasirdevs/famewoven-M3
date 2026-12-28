@@ -2,9 +2,6 @@
   $sidebarIcons = [
     'admin.dashboard' => 'M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z',
     'admin.work.index' => 'M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z',
-    'admin.sheets.index' => 'M4 5h16v14H4V5zm0 5h16M10 5v14',
-    'admin.forms.index' => 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 12h6M9 16h4',
-    'admin.documents.index' => 'M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm7 1v5h5',
     'admin.invoices.index' => 'M6 3h12v18l-3-2-3 2-3-2-3 2V3zm3 5h6M9 12h6',
     'admin.finance.index' => 'M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
     'admin.strategy-calls.index' => 'M22 16.92v3a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 3.09 5.18 2 2 0 0 1 5.07 3h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L9.09 10.9a16 16 0 0 0 4 4l1.26-1.23a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z',
@@ -20,7 +17,6 @@
     'admin.notifications.index' => 'M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2a2 2 0 0 1-.6 1.4L4 17h5m6 0a3 3 0 1 1-6 0',
     'admin.settings.index' => 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm7.4-3a7.6 7.6 0 0 0-.1-1l2-1.5-2-3.4-2.3.9a7.7 7.7 0 0 0-1.7-1L15 3h-6l-.3 2.5a7.7 7.7 0 0 0-1.7 1l-2.3-.9-2 3.4 2 1.5a7.6 7.6 0 0 0 0 2l-2 1.5 2 3.4 2.3-.9a7.7 7.7 0 0 0 1.7 1L9 21h6l.3-2.5a7.7 7.7 0 0 0 1.7-1l2.3.9 2-3.4-2-1.5c.1-.3.1-.7.1-1z',
     'admin.governance.runbook' => 'M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
-    'admin.god-settings.index' => 'M12 2l2.4 7.4h7.6l-6.1 4.5 2.3 7.4-6.2-4.5-6.2 4.5 2.3-7.4L2 9.4h7.6L12 2z',
     'admin.profile' => 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 9a7 7 0 0 1 14 0',
     'admin.security' => 'M12 15v2m-6 4h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2zm10-10V7a4 4 0 0 0-8 0v4h8z',
   ];
@@ -33,11 +29,17 @@
         <path stroke-linecap="round" stroke-width="2" d="m6 6 12 12M18 6 6 18"/>
       </svg>
     </button>
-    <a class="workspace-brand" href="{{ route($workspacePortal->homeRoute()) }}" aria-label="{{ config('site.brand_name', 'Famewoven') }} workspace home">
+    <a class="workspace-brand" @if (\App\Support\PageAccess::visible($workspacePortal->homeRoute())) href="{{ route($workspacePortal->homeRoute()) }}" @endif aria-label="{{ config('site.brand_name', 'Famewoven') }} workspace home">
       <img src="{{ asset('images/namelogo.webp') }}" width="148" height="21" alt="{{ config('site.brand_name', 'Famewoven') }}">
     </a>
   </div>
 
+  @if ($canManageWorkspace)
+    <a class="gm-entry" href="{{ route('admin.god-mode.index') }}" @if ($godScreen) aria-current="page" @endif>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v10M6 5a9 9 0 1 0 12 0"/></svg>
+      God Mode <span>{{ $godEnabled ? 'On' : 'Off' }}</span>
+    </a>
+  @endif
   @if (! $workspaceIsAdmin)
     <div class="workspace-profile">
       <span class="workspace-profile-initial" aria-hidden="true">{{ $workspaceUser->initials() }}</span>
@@ -80,7 +82,7 @@
   </nav>
 
   <div class="workspace-sidebar-footer">
-    @if ($workspaceIsAdmin)
+    @if ($workspaceIsAdmin && \App\Support\PageAccess::visible('home'))
       <div class="fw-sidebar-brand-card">
         <div class="fw-sidebar-brand-card__head">
           <img src="{{ asset('images/icon.png') }}" width="22" height="22" alt="" class="rounded-md">

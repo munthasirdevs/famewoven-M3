@@ -13,9 +13,9 @@
     <h1 class="font-head text-2xl font-bold text-[#F2F5EC] mb-2">This page didn't get woven in.</h1>
     <p class="text-sm text-[#9AA391] mb-8">The link you followed may be broken or the URL was relocated.</p>
     
-    <a href="{{ route('home') }}" class="btn-swap glass glass--lime glass--pill px-8 py-3.5 text-xs font-mono font-bold uppercase tracking-wider text-[#101210] inline-flex">
+    @if (\App\Support\PageAccess::visible('home'))<a href="{{ route('home') }}" class="btn-swap glass glass--lime glass--pill px-8 py-3.5 text-xs font-mono font-bold uppercase tracking-wider text-[#101210] inline-flex">
       <span class="btn-text-wrap"><span class="btn-text-primary">Return to Homepage</span><span class="btn-text-clone">Return to Homepage</span></span>
-    </a>
+    </a>@endif
   </div>
 </div>
 @endsection

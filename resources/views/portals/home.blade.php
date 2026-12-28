@@ -1,7 +1,7 @@
 @extends('layouts.workspace', ['workspacePortal' => \App\Enums\Portal::from($portal['slug'])])
 
 @section('title', $portal['label'].' Workspace')
-@section('header_title', $portal['label'].' workspace')
+@section('header_title', $portal['slug'] === 'influencer' ? 'Creator dashboard' : $portal['label'].' workspace')
 
 @php
   $statusLabels = [
@@ -27,8 +27,11 @@
 @endpush
 
 @section('content')
+  @if ($portal['slug'] === 'influencer')
+    @include('portals.creator-dashboard')
+  @endif
   @if ($portal['slug'] === \App\Enums\Portal::Client->value)
-    <p><a class="workspace-action" href="{{ route('portal.client.work.index') }}" data-client-work-link>Shared work</a></p>
+    <p>@if (\App\Support\PageAccess::visible('portal.client.work.index'))<a class="workspace-action" href="{{ route('portal.client.work.index') }}" data-client-work-link>Shared work</a>@endif</p>
   @endif
   <section class="workspace-panel portal-access-requests" aria-labelledby="portal-access-requests-heading" data-access-requests>
     <h2 id="portal-access-requests-heading">Access requests</h2>

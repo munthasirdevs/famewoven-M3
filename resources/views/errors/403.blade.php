@@ -22,9 +22,9 @@
       <a href="{{ route('admin.dashboard') }}" class="btn-swap glass glass--lime glass--pill px-6 py-3 text-xs font-mono font-bold uppercase tracking-wider text-[#101210] inline-flex">
         <span class="btn-text-wrap"><span class="btn-text-primary">Admin Dashboard</span><span class="btn-text-clone">Admin Dashboard</span></span>
       </a>
-      <a href="{{ route('home') }}" class="glass glass--pill px-6 py-3 text-xs font-mono font-bold uppercase tracking-wider text-[#9AA391] hover:text-[#F2F5EC] inline-flex">
+      @if (\App\Support\PageAccess::visible('home'))<a href="{{ route('home') }}" class="glass glass--pill px-6 py-3 text-xs font-mono font-bold uppercase tracking-wider text-[#9AA391] hover:text-[#F2F5EC] inline-flex">
         Return Home
-      </a>
+      </a>@endif
     </div>
   </div>
 </div>
