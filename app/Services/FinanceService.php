@@ -4,7 +4,7 @@ namespace App\Services;
 
 use App\Models\User;
 use App\Models\Workspace;
-use App\Support\SheetFormulaEngine;
+use App\Support\SpreadsheetCsv;
 use Brick\Math\BigDecimal;
 use Brick\Math\Exception\MathException;
 use Brick\Math\RoundingMode;
@@ -284,10 +284,10 @@ class FinanceService
                 abort(409, 'Expense is not awaiting approval.');
             }
 
-            // Enforce submitter != approver above threshold unless explicit logged Sole-Owner Override (FIN05, AC1)
+            // Enforce submitter != approver above threshold unless explicit logged administrator override (FIN05, AC1)
             $soleOwnerOverride = $exp->requires_dual_approval && (int) $exp->submitted_by === (int) $approver->getKey();
-            if ($soleOwnerOverride && (! $approver->isDesignatedOwner() || trim((string) $soleOwnerReason) === '')) {
-                abort(403, 'Dual approval required above threshold: submitter cannot self-approve without designated sole-owner audit override.');
+            if ($soleOwnerOverride && (! $approver->isAdmin() || trim((string) $soleOwnerReason) === '')) {
+                abort(403, 'Dual approval required above threshold: submitter cannot self-approve without a documented administrator override.');
             }
 
             $now = now()->toDateTimeString();
@@ -342,7 +342,7 @@ class FinanceService
 
     public function reopenPeriod(User $actor, string $periodKey, string $reason): void
     {
-        abort_unless($actor->staffRole() === User::ROLE_SUPER_ADMIN || $actor->isDesignatedOwner(), 403, 'Elevated Finance Owner / Super Admin authority required to reopen a closed period.');
+        abort_unless($actor->isAdmin(), 403, 'Administrator access required to reopen a closed period.');
         if (trim($reason) === '') {
             throw ValidationException::withMessages(['reason' => 'Audit reason is required to reopen a closed accounting period.']);
         }
@@ -605,7 +605,7 @@ class FinanceService
         fputcsv($handle, ['Currency', 'Cash Balance', 'Receivables', 'Earned Revenue', 'Deferred Revenue', 'Expenses']);
         foreach ($data as $cur => $metrics) {
             fputcsv($handle, [
-                SheetFormulaEngine::sanitizeCsvExportValue($cur),
+                SpreadsheetCsv::cell($cur),
                 number_format($metrics['cash_balance'], 2, '.', ''),
                 number_format($metrics['receivables'], 2, '.', ''),
                 number_format($metrics['earned_revenue'], 2, '.', ''),
@@ -636,7 +636,7 @@ class FinanceService
 
     public function downloadExport(User $actor, string $exportId): string
     {
-        abort_unless($actor->can('view-staff-invoices'), 403, 'Finance export permission revoked or missing.');
+        abort_unless($actor->can('access-finance'), 403, 'Finance export permission revoked or missing.');
         $job = DB::table('finance_export_jobs')->where('workspace_id', Workspace::defaultId())->where('id', $exportId)->firstOrFail();
         abort_if($job->expires_at <= now()->toDateTimeString(), 403, 'Finance export artifact has expired.');
 

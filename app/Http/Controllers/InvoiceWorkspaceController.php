@@ -63,6 +63,9 @@ class InvoiceWorkspaceController extends Controller
             $isStaff = $portal === Portal::Admin;
             $entryType = ($invoiceFilters['entry_type'] ?? null) === 'expense' ? 'expense' : 'income';
             $showInvoices = $entryType !== 'expense';
+            if ($isStaff && ! $showInvoices) {
+                abort_unless($request->user()->can('access-finance'), 403);
+            }
 
             return [
                 'invoices' => $showInvoices ? InvoiceWorkspace::page($filtered, $invoiceFilters, $asOf, paymentActions: $isStaff) : null,

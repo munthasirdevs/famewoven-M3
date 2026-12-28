@@ -93,6 +93,7 @@ class InvoiceDraftController extends Controller
     {
         return $this->inAdminPortal($request, function () use ($request): Response {
             if ($request->query('entry_type') === 'expense') {
+                Gate::authorize('access-finance');
                 $currency = $request->query('currency');
                 if (! is_string($currency) || preg_match('/\A[A-Z]{3}\z/', $currency) !== 1) {
                     $currency = 'USD';

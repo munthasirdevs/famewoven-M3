@@ -879,8 +879,8 @@ class WorkController extends Controller
         $mentions = User::query()->where('users.status', AccountStatus::Active->value)
             ->whereHas('memberships', fn (EloquentBuilder $memberships) => $memberships->where('workspace_id', $workspace)
                 ->where(function (EloquentBuilder $grants) use ($project, $participants, $staffRoles): void {
-                    $grants->whereIn('role', [User::ROLE_ADMIN, User::ROLE_SUPER_ADMIN])
-                        ->orWhere(fn (EloquentBuilder $owner) => $owner->where('users.id', $project->owner_user_id)->where('role', User::ROLE_EDITOR))
+                    $grants->whereIn('role', [User::ROLE_ADMIN])
+                        ->orWhere(fn (EloquentBuilder $owner) => $owner->where('users.id', $project->owner_user_id)->where('role', User::ROLE_STAFF))
                         ->orWhere(fn (EloquentBuilder $participant) => $participant->whereIn('users.id', $participants)->whereIn('role', $staffRoles));
                 }));
 
@@ -1159,7 +1159,7 @@ class WorkController extends Controller
             $visible->whereExists(fn (Builder $task) => $this->assignedOrReviewing(
                 $task->selectRaw('1')->from('work_tasks')->whereColumn('work_tasks.project_id', 'work_projects.id'), $actor,
             ));
-            if ($role === User::ROLE_EDITOR) {
+            if ($role === User::ROLE_STAFF && $actor->hasPage('create-work')) {
                 $visible->orWhere('work_projects.owner_user_id', $actor->getKey());
             }
         });
@@ -1173,7 +1173,7 @@ class WorkController extends Controller
 
         return match (true) {
             $this->administrator($role) => $query->addSelect('work_projects.description'),
-            $role === User::ROLE_EDITOR => $query->selectRaw('CASE WHEN work_projects.owner_user_id = ? THEN work_projects.description ELSE NULL END AS description', [$actor->getKey()]),
+            $role === User::ROLE_STAFF && $actor->hasPage('create-work') => $query->selectRaw('CASE WHEN work_projects.owner_user_id = ? THEN work_projects.description ELSE NULL END AS description', [$actor->getKey()]),
             default => $query->selectRaw('NULL AS description'),
         };
     }
@@ -1205,7 +1205,7 @@ class WorkController extends Controller
 
         return $query->where(function (Builder $visible) use ($actor, $role): void {
             $this->assignedOrReviewing($visible, $actor);
-            if ($role === User::ROLE_EDITOR) {
+            if ($role === User::ROLE_STAFF && $actor->hasPage('create-work')) {
                 $visible->orWhere('projects.owner_user_id', $actor->getKey());
             }
         });
@@ -1239,7 +1239,7 @@ class WorkController extends Controller
         $task->unassigned_active = $task->assignee_user_id === null && $active && $task->status !== 'backlog';
         $task->revision = (int) $task->revision;
         $canMove = isset(WorkTaskWorkflow::STARTER_STATES[$task->status]) && ($this->administrator($role)
-            || ($role === User::ROLE_EDITOR && (int) $task->project_owner_user_id === (int) $actor->getKey()));
+            || ($role === User::ROLE_STAFF && $actor->hasPage('create-work') && (int) $task->project_owner_user_id === (int) $actor->getKey()));
         $task->board_moves = $canMove ? array_diff_key(WorkTaskWorkflow::STARTER_STATES, [$task->status => true]) : [];
         $task->can_move = $task->board_moves !== [];
         unset($task->project_owner_user_id);
@@ -1250,12 +1250,12 @@ class WorkController extends Controller
     private function managesProject(User $actor, string $role, stdClass $project): bool
     {
         return $this->administrator($role)
-            || ($role === User::ROLE_EDITOR && (int) $project->owner_user_id === (int) $actor->getKey());
+            || ($role === User::ROLE_STAFF && $actor->hasPage('create-work') && (int) $project->owner_user_id === (int) $actor->getKey());
     }
 
     private function administrator(string $role): bool
     {
-        return in_array($role, [User::ROLE_ADMIN, User::ROLE_SUPER_ADMIN], true);
+        return $role === User::ROLE_ADMIN;
     }
 
     private function activeStaffChoices(int $workspace): array
@@ -1279,7 +1279,7 @@ class WorkController extends Controller
 
     private function assertMentionEligible(int $workspace, string $task, int $user, string $returnUrl): void
     {
-        $member = $this->activeMembers($workspace, array_keys(User::roles()))->lockForUpdate()->find($user, ['users.id', 'users.status']);
+        $member = $this->activeMembers($workspace, array_keys(User::roles()))->lockForUpdate()->find($user, ['users.id', 'users.status', 'users.staff_pages']);
         $role = $member?->staffRole();
         if ($role === null || ! $member->isActive() || ! $this->tasks($member, $role, $workspace)->where('work_tasks.id', $task)->exists()) {
             throw ValidationException::withMessages(['mention_id' => 'Choose an active staff member who can already view this task.'])->redirectTo($returnUrl);

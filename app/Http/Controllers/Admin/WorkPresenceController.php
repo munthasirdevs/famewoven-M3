@@ -41,12 +41,12 @@ final class WorkPresenceController extends Controller
     {
         $actor = $this->actor($request);
         $role = $actor->staffRole();
-        abort_unless(in_array($role, [User::ROLE_SUPER_ADMIN, User::ROLE_ADMIN, User::ROLE_EDITOR], true), 403, '', WorkPresence::HEADERS);
+        abort_unless($actor->can('create-work'), 403, '', WorkPresence::HEADERS);
 
         try {
             $workspace = Workspace::defaultId();
             $query = DB::table('work_projects')->where(['id' => strtolower($project), 'workspace_id' => $workspace]);
-            if ($role === User::ROLE_EDITOR) {
+            if ($role === User::ROLE_STAFF && $actor->hasPage('create-work')) {
                 $query->where('owner_user_id', $actor->getKey());
             }
             $record = $query->first(['id', 'owner_user_id']);

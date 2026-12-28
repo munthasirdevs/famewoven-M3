@@ -46,7 +46,7 @@ class WorkProjectLifecycleController extends Controller
                 abort_unless($role !== null && $current->isActive() && $current->auth_epoch === $actor->auth_epoch
                     && Gate::forUser($current)->allows('create-work'), 403, '', self::HEADERS);
 
-                $administrator = in_array($role, [User::ROLE_ADMIN, User::ROLE_SUPER_ADMIN], true);
+                $administrator = $role === User::ROLE_ADMIN;
                 $record = DB::table('work_projects')->where('workspace_id', $workspace)->where('id', $project)
                     ->when(! $administrator, fn (Builder $scope) => $scope->where('owner_user_id', $current->getKey()))
                     ->lockForUpdate()->first(['id', 'revision', 'archived_at', 'paused_at']);
@@ -108,7 +108,7 @@ class WorkProjectLifecycleController extends Controller
 
                 $current = User::query()->lockForUpdate()->find($actor->getKey());
                 $role = $current?->staffRole();
-                $administrator = in_array($role, [User::ROLE_ADMIN, User::ROLE_SUPER_ADMIN], true);
+                $administrator = $role === User::ROLE_ADMIN;
                 abort_unless($administrator && $current->isActive() && $current->auth_epoch === $actor->auth_epoch, 403, '', self::HEADERS);
 
                 $record = DB::table('work_projects')->where('workspace_id', $workspace)->where('id', $project)

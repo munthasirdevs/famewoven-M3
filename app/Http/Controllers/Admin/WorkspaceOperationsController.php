@@ -34,7 +34,7 @@ class WorkspaceOperationsController extends Controller
     public function uploadFile(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'entity_type' => ['required', 'string', 'in:document,sheet,work_task,form_response,finance_expense,invoice'],
+            'entity_type' => ['required', 'string', 'in:work_task,finance_expense,invoice'],
             'entity_id' => ['required', 'string', 'max:64'],
             'file' => ['required', 'file', 'max:10240'],
         ]);

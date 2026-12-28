@@ -59,7 +59,7 @@ final class WorkTaskRecurrences
 
                 $creator = User::query()->lockForUpdate()->find($rule->created_by);
                 if ($creator === null || ! Gate::forUser($creator)->allows('create-work')
-                    || ($creator->staffRole() === User::ROLE_EDITOR && (int) $rule->owner_user_id !== (int) $creator->getKey())) {
+                    || ($creator->staffRole() === User::ROLE_STAFF && (int) $rule->owner_user_id !== (int) $creator->getKey())) {
                     self::hold($rule, $now, 'The scheduling account can no longer manage this project.');
 
                     return 'held';

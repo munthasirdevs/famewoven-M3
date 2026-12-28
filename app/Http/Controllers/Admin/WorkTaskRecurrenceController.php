@@ -106,7 +106,7 @@ class WorkTaskRecurrenceController extends Controller
         abort_unless($role !== null && $current->isActive() && $current->auth_epoch === $actor->auth_epoch
             && Gate::forUser($current)->allows('create-work'), 403, '', self::HEADERS);
 
-        $administrator = in_array($role, [User::ROLE_ADMIN, User::ROLE_SUPER_ADMIN], true);
+        $administrator = $role === User::ROLE_ADMIN;
         $projects = DB::table('work_projects')->where('workspace_id', $workspace)
             ->when(! $administrator, fn (Builder $scope) => $scope->where('owner_user_id', $current->getKey()));
         $projectId = DB::table('work_tasks')->where('id', $task)->whereIn('project_id', (clone $projects)->select('id'))->value('project_id');
