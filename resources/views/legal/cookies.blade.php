@@ -6,24 +6,28 @@
 @section('legal_heading', 'Cookie Preferences')
 @section('legal_summary', 'Choose whether we may use optional analytics. Essential cookies keep the site and account features working.')
 
+@push('page-scripts')
+  <script defer src="{{ asset('js/cookie-preferences.js') }}?v={{ filemtime(public_path('js/cookie-preferences.js')) }}"></script>
+@endpush
+
 @section('legal_body')
   @php
     $analyticsChoice = \App\Support\AnalyticsConsent::choice(request());
     $analyticsBlocked = \App\Support\AnalyticsConsent::signalsBlock(request());
   @endphp
 
-  <section class="legal-section">
-    <span class="legal-section__number">01 / Your choice</span>
-    <h2>Control optional analytics.</h2>
-    <p class="legal-status">Current status: <strong id="cookie-page-status">
-      @if ($analyticsBlocked)
-        Essential only (browser privacy signal active)
+  <section class="legal-section cookie-settings">
+    <form id="cookie-preferences" action="{{ request()->getBaseUrl().route('privacy.analytics-preference', absolute: false) }}"
+          method="post" data-erase="{{ request()->getBaseUrl().route('privacy.analytics-delete', absolute: false) }}">
+    @csrf
+    <h2>Choose your cookies</h2>
+    <p class="legal-status">Current setting <strong id="cookie-page-status">
+      @if ($analyticsBlocked || $analyticsChoice === 'essential')
+        Essential only
       @elseif ($analyticsChoice === 'analytics')
         Optional analytics allowed
-      @elseif ($analyticsChoice === 'essential')
-        Essential only
       @else
-        Not yet selected (optional analytics disabled)
+        No choice saved. Analytics is off.
       @endif
     </strong></p>
 
@@ -38,28 +42,34 @@
       </label>
     </fieldset>
 
-    @if ($analyticsBlocked)
-      <p class="legal-note">Your browser's Do Not Track or Global Privacy Control setting keeps optional analytics off.</p>
-    @endif
-
-    <div class="legal-actions">
-      <button type="button" id="cookie-page-save" class="legal-button">Save preferences</button>
-      <a href="{{ request()->getBaseUrl().route('privacy.analytics-data', absolute: false) }}" class="legal-button legal-button--quiet">View my analytics data</a>
-      <button type="button" id="cookie-page-erase" class="legal-button legal-button--quiet">Erase my analytics data</button>
-    </div>
+    <p id="cookie-privacy-signal" class="legal-note" @if (! $analyticsBlocked) hidden @endif>Your browser's Do Not Track or Global Privacy Control setting keeps optional analytics off.</p>
+    <button type="submit" id="cookie-page-save" class="legal-button" disabled>Save preferences</button>
+    <noscript><p>Enable JavaScript to update your cookie preferences.</p></noscript>
     <p id="cookie-page-feedback" class="legal-feedback" role="status" aria-live="polite"></p>
+    </form>
   </section>
 
   <section class="legal-section">
-    <span class="legal-section__number">02 / What each category does</span>
-    <h2>Cookies and data.</h2>
-    <p>Essential cookies support account sessions, form security, and remembering your analytics choice.</p>
+    <h2>Essential cookies</h2>
+    <p>These cookies keep you signed in, protect forms and remember your choice in this browser for up to a year. Clearing site data removes your choice.</p>
+    <h2>Optional analytics</h2>
+    @if(config('performance.rum_sample_rate') > 0)
+      <p>When you opt in, we also sample page speed and connection type without a visitor or account identifier.</p>
+    @endif
     <p>With your permission, first-party analytics count successful visits to public pages and saved strategy inquiries or creator applications. Analytics records include event identifiers and times, the public page path, traffic source and referring site, broad device and browser details, masked IP addresses, a site-specific analytics identifier, and the opt-in policy version.</p>
     <p>New analytics records exclude form contents, account IDs, private paths, query strings, full IP addresses, and raw user-agent strings.</p>
   </section>
 
   <section class="legal-section">
-    <span class="legal-section__number">03 / More information</span>
+    <h2>Your analytics data</h2>
+    <p>View or erase records associated with this browser. Erasing your data also switches your choice to essential only.</p>
+    <div class="legal-actions">
+      <a href="{{ route('privacy.analytics-data') }}" class="legal-button legal-button--quiet">View my analytics data</a>
+      <button type="button" id="cookie-page-erase" class="legal-button legal-button--quiet" disabled>Erase my analytics data</button>
+    </div>
+    <p id="cookie-erase-feedback" class="legal-feedback" role="status" aria-live="polite"></p>
+  </section>
+  <section class="legal-section">
     <h2>Privacy questions.</h2>
     <p>Read the <a href="{{ route('legal.privacy') }}">Privacy Policy</a> for retention and data rights details, or contact <a href="mailto:privacy@famewoven.com">privacy@famewoven.com</a>.</p>
   </section>
