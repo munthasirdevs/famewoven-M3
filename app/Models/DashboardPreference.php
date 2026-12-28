@@ -78,7 +78,7 @@ class DashboardPreference extends Model
                     return;
                 }
 
-                $permitted = DashboardWidgets::permitted(DashboardWidgets::mode($user->staffRole()));
+                $permitted = DashboardWidgets::permitted(DashboardWidgets::mode($user->staffRole(), $user));
                 $preference->card_order = DashboardWidgets::allowedOrder($preference->card_order, $permitted) ?: null;
                 $preference->save();
             });

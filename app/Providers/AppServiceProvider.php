@@ -50,26 +50,29 @@ class AppServiceProvider extends ServiceProvider
             });
         }
 
+        Gate::define('access-finance', static fn (User $user): bool => $user->isActive() && ($user->isAdmin()
+            || ($user->hasRole(User::ROLE_STAFF) && $user->hasPage('finance'))));
+
         Gate::define('view-staff-invoices', static fn (User $user): bool => $user->isActive()
             && $user->staffRole() !== null
-            && ($user->isSuperAdmin() || $user->can('access-finance')));
+            && ($user->isAdmin() || $user->hasPage('invoices')));
 
         Gate::define('manage-invoice-templates', static fn (User $user): bool => $user->can('view-staff-invoices')
-            && ($user->isSuperAdmin() || $user->can('edit-invoice-templates')));
+            && ($user->isAdmin() || $user->can('edit-invoice-templates')));
 
         Gate::define('manage-invoice-drafts', static fn (User $user): bool => $user->can('view-staff-invoices')
-            && ($user->isSuperAdmin() || $user->can('edit-invoice-drafts')));
+            && ($user->isAdmin() || $user->can('edit-invoice-drafts')));
 
-        Gate::define('view-work', static fn (User $user): bool => $user->isActive() && $user->staffRole() !== null);
+        Gate::define('view-work', static fn (User $user): bool => $user->isActive() && ($user->isAdmin() || ($user->hasRole(User::ROLE_STAFF) && $user->hasPage('projects'))));
 
         Gate::define('create-work', static fn (User $user): bool => $user->can('view-work')
-            && in_array($user->staffRole(), [User::ROLE_SUPER_ADMIN, User::ROLE_ADMIN, User::ROLE_EDITOR], true));
+            && ($user->isAdmin() || $user->hasPage('create-work')));
 
-        Gate::define('approve-any-task-review', static fn (User $user): bool => $user->can('view-work') && $user->isSuperAdmin());
+        Gate::define('approve-any-task-review', static fn (User $user): bool => $user->can('view-work') && $user->isAdmin());
 
         Gate::define('manage-general-settings', static fn (User $user): bool => $user->isActive() && $user->isAdmin());
 
-        Gate::define('access-god-settings', static fn (User $user): bool => $user->isActive() && $user->isDesignatedOwner());
+        Gate::define('access-god-settings', static fn (User $user): bool => $user->isActive() && $user->isAdmin());
 
         Gate::define('manage-god-settings', static fn (User $user): bool => $user->can('access-god-settings'));
 

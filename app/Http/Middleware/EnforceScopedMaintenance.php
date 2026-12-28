@@ -17,7 +17,38 @@ class EnforceScopedMaintenance
     {
         $gate = $this->god->evaluateMaintenanceGate($request);
         if (! $gate['blocked']) {
-            return $next($request);
+            $state = \App\Support\PageAccess::state($request->route()?->getName());
+            if ($request->routeIs('admin.invoices.index', 'admin.invoices.create') && $request->query('entry_type') === 'expense'
+                && \App\Support\PageAccess::state('admin.invoices.index') === 'live') {
+                $state = \App\Support\PageAccess::state('admin.finance.section.expenses');
+            }
+            if ($state === 'live') {
+                return $next($request);
+            }
+            if ($state === 'hidden' && $request->routeIs('admin.dashboard') && ! $request->expectsJson()) {
+                return redirect()->route($request->user()?->isAdmin() ? 'admin.god-mode.index' : 'admin.security');
+            }
+            if ($state === 'hidden') {
+                abort(404);
+            }
+            $status = match ($state) {
+                'maintenance' => 503,
+                'upcoming' => $request->isMethodSafe() && ! $request->expectsJson() ? 200 : 409,
+                default => 403,
+            };
+            $message = match ($state) {
+                'maintenance' => 'Under maintenance',
+                'upcoming' => 'Coming soon',
+                default => 'This page is disabled',
+            };
+            $headers = ['Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex'];
+            if ($status === 503) {
+                $headers['Retry-After'] = '300';
+            }
+
+            return $request->expectsJson()
+                ? response()->json(['status' => $state, 'message' => $message], $status, $headers)
+                : response()->view('errors.unavailable', compact('state', 'message'), $status, $headers);
         }
 
         if ($request->expectsJson()) {

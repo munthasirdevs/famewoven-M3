@@ -126,13 +126,11 @@ class ScheduleQuarterlyAccessReview extends Command
 
             // Permission summary
             $effectivePermissions = $user->effectivePermissions();
-            // Check for denied permissions: editors/viewers should not have finance access, non-super-admins should not have god settings
             $deniedPermissions = [];
-            if (in_array(User::ROLE_EDITOR, $roles, true) ||
-                in_array(User::ROLE_VIEWER, $roles, true)) {
+            if (in_array(User::ROLE_STAFF, $roles, true) && ! $user->hasPage('finance')) {
                 $deniedPermissions[] = 'access-finance';
             }
-            if (! $user->isSuperAdmin()) {
+            if (! $user->isAdmin()) {
                 $deniedPermissions[] = 'access-god-settings';
             }
             $hasDenial = $user->hasEffectiveDenial($deniedPermissions);
@@ -173,11 +171,10 @@ class ScheduleQuarterlyAccessReview extends Command
             // Check if user has effective denial - check for permissions that should be denied
             // Editors should not have finance access, non-owners should not have god settings
             $deniedPermissions = [];
-            if (in_array(User::ROLE_EDITOR, $currentRoles, true) ||
-                in_array(User::ROLE_VIEWER, $currentRoles, true)) {
+            if (in_array(User::ROLE_STAFF, $currentRoles, true) && ! $user->hasPage('finance')) {
                 $deniedPermissions[] = 'access-finance';
             }
-            if (! $user->isSuperAdmin()) {
+            if (! $user->isAdmin()) {
                 $deniedPermissions[] = 'access-god-settings';
             }
             $hasDenial = $user->hasEffectiveDenial($deniedPermissions);
@@ -310,10 +307,8 @@ class ScheduleQuarterlyAccessReview extends Command
     {
         // Define role-based permissions
         $rolePermissionsMap = [
-            'super_admin' => ['manage-users', 'manage-staff', 'manage-workspaces', 'view-all-records', 'financial-approval', 'god-settings'],
-            'admin' => ['manage-users', 'manage-staff', 'manage-workspaces', 'view-all-records', 'edit-financial'],
-            'editor' => ['view-assigned-work', 'edit-assigned-work', 'create-tasks'],
-            'viewer' => ['view-assigned-work'],
+            'admin' => ['manage-users', 'manage-staff', 'manage-workspaces', 'view-all-records', 'financial-approval', 'god-settings'],
+            'staff' => ['assigned-pages'],
         ];
 
         return $rolePermissionsMap[$roleName] ?? [];

@@ -82,6 +82,10 @@ class EnsureUserRole
             abort(403, 'You do not have permission to access this workspace.');
         }
 
+        if ($portal === Portal::Admin && ! $user->isAdmin() && ! \App\Support\PageAccess::staffAllowed($user, $request->route()?->getName())) {
+            abort(403, 'This page is not included in your staff access.');
+        }
+
         // Browser navigations and form submissions initiated by the user count as activity.
         if ($request->header('Sec-Fetch-Mode') === 'navigate' && $request->header('Sec-Fetch-User') === '?1') {
             $this->sessions->state($request, $user, activity: true);

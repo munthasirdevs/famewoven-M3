@@ -73,6 +73,9 @@ class CheckExpiredTemporaryAccess extends Command
                             ->where('workspace_id', $grant->workspace_id)
                             ->where('role', $grant->role)
                             ->delete();
+                        if ($grant->role === User::ROLE_STAFF) {
+                            $user->forceFill(['staff_pages' => null, 'staff_title' => null]);
+                        }
                         $user->forceFill(['auth_epoch' => Str::random(48)])->save();
                         $user->unsetRelation('memberships');
                         \App\Models\PortalSessionRecord::query()->where('user_id', $user->id)->delete();
