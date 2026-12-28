@@ -36,6 +36,10 @@ class UserController extends Controller
             ARRAY_FILTER_USE_KEY,
         );
 
+        if (! \App\Support\PageAccess::visible('admin.users.store')) {
+            $invitationRoles = [];
+        }
+
         return view('admin.users.index', compact('users', 'roles', 'invitationRoles', 'activeOnly', 'dashboardDateRange'));
     }
 
@@ -82,7 +86,7 @@ class UserController extends Controller
             $oldRole = $staff->staffRole();
             $oldStatus = $staff->status;
             $role = $validated['role'];
-            if ($role !== User::ROLE_SUPER_ADMIN || $requestedStatus !== AccountStatus::Active) {
+            if ($role !== User::ROLE_ADMIN || $requestedStatus !== AccountStatus::Active) {
                 $this->preserveAdministratorAccess($staff);
             }
             $staff->replaceStaffRole($role);
@@ -128,12 +132,9 @@ class UserController extends Controller
         $actor = Auth::user()->fresh();
         abort_unless($actor?->isActive() && $actor->isAdmin(), 403);
 
-        $privileged = [User::ROLE_SUPER_ADMIN, User::ROLE_ADMIN];
-        abort_unless(
-            $actor->isSuperAdmin()
-                || (! $staff->hasRole($privileged) && ! in_array($newRole, $privileged, true)),
-            403,
-        );
+        if ($staff->is($actor) && $newRole !== null && $newRole !== User::ROLE_ADMIN) {
+            throw ValidationException::withMessages(['role' => 'You cannot demote yourself.']);
+        }
     }
 
     private function lockWorkspace(): void
@@ -143,16 +144,16 @@ class UserController extends Controller
 
     private function preserveAdministratorAccess(User $staff): void
     {
-        if (! $staff->isActive() || ! $staff->isSuperAdmin()) {
+        if (! $staff->isActive() || ! $staff->isAdmin()) {
             return;
         }
 
         $otherAdministratorExists = User::query()->whereKeyNot($staff->getKey())
             ->where('status', AccountStatus::Active->value)
-            ->whereHas('memberships', fn ($membership) => $membership->inDefaultWorkspace()->where('role', User::ROLE_SUPER_ADMIN))
+            ->whereHas('memberships', fn ($membership) => $membership->inDefaultWorkspace()->where('role', User::ROLE_ADMIN))
             ->exists();
         if (! $otherAdministratorExists) {
-            throw ValidationException::withMessages(['role' => 'The workspace must retain an active super administrator.']);
+            throw ValidationException::withMessages(['role' => 'The workspace must retain an active administrator.']);
         }
     }
 }

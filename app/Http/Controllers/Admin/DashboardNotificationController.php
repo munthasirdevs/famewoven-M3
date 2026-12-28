@@ -128,7 +128,7 @@ class DashboardNotificationController extends Controller
             ->where('auth_epoch', $reviewer->auth_epoch)
             ->whereHas('memberships', fn (Builder $membership) => $membership
                 ->where('workspace_id', $workspaceId)
-                ->whereIn('role', [User::ROLE_SUPER_ADMIN, User::ROLE_ADMIN]))
+                ->whereIn('role', [User::ROLE_ADMIN]))
             ->selectRaw('1');
 
         return OnboardingRequest::query()->awaitingReview($workspaceId)->whereExists($authorizedReviewer);

@@ -6,12 +6,11 @@ use App\Models\User;
 
 class DashboardWidgets
 {
-    public static function mode(?string $staffRole): ?string
+    public static function mode(?string $staffRole, ?User $user = null): ?string
     {
         return match ($staffRole) {
-            User::ROLE_SUPER_ADMIN, User::ROLE_ADMIN => 'administrator',
-            User::ROLE_EDITOR => 'editor',
-            User::ROLE_VIEWER => 'viewer',
+            User::ROLE_ADMIN => 'administrator',
+            User::ROLE_STAFF => $user?->hasPage('edit-intake') ? 'editor' : 'viewer',
             default => null,
         };
     }

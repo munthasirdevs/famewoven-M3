@@ -39,7 +39,7 @@ class GodSettingsService
         ],
         'feature_flags_maintenance' => [
             'title' => 'Global Feature Flags & Scoped Maintenance',
-            'description' => 'Time-bounded scoped maintenance windows and kill-switches that preserve owner recovery routes.',
+            'description' => 'Time-bounded scoped maintenance windows and kill-switches that preserve admin recovery routes.',
         ],
         'retention_compliance' => [
             'title' => 'Data Retention & Privacy Governance',
@@ -50,8 +50,8 @@ class GodSettingsService
             'description' => 'Encrypted backup schedule, immutable snapshot digests, and non-duplicating restore dry-run checks.',
         ],
         'owner_succession_emergency' => [
-            'title' => 'Owner Succession & Emergency Recovery',
-            'description' => 'Two-person governance when multiple owners exist, last-owner protection, and emergency session containment.',
+            'title' => 'Emergency recovery',
+            'description' => 'End non-admin sessions or recover access during an incident.',
         ],
     ];
 
@@ -108,7 +108,7 @@ class GodSettingsService
             $owner,
             null,
             null,
-            'Owner completed fresh password re-authentication for God Settings.',
+            'Administrator completed fresh password re-authentication for God Settings.',
             ['ip_address' => (string) $request->ip()]
         );
 
@@ -202,12 +202,12 @@ class GodSettingsService
 
         $validatedPayload = $this->validateChangePayload($changeType, $payload, $rawSecret);
         $proposalHash = $this->computeProposalHash($category, $changeType, $validatedPayload);
-        $ownersCount = User::designatedOwnersCount();
+        $ownersCount = User::activeAdministrators()->count();
         $approvalMode = $ownersCount >= 2 ? 'dual_owner' : 'sole_owner';
 
         if ($approvalMode === 'sole_owner' && ! $soleOwnerConfirm) {
             throw ValidationException::withMessages([
-                'sole_owner_confirmed' => 'Sole-owner mode requires explicit acknowledgment before applying changes.',
+                'sole_owner_confirmed' => 'Single-admin mode requires explicit acknowledgment before applying changes.',
             ]);
         }
 
@@ -266,7 +266,7 @@ class GodSettingsService
             }
             if ($proposal->approval_mode === 'dual_owner' && (int) $proposal->proposed_by === (int) $approver->getKey()) {
                 throw ValidationException::withMessages([
-                    'proposal' => 'Two-person rule active: another designated owner must approve this proposal.',
+                    'proposal' => 'Two-person rule active: another administrator must approve this proposal.',
                 ]);
             }
 
@@ -318,7 +318,7 @@ class GodSettingsService
             throw ValidationException::withMessages(['proposal' => 'Only approved or recoverable failed proposals can be applied.']);
         }
         if ($proposal->approval_mode === 'dual_owner' && (int) $proposal->approved_by === (int) $proposal->proposed_by) {
-            throw ValidationException::withMessages(['proposal' => 'Dual-owner approval requires two distinct designated owners.']);
+            throw ValidationException::withMessages(['proposal' => 'Two-admin approval requires two distinct administrators.']);
         }
 
         // Strict pre-apply hash verification (Acceptance Check 3)
@@ -502,7 +502,7 @@ class GodSettingsService
     }
 
     /**
-     * Evaluate whether scoped maintenance blocks the current HTTP request while preserving owner recovery access (12.8).
+     * Evaluate scoped maintenance while preserving administrator recovery access.
      *
      * @return array{blocked: bool, scope: string, message: string}
      */
@@ -513,7 +513,8 @@ class GodSettingsService
             'maintenance_scope' => true,
             'maintenance_expires_at' => true,
             'maintenance_message' => true,
-        ]));
+        ]) + ['page_availability' => ['default' => '{}']]);
+        $request->attributes->set('page_policy', json_decode($policies['page_availability'], true, flags: JSON_THROW_ON_ERROR));
         if (($policies['maintenance_enabled'] ?? '0') !== '1') {
             return ['blocked' => false, 'scope' => 'public', 'message' => ''];
         }
@@ -529,7 +530,8 @@ class GodSettingsService
         }
 
         $path = ltrim($request->path(), '/');
-        if (str_starts_with($path, 'admin/god-settings')
+        if ($request->routeIs('admin.god-mode.*', 'mfa.*', 'google.*', 'password.*', 'portal.session.*', 'security.*', 'admin.security*', 'privacy.*', 'legal.*')
+            || str_starts_with($path, 'admin/god-settings')
             || str_starts_with($path, 'admin/login')
             || str_starts_with($path, 'admin/logout')
             || $path === 'up') {
@@ -537,7 +539,7 @@ class GodSettingsService
         }
 
         $user = $request->user();
-        if ($user instanceof User && $user->isDesignatedOwner()) {
+        if ($user instanceof User && $user->isAdmin()) {
             return ['blocked' => false, 'scope' => $policies['maintenance_scope'], 'message' => ''];
         }
 
@@ -690,8 +692,6 @@ class GodSettingsService
             'policy_update' => $this->validatePolicyUpdate($payload),
             'rotate_secret' => $this->validateSecretRotation($payload, $rawSecret),
             'approve_privacy_proposal' => $this->validatePrivacyProposalApproval($payload),
-            'owner_add' => $this->validateOwnerAddition($payload),
-            'owner_remove' => $this->validateOwnerRemoval($payload),
             'emergency_recover' => $this->validateEmergencyRecovery($payload),
             default => throw ValidationException::withMessages(['change_type' => 'Unsupported God Settings change type.']),
         };
@@ -818,38 +818,6 @@ class GodSettingsService
         ];
     }
 
-    private function validateOwnerAddition(array $payload): array
-    {
-        $userId = (int) ($payload['target_user_id'] ?? 0);
-        $target = User::query()->find($userId);
-        if ($target === null || ! $target->isActive() || ! $target->isSuperAdmin()) {
-            throw ValidationException::withMessages([
-                'target_user_id' => 'Target user must be an active Super Admin to become a designated owner.',
-            ]);
-        }
-        if ($target->isDesignatedOwner()) {
-            throw ValidationException::withMessages(['target_user_id' => 'User is already a designated owner.']);
-        }
-
-        return ['target_user_id' => $target->getKey(), 'target_email' => $target->email];
-    }
-
-    private function validateOwnerRemoval(array $payload): array
-    {
-        $userId = (int) ($payload['target_user_id'] ?? 0);
-        $target = User::query()->find($userId);
-        if ($target === null || ! $target->isDesignatedOwner()) {
-            throw ValidationException::withMessages(['target_user_id' => 'Target user is not an active designated owner.']);
-        }
-        if (User::designatedOwnersCount() <= 1) {
-            throw ValidationException::withMessages([
-                'target_user_id' => 'Blocked: the last active designated owner cannot be removed or demoted.',
-            ]);
-        }
-
-        return ['target_user_id' => $target->getKey(), 'target_email' => $target->email];
-    }
-
     private function validateEmergencyRecovery(array $payload): array
     {
         $clean = [
@@ -874,8 +842,6 @@ class GodSettingsService
             'policy_update' => $this->applyPolicyMap($payload, $executor),
             'rotate_secret' => $this->applySecretRotation($proposal, $payload, $executor),
             'approve_privacy_proposal' => $this->applyPrivacyProposal($payload, $executor),
-            'owner_add' => $this->applyOwnerAdd($payload),
-            'owner_remove' => $this->applyOwnerRemove($payload),
             'emergency_recover' => $this->applyEmergencyRecovery($payload, $executor),
             default => throw new RuntimeException('Unknown proposal change type.'),
         };
@@ -956,33 +922,16 @@ class GodSettingsService
         $record->save();
     }
 
-    private function applyOwnerAdd(array $payload): void
-    {
-        $user = User::query()->lockForUpdate()->findOrFail((int) $payload['target_user_id']);
-        $user->is_designated_owner = true;
-        $user->save();
-    }
-
-    private function applyOwnerRemove(array $payload): void
-    {
-        if (User::designatedOwnersCount() <= 1) {
-            throw new RuntimeException('Cannot remove the final designated owner.');
-        }
-        $user = User::query()->lockForUpdate()->findOrFail((int) $payload['target_user_id']);
-        $user->is_designated_owner = false;
-        $user->save();
-    }
-
     private function applyEmergencyRecovery(array $payload, User $executor): void
     {
         if (! empty($payload['revoke_non_owner_sessions'])) {
-            User::query()->where('is_designated_owner', false)->chunkById(100, function ($users): void {
+            User::query()->whereNotIn('id', User::activeAdministrators()->select('id'))->chunkById(100, function ($users): void {
                 foreach ($users as $u) {
                     $u->forceFill(['auth_epoch' => Str::random(48)])->save();
                 }
             });
             if (Schema::hasTable('sessions')) {
-                $ownerIds = User::query()->where('is_designated_owner', true)->pluck('id')->all();
+                $ownerIds = User::activeAdministrators()->pluck('id')->all();
                 DB::table('sessions')->whereNotIn('user_id', $ownerIds ?: [0])->delete();
             }
         }
@@ -1041,8 +990,6 @@ class GodSettingsService
             'policy_update' => 'Update platform policy keys: '.implode(', ', array_keys($payload)),
             'rotate_secret' => 'Rotate integration secret '.($payload['secret_key'] ?? ''),
             'approve_privacy_proposal' => 'Approve privacy shortening for '.($payload['data_category'] ?? ''),
-            'owner_add' => 'Designate co-owner '.($payload['target_email'] ?? ''),
-            'owner_remove' => 'Remove designated owner '.($payload['target_email'] ?? ''),
             'emergency_recover' => 'Execute emergency recovery containment',
             default => 'God Settings change',
         };

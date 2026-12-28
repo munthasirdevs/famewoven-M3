@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Enums\AccountStatus;
 use App\Enums\OnboardingStatus;
 use App\Enums\Portal;
+use App\Models\CreatorApplication;
+use App\Models\CreatorProfile;
 use App\Models\OnboardingRequest;
 use App\Models\User;
 use App\Models\Workspace;
@@ -18,11 +20,11 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class OnboardingService
 {
-    public function requestExternal(Portal $portal, string $email, string $name): void
+    public function requestExternal(Portal $portal, string $email, string $name, ?string $submission = null): void
     {
         abort_if($portal === Portal::Admin, 404);
 
-        $this->issue($portal->value, $portal->roles()[0], $email, $name);
+        $this->issue($portal->value, $portal->roles()[0], $email, $name, submission: $submission);
     }
 
     public function inviteStaff(User $issuer, string $email, string $name, string $role): bool
@@ -34,13 +36,13 @@ class OnboardingService
 
     public function inviteFirstAdministrator(string $email): bool
     {
-        return $this->issue('bootstrap', User::ROLE_SUPER_ADMIN, $email, null);
+        return $this->issue('bootstrap', User::ROLE_ADMIN, $email, null);
     }
 
     public function mayInviteStaff(?User $issuer, string $role): bool
     {
         return $issuer?->isActive() && array_key_exists($role, User::roles())
-            && ($issuer->isSuperAdmin() || ($issuer->isAdmin() && in_array($role, [User::ROLE_EDITOR, User::ROLE_VIEWER], true)));
+            && $issuer->isAdmin();
     }
 
     public function liveRequest(string $token, bool $lock = false): OnboardingRequest
@@ -112,7 +114,10 @@ class OnboardingService
             }
 
             if ($staffInvitation) {
-                $user->grantWorkspaceRole($onboarding->role);
+                if (! $user->isAdmin()) {
+                    $user->grantWorkspaceRole($onboarding->role);
+                    $user->forceFill(['role' => $onboarding->role])->save();
+                }
             } elseif (array_key_exists('review_generation', $onboarding->getAttributes())) {
                 // Renewed requests can reuse a row. Each verified queue entry needs a separate read state.
                 $onboarding->review_generation = (int) $onboarding->review_generation + 1;
@@ -152,6 +157,10 @@ class OnboardingService
                     throw ValidationException::withMessages(['email' => 'This request needs fresh account verification.']);
                 }
                 $user->grantWorkspaceRole($request->role);
+                if ($portal === Portal::Influencer && ! CreatorProfile::where('user_id', $user->id)->exists()) {
+                    CreatorProfile::where('onboarding_request_id', $request->id)->whereNull('user_id')
+                        ->update(['user_id' => $user->id]);
+                }
             }
 
             $request->update([
@@ -163,11 +172,11 @@ class OnboardingService
         });
     }
 
-    private function issue(string $purpose, string $role, string $email, ?string $name, ?User $issuer = null): bool
+    private function issue(string $purpose, string $role, string $email, ?string $name, ?User $issuer = null, ?string $submission = null): bool
     {
         $email = strtolower(trim($email));
         $token = bin2hex(random_bytes(32));
-        $onboarding = DB::transaction(function () use ($purpose, $role, $email, $name, $issuer, $token): ?OnboardingRequest {
+        $onboarding = DB::transaction(function () use ($purpose, $role, $email, $name, $issuer, $token, $submission): ?OnboardingRequest {
             $workspace = $this->lockWorkspace();
             if ($purpose === 'staff') {
                 $issuer = $issuer?->fresh();
@@ -214,6 +223,18 @@ class OnboardingService
                 'verified_at' => null,
                 'reviewed_at' => null,
             ])->save();
+            if ($purpose === Portal::Influencer->value) {
+                // Reissued invitations cannot inherit a previous unapproved application.
+                CreatorProfile::where('onboarding_request_id', $current->id)->whereNull('user_id')->delete();
+                if ($submission) {
+                    $application = CreatorApplication::where('submission_id', $submission)->lockForUpdate()->first();
+                    if ($application && strtolower($application->email) === $email) {
+                        CreatorProfile::firstOrCreate(['creator_application_id' => $application->id], [
+                            'onboarding_request_id' => $current->id,
+                        ]);
+                    }
+                }
+            }
             ActivityLogger::log('onboarding.requested', 'Onboarding request saved', ['id' => $current->id, 'purpose' => $purpose], $issuer);
 
             return $current;

@@ -7,7 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\OnboardingRequest;
 use App\Models\PortalSessionRecord;
-use App\Models\TemporaryAccessGrant;
+use App\Support\PageAccess;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\ActivityLogger;
@@ -85,7 +85,9 @@ class StaffController extends Controller
             'role' => $validated['role'],
         ], $issuer);
 
-        return back()->with('status', 'Staff invitation sent cleanly (single-use, 7-day validity).');
+        return $invite
+            ? back()->with('status', 'Invitation sent. The link expires in seven days.')
+            : back()->with('error', 'Invitation saved. Email delivery failed. Check your mail configuration.');
     }
 
     public function accessReview(User $user)
@@ -97,63 +99,36 @@ class StaffController extends Controller
             ->pluck('role')
             ->all();
 
-        $allRoles = User::roles();
-        $accessPreview = $this->calculateAccessPreview($user, $currentRoles, $allRoles);
-        $tempGrants = Schema::hasTable('temporary_access_grants')
-            ? $user->temporaryAccessGrants()->where('workspace_id', Workspace::defaultId())->latest('id')->limit(10)->get()
-            : collect();
+        abort_if($currentRoles === [], 404);
 
         return view('admin.staff.access-review', [
             'user' => $user,
             'currentRoles' => $currentRoles,
-            'effectivePermissions' => $user->effectivePermissions(),
-            'allRoles' => $allRoles,
-            'accessPreview' => $accessPreview,
-            'tempGrants' => $tempGrants,
+            'allRoles' => User::roles(),
+            'options' => PageAccess::staffOptions(),
             'activeSessions' => app(\App\Services\PortalSessionRegistry::class)->sessionsForUser($user),
         ]);
     }
 
-    /**
-     * Pure in-memory permission delta calculation — never mutates user memberships.
-     */
-    protected function calculateAccessPreview(User $user, array $currentRoles, array $allRoles): array
+    public function updatePages(User $user, Request $request)
     {
-        $preview = [];
+        Gate::authorize('manage-general-settings');
+        $data = $request->validate([
+            'staff_title' => ['nullable', 'string', 'max:80'],
+            'pages' => ['sometimes', 'array'],
+            'pages.*' => ['string', 'distinct', \Illuminate\Validation\Rule::in(array_keys(PageAccess::staffOptions()))],
+        ]);
+        DB::transaction(function () use ($user, $data, $request): void {
+            $staff = User::staff()->lockForUpdate()->findOrFail($user->id);
+            abort_unless($staff->staffRole() === User::ROLE_STAFF, 403);
+            $pages = array_values($data['pages'] ?? []);
+            $staff->forceFill(['staff_title' => $data['staff_title'] ?? null, 'staff_pages' => $pages])->save();
+            ActivityLogger::log('staff.pages.changed', 'Updated staff page access.', [
+                'target_user_id' => $staff->id, 'pages' => $pages,
+            ], $request->user());
+        });
 
-        foreach ($allRoles as $role => $displayName) {
-            if (in_array($role, $currentRoles, true)) {
-                continue;
-            }
-
-            $perms = $user->effectivePermissionsFor([$role]);
-            $sections = [];
-            if (! empty($perms['view-work'])) {
-                $sections[] = 'Work Projects & Tasks';
-            }
-            if (! empty($perms['manage-users'])) {
-                $sections[] = 'Users & Staff Governance';
-            }
-            if (! empty($perms['manage-general-settings'])) {
-                $sections[] = 'Workspace General Settings';
-            }
-            if (! empty($perms['access-finance'])) {
-                $sections[] = 'Invoices & Finance Exports';
-            }
-            if (! empty($perms['access-god-settings'])) {
-                $sections[] = 'God Settings Control Plane';
-            }
-
-            $preview[] = [
-                'role' => $role,
-                'displayName' => $displayName,
-                'sections' => $sections,
-                'canAccessFinance' => ! empty($perms['access-finance']),
-                'canAccessGodSettings' => ! empty($perms['access-god-settings']),
-            ];
-        }
-
-        return $preview;
+        return back()->with('status', 'Staff access saved.');
     }
 
     public function applyRoleChanges(User $user, Request $request)
@@ -162,26 +137,14 @@ class StaffController extends Controller
 
         $actor = $request->user();
         $validated = $request->validate([
-            'roles' => ['required', 'array', 'min:1'],
+            'roles' => ['required', 'array', 'size:1'],
             'roles.*' => ['string', 'in:'.implode(',', array_keys(User::roles()))],
             'reason' => ['required', 'string', 'max:255'],
         ]);
 
         $newRoles = array_values(array_unique($validated['roles']));
 
-        // Authority boundary & anti-self-escalation checks
-        if (! $actor->isSuperAdmin()) {
-            if (in_array(User::ROLE_SUPER_ADMIN, $newRoles, true) || in_array(User::ROLE_ADMIN, $newRoles, true)) {
-                abort(403, 'You are not authorized to assign Administrator or Super Admin roles.');
-            }
-            if ((int) $actor->getKey() === (int) $user->getKey()) {
-                abort(403, 'You cannot escalate or alter your own role ceiling.');
-            }
-        }
-
-        if ($user->isDesignatedOwner() && ! in_array(User::ROLE_SUPER_ADMIN, $newRoles, true) && User::designatedOwnersCount() <= 1) {
-            abort(409, 'Cannot demote or remove the last active designated owner.');
-        }
+        $this->assertEditable($user, $actor);
 
         $previousRoles = $user->memberships()->inDefaultWorkspace()
             ->whereIn('role', array_keys(User::roles()))
@@ -189,10 +152,8 @@ class StaffController extends Controller
             ->all();
 
         DB::transaction(function () use ($user, $newRoles): void {
-            $user->removeStaffRoles();
-            foreach ($newRoles as $role) {
-                $user->grantWorkspaceRole($role);
-            }
+            $user->replaceStaffRole($newRoles[0]);
+            $user->forceFill(['role' => $newRoles[0]])->save();
         });
 
         ActivityLogger::log('staff.role.changed', "Updated staff roles for {$user->email}.", [
@@ -202,47 +163,14 @@ class StaffController extends Controller
             'reason' => $validated['reason'],
         ], $actor);
 
-        return back()->with('status', 'Role changes applied cleanly.');
+        return back()->with('status', 'Role changes applied.');
     }
 
-    public function grantTemporaryAccess(User $user, Request $request)
+    private function assertEditable(User $user, User $actor): void
     {
-        Gate::authorize('manage-general-settings');
-
-        $actor = $request->user();
-        $validated = $request->validate([
-            'role' => ['required', 'string', 'in:'.User::ROLE_EDITOR.','.User::ROLE_VIEWER.','.User::ROLE_ADMIN],
-            'expires_hours' => ['required', 'integer', 'min:1', 'max:720'],
-            'reason' => ['required', 'string', 'max:255'],
-        ]);
-
-        if (! $actor->isSuperAdmin() && $validated['role'] === User::ROLE_ADMIN) {
-            abort(403, 'Only Super Admin may grant temporary Admin access.');
-        }
-
-        $wsId = Workspace::defaultId();
-        $expiresAt = now()->addHours((int) $validated['expires_hours']);
-
-        DB::transaction(function () use ($wsId, $user, $actor, $validated, $expiresAt): void {
-            TemporaryAccessGrant::query()->create([
-                'workspace_id' => $wsId,
-                'user_id' => $user->id,
-                'role' => $validated['role'],
-                'granted_by' => $actor->id,
-                'reason' => $validated['reason'],
-                'expires_at' => $expiresAt,
-            ]);
-            $user->grantWorkspaceRole($validated['role']);
-        });
-
-        ActivityLogger::log('staff.temporary_access.granted', "Granted temporary {$validated['role']} access to {$user->email} until {$expiresAt->toIso8601String()}.", [
-            'target_user_id' => $user->id,
-            'role' => $validated['role'],
-            'expires_at' => $expiresAt->toIso8601String(),
-            'reason' => $validated['reason'],
-        ], $actor);
-
-        return back()->with('status', 'Temporary time-limited access granted.');
+        abort_unless($user->staffRole() !== null, 404);
+        abort_if($actor->is($user) && User::activeAdministrators()->count() === 1, 409, 'The workspace needs an active administrator.');
+        abort_if($actor->is($user), 403, 'You cannot change your own administrator access.');
     }
 
     public function revoke(User $user, Request $request)
@@ -250,9 +178,7 @@ class StaffController extends Controller
         Gate::authorize('manage-general-settings');
 
         $validated = $request->validate(['reason' => ['required', 'string', 'max:255']]);
-        if ($user->isDesignatedOwner() && User::designatedOwnersCount() <= 1) {
-            abort(409, 'Cannot revoke the last active designated owner.');
-        }
+        $this->assertEditable($user, $request->user());
 
         $previousRoles = $user->memberships()->inDefaultWorkspace()->pluck('role')->all();
         $user->removeStaffRoles();
@@ -272,9 +198,7 @@ class StaffController extends Controller
         Gate::authorize('manage-general-settings');
 
         $validated = $request->validate(['reason' => ['required', 'string', 'max:255']]);
-        if ($user->isDesignatedOwner() && User::designatedOwnersCount() <= 1) {
-            abort(409, 'Cannot suspend the last active designated owner.');
-        }
+        $this->assertEditable($user, $request->user());
 
         $wsId = Workspace::defaultId();
         $successor = $this->findSuccessor($user, $wsId);
@@ -313,19 +237,20 @@ class StaffController extends Controller
             $user->save();
         });
 
-        ActivityLogger::log('staff.suspended', "Suspended staff account {$user->email} cleanly.", [
+        ActivityLogger::log('staff.suspended', "Suspended staff account {$user->email}.", [
             'target_user_id' => $user->id,
             'successor_id' => $successor?->id,
             'reason' => $validated['reason'],
         ], $request->user());
 
-        return back()->with('status', 'Staff account suspended, sessions ended, and open work reassigned cleanly.');
+        return back()->with('status', 'Staff account suspended, sessions ended, and open work reassigned.');
     }
 
     public function restore(User $user, Request $request)
     {
         Gate::authorize('manage-general-settings');
 
+        $this->assertEditable($user, $request->user());
         $user->status = AccountStatus::Active->value;
         $user->save();
 
@@ -341,9 +266,7 @@ class StaffController extends Controller
         Gate::authorize('manage-general-settings');
 
         $actor = $request->user();
-        if (! $actor->isSuperAdmin() && $user->isSuperAdmin()) {
-            abort(403, 'Only Super Admin may terminate a Super Admin session.');
-        }
+        abort_if($user->staffRole() === null, 404);
 
         if (! $registry->revokeForUserByAdmin($user, $sessionRecord, $actor)) {
             abort(404);
@@ -357,9 +280,7 @@ class StaffController extends Controller
         Gate::authorize('manage-general-settings');
 
         $actor = $request->user();
-        if (! $actor->isSuperAdmin() && $user->isSuperAdmin()) {
-            abort(403, 'Only Super Admin may terminate Super Admin sessions.');
-        }
+        abort_if($user->staffRole() === null, 404);
 
         $this->invalidateUserSessions($user);
 
@@ -389,8 +310,8 @@ class StaffController extends Controller
             ->where('status', AccountStatus::Active->value)
             ->whereHas('memberships', fn ($q) => $q
                 ->where('workspace_id', $wsId)
-                ->whereIn('role', [User::ROLE_SUPER_ADMIN, User::ROLE_ADMIN]))
-            ->orderByDesc('is_designated_owner')
+                ->where('role', User::ROLE_ADMIN))
+            ->orderBy('id')
             ->first();
     }
 }

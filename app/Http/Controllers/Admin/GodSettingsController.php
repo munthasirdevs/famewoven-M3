@@ -45,19 +45,19 @@ class GodSettingsController extends Controller
                 return response()->json(['message' => 'Invalid password confirmation.'], 422);
             }
 
-            return back()->withErrors(['password' => 'Invalid owner password.']);
+            return back()->withErrors(['password' => 'Incorrect administrator password.']);
         }
 
         if ($request->expectsJson()) {
             return response()->json(['status' => 'reauthenticated', 'ttl_seconds' => GodSettingsService::REAUTH_TTL_SECONDS]);
         }
 
-        return redirect()->route('admin.god-settings.index')->with('success', 'Owner identity freshly verified (5-minute God Settings window active).');
+        return redirect()->route('admin.god-settings.index')->with('success', 'Password verified. Advanced settings are unlocked for five minutes.');
     }
 
     public function index(Request $request): JsonResponse|RedirectResponse|Response
     {
-        if ($gateResponse = $this->ensureOwnerAndReauth($request)) {
+        if ($gateResponse = $this->ensureAdminAndReauth($request)) {
             return $gateResponse;
         }
 
@@ -68,7 +68,7 @@ class GodSettingsController extends Controller
 
     public function propose(Request $request): JsonResponse|RedirectResponse
     {
-        if ($gateResponse = $this->ensureOwnerAndReauth($request)) {
+        if ($gateResponse = $this->ensureAdminAndReauth($request)) {
             return $gateResponse;
         }
 
@@ -99,8 +99,8 @@ class GodSettingsController extends Controller
         }
 
         $msg = match ($proposal->status) {
-            'applied' => 'Sole-owner God Settings change verified and applied cleanly.',
-            'pending_approval' => "Proposal {$proposal->proposal_id} queued for second designated owner approval.",
+            'applied' => 'Change verified and applied.',
+            'pending_approval' => "Proposal {$proposal->proposal_id} queued for approval by another administrator.",
             default => "Proposal {$proposal->proposal_id} status: {$proposal->status}.",
         };
 
@@ -109,7 +109,7 @@ class GodSettingsController extends Controller
 
     public function approve(Request $request, string $proposalId): JsonResponse|RedirectResponse
     {
-        if ($gateResponse = $this->ensureOwnerAndReauth($request)) {
+        if ($gateResponse = $this->ensureAdminAndReauth($request)) {
             return $gateResponse;
         }
 
@@ -132,7 +132,7 @@ class GodSettingsController extends Controller
 
     public function apply(Request $request, string $proposalId): JsonResponse|RedirectResponse
     {
-        if ($gateResponse = $this->ensureOwnerAndReauth($request)) {
+        if ($gateResponse = $this->ensureAdminAndReauth($request)) {
             return $gateResponse;
         }
 
@@ -154,7 +154,7 @@ class GodSettingsController extends Controller
 
     public function createSnapshot(Request $request): JsonResponse|RedirectResponse
     {
-        if ($gateResponse = $this->ensureOwnerAndReauth($request)) {
+        if ($gateResponse = $this->ensureAdminAndReauth($request)) {
             return $gateResponse;
         }
 
@@ -170,7 +170,7 @@ class GodSettingsController extends Controller
 
     public function restoreDryRun(Request $request, string $snapshotId): JsonResponse|RedirectResponse
     {
-        if ($gateResponse = $this->ensureOwnerAndReauth($request)) {
+        if ($gateResponse = $this->ensureAdminAndReauth($request)) {
             return $gateResponse;
         }
 
@@ -186,7 +186,7 @@ class GodSettingsController extends Controller
 
     public function exportAudit(Request $request): JsonResponse|RedirectResponse|StreamedResponse
     {
-        if ($gateResponse = $this->ensureOwnerAndReauth($request)) {
+        if ($gateResponse = $this->ensureAdminAndReauth($request)) {
             return $gateResponse;
         }
 
@@ -226,7 +226,7 @@ class GodSettingsController extends Controller
         ]);
     }
 
-    private function ensureOwnerAndReauth(Request $request): JsonResponse|RedirectResponse|null
+    private function ensureAdminAndReauth(Request $request): JsonResponse|RedirectResponse|null
     {
         Gate::authorize('manage-god-settings');
 
@@ -247,7 +247,7 @@ class GodSettingsController extends Controller
 
     private function viewData(): array
     {
-        $ownersCount = User::designatedOwnersCount();
+        $ownersCount = User::activeAdministrators()->count();
 
         return [
             'categories' => GodSettingsService::CATEGORIES,
@@ -260,15 +260,6 @@ class GodSettingsController extends Controller
             'auditEvents' => GodAuditEvent::query()->with(['actor', 'approver'])->orderByDesc('sequence_no')->limit(40)->get(),
             'auditIntegrity' => $this->god->verifyAuditChain(),
             'ownersCount' => $ownersCount,
-            'owners' => User::query()->where('is_designated_owner', true)->orderBy('id')->get(),
-            'superAdminCandidates' => User::query()
-                ->where('status', 'active')
-                ->whereHas('memberships', fn ($query) => $query
-                    ->inDefaultWorkspace()
-                    ->where('role', User::ROLE_SUPER_ADMIN))
-                ->where('is_designated_owner', false)
-                ->orderBy('name')
-                ->get(),
         ];
     }
 }

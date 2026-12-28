@@ -12,6 +12,7 @@ use App\Models\StrategyCall;
 use App\Models\User;
 use App\Models\VisitorTraffic;
 use App\Models\Workspace;
+use App\Support\PageAccess;
 use App\Services\DashboardAnalytics;
 use App\Support\DashboardDateRange;
 use App\Support\DashboardWidgets;
@@ -41,6 +42,17 @@ class DashboardController extends Controller
 {
     public function index(Request $request, DashboardAnalytics $analytics): View
     {
+        if (! PageAccess::reportsAvailable() || (! $request->user()->isAdmin() && ! PageAccess::staffReports($request->user()))) {
+            $staffLinks = [];
+            foreach (PageAccess::GROUPS['Workspace'] as $key => [$title, $pattern]) {
+                $route = $key === 'activity' ? 'admin.logs.activity' : str_replace('*', 'index', $pattern);
+                if (($request->user()->isAdmin() || $request->user()->hasPage($key)) && PageAccess::visible($route)) {
+                    $staffLinks[] = compact('title', 'route');
+                }
+            }
+
+            return view('admin.staff.home', compact('staffLinks'));
+        }
         $mode = $this->dashboardMode($request);
         [$preference, $dashboardPreferenceState] = $this->preferencesFor($request->user());
         $savedRange = null;
@@ -132,10 +144,10 @@ class DashboardController extends Controller
         $user = $request->user();
         try {
             $saved = $user->getConnection()->transaction(function () use ($user, $validated, $operation, $range, $dashboardUrl): bool {
-                $actor = $user->newModelQuery()->lockForUpdate()->find($user->getKey(), ['id', 'status', 'auth_epoch']);
+                $actor = $user->newModelQuery()->lockForUpdate()->find($user->getKey(), ['id', 'status', 'auth_epoch', 'staff_pages']);
                 abort_unless($actor?->isActive() && $actor->auth_epoch === $user->auth_epoch, 403);
 
-                $mode = DashboardWidgets::mode($actor->staffRole()) ?? abort(403);
+                $mode = DashboardWidgets::mode($actor->staffRole(), $actor) ?? abort(403);
                 $permitted = DashboardWidgets::permitted($mode);
                 if ($operation === 'move' && ! in_array($validated['key'], $permitted, true)) {
                     throw ValidationException::withMessages([
@@ -227,9 +239,9 @@ class DashboardController extends Controller
         ];
 
         $actor = $request->user()?->fresh();
-        if ($actor instanceof User && Gate::forUser($actor)->allows('view-work') && Schema::hasTable('work_tasks')) {
+        if ($actor instanceof User && PageAccess::state('admin.work.index') === 'live' && Gate::forUser($actor)->allows('view-work') && Schema::hasTable('work_tasks')) {
             $wsId = Workspace::defaultId();
-            $isAdmin = in_array($actor->staffRole(), [User::ROLE_SUPER_ADMIN, User::ROLE_ADMIN], true);
+            $isAdmin = $actor->isAdmin();
             $taskData = $this->readSource('work-tasks-search', function () use ($wsId, $isAdmin, $actor, $pattern): array {
                 $rows = DB::table('work_tasks')
                     ->join('work_projects', 'work_projects.id', '=', 'work_tasks.project_id')
@@ -261,7 +273,7 @@ class DashboardController extends Controller
         }
 
         // Strict pre-query gate: users without finance access NEVER query or see invoice search suggestions
-        if ($actor instanceof User && Gate::forUser($actor)->allows('view-staff-invoices') && Schema::hasTable('invoices')) {
+        if ($actor instanceof User && PageAccess::state('admin.invoices.index') === 'live' && ($actor->isAdmin() || $actor->hasPage('invoices')) && Gate::forUser($actor)->allows('view-staff-invoices') && Schema::hasTable('invoices')) {
             $wsId = Workspace::defaultId();
             $invData = $this->readSource('invoices-search', function () use ($wsId, $pattern): array {
                 $rows = DB::table('invoices')
@@ -325,7 +337,9 @@ class DashboardController extends Controller
 
     private function dashboardMode(Request $request): string
     {
-        return DashboardWidgets::mode($request->user()?->staffRole()) ?? abort(403);
+        abort_unless(PageAccess::reportsAvailable(), 403);
+
+        return DashboardWidgets::mode($request->user()?->staffRole(), $request->user()) ?? abort(403);
     }
 
     private function submissionQueries(?DashboardDateRange $range): array
@@ -488,8 +502,8 @@ class DashboardController extends Controller
         $wsId = Workspace::defaultId();
         $asOf = Date::now('UTC')->toDateTimeString();
 
-        if ($actor->isActive() && Gate::forUser($actor)->allows('view-work') && Schema::hasTable('work_tasks')) {
-            $isAdmin = in_array($actor->staffRole(), [User::ROLE_SUPER_ADMIN, User::ROLE_ADMIN], true);
+        if ($actor->isActive() && PageAccess::state('admin.work.index') === 'live' && Gate::forUser($actor)->allows('view-work') && Schema::hasTable('work_tasks')) {
+            $isAdmin = $actor->isAdmin();
             $overdueData = $this->readSource('work-overdue', function () use ($wsId, $isAdmin, $actor, $asOf): array {
                 $q = DB::table('work_tasks')
                     ->join('work_projects', 'work_projects.id', '=', 'work_tasks.project_id')
@@ -513,7 +527,7 @@ class DashboardController extends Controller
         }
 
         // Strict pre-query gate: never query invoices or calculate totals without finance permission
-        if ($actor->isActive() && Gate::forUser($actor)->allows('view-staff-invoices') && Schema::hasTable('invoices')) {
+        if ($actor->isActive() && PageAccess::state('admin.invoices.index') === 'live' && ($actor->isAdmin() || $actor->hasPage('invoices')) && Gate::forUser($actor)->allows('view-staff-invoices') && Schema::hasTable('invoices')) {
             $invoiceData = $this->readSource('finance-outstanding', function () use ($asOf): array {
                 $scope = InvoiceWorkspace::scope(null, $asOf);
                 $filtered = InvoiceWorkspace::filter($scope, ['state' => 'outstanding'], $asOf);
