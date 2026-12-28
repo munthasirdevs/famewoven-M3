@@ -6,6 +6,7 @@ use App\Enums\OnboardingStatus;
 use App\Enums\Portal;
 use App\Exceptions\LoginRestricted;
 use App\Http\Controllers\Controller;
+use App\Models\CreatorProfile;
 use App\Models\OnboardingRequest;
 use App\Models\User;
 use App\Models\Workspace;
@@ -63,6 +64,9 @@ class AuthController extends Controller
             'portal' => $portal->viewData(),
             'accessRequests' => $accessRequests,
             'accessStatus' => $accessStatus,
+            'creator' => $portal === Portal::Influencer
+                ? CreatorProfile::where('user_id', $request->user()->id)->first()?->application
+                : null,
         ]);
     }
 
@@ -70,7 +74,7 @@ class AuthController extends Controller
     {
         $portal = Portal::forRequest($request);
         $request->validate([
-            'email' => 'required|email|max:255',
+            'email' => 'required|string|email|max:255',
             'password' => 'required|string|max:1024',
             'remember' => 'sometimes|boolean',
         ]);
