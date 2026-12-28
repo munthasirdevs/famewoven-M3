@@ -1,20 +1,20 @@
 @extends('admin.layouts.app')
 
 @section('title', 'God Settings')
-@section('header_title', 'Root System Governance (God Settings)')
+@section('header_title', 'Advanced settings')
 
 @section('content')
 <div class="space-y-8 text-[#F2F5EC]">
 
   <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-white/10">
     <div>
-      <div class="text-[11px] font-mono uppercase tracking-[0.2em] text-[#D4F54F]">Designated Owner Control Plane</div>
-      <h2 class="font-head text-2xl font-bold text-[#F2F5EC] mt-1">God Settings</h2>
+      <a class="text-sm text-[#D4F54F] hover:underline" href="{{ route('admin.god-mode.index') }}">Back to God Mode</a>
+      <h2 class="font-head text-2xl font-bold text-[#F2F5EC] mt-1">Security and operations</h2>
       <p class="text-sm text-[#9AA391] mt-1">
         @if ($ownersCount >= 2)
-          Dual-Owner Governance active ({{ $ownersCount }} designated owners): proposals require a second owner's approval and immutable payload-hash lock.
+          Sensitive changes require approval from another administrator.
         @else
-          Sole-Owner Governance mode (1 designated owner): mutations require explicit acknowledgment and are sealed in the chained audit trail.
+          You are the only active administrator. Confirm each sensitive change before applying it.
         @endif
       </p>
     </div>
@@ -83,7 +83,7 @@
       <div class="flex flex-col justify-end gap-2">
         @if ($ownersCount === 1)
           <label class="text-[11px] text-amber-200 flex items-center gap-1.5">
-            <input type="checkbox" name="sole_owner_confirmed" value="1"> Acknowledge sole-owner execution
+            <input type="checkbox" name="sole_owner_confirmed" value="1"> Acknowledge single-admin execution
           </label>
         @endif
         <button type="submit" class="px-4 py-2 rounded-full bg-[#D4F54F] text-[#080A07] font-mono text-xs font-bold uppercase">
@@ -119,7 +119,7 @@
                    class="w-full px-3 py-2 rounded-lg bg-[#0E120C] border border-white/20 text-xs text-[#F2F5EC]">
             @if ($ownersCount === 1)
               <label class="text-[11px] text-amber-200 flex items-center gap-1.5">
-                <input type="checkbox" name="sole_owner_confirmed" value="1"> Acknowledge sole-owner rotation
+                <input type="checkbox" name="sole_owner_confirmed" value="1"> Acknowledge single-admin rotation
               </label>
             @endif
             <button type="submit" class="px-4 py-1.5 rounded-full border border-[#D4F54F]/50 text-[#D4F54F] font-mono text-xs hover:bg-[#D4F54F]/15">
@@ -169,7 +169,7 @@
       <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-3">
         @if ($ownersCount === 1)
           <label class="text-[11px] text-amber-200 flex items-center gap-1.5">
-            <input type="checkbox" name="sole_owner_confirmed" value="1"> Acknowledge sole-owner execution
+            <input type="checkbox" name="sole_owner_confirmed" value="1"> Acknowledge single-admin execution
           </label>
         @endif
         <button type="submit" class="px-5 py-2 rounded-full bg-[#D4F54F] text-[#080A07] font-mono text-xs font-bold uppercase">
@@ -266,67 +266,25 @@
     </div>
   </section>
 
-  {{-- Category 6: Owner Succession & Emergency Recovery --}}
+  {{-- Category 6: Emergency recovery --}}
   <section id="owner-succession" class="rounded-3xl bg-[#0E120C] border border-white/10 p-6 space-y-5">
     <div class="border-b border-white/10 pb-3">
       <h3 class="text-lg font-bold">{{ $categories['owner_succession_emergency']['title'] }}</h3>
       <p class="text-xs text-[#9AA391]">{{ $categories['owner_succession_emergency']['description'] }}</p>
     </div>
     <div class="grid gap-4 md:grid-cols-2">
-      <div class="space-y-2">
-        <div class="text-xs font-mono uppercase text-[#9AA391]">Active Designated Owners ({{ $ownersCount }})</div>
-        @foreach ($owners as $owner)
-          <div class="rounded-xl bg-[#080A07] border border-white/10 p-3 flex items-center justify-between text-xs">
-            <div>
-              <div class="font-semibold">{{ $owner->name }}</div>
-              <div class="text-[#9AA391]">{{ $owner->email }}</div>
-            </div>
-            @if ($ownersCount > 1)
-              <form method="POST" action="{{ route('admin.god-settings.propose') }}">
-                @csrf
-                <input type="hidden" name="category" value="owner_succession_emergency">
-                <input type="hidden" name="change_type" value="owner_remove">
-                <input type="hidden" name="payload[target_user_id]" value="{{ $owner->id }}">
-                <input type="hidden" name="reason" value="Staged owner succession removal">
-                <button type="submit" class="px-3 py-1 rounded-full border border-red-400/40 text-red-200 font-mono text-[11px]">Propose Removal</button>
-              </form>
-            @else
-              <span class="px-2.5 py-1 rounded bg-white/10 font-mono text-[10px] text-[#9AA391]">Last Owner Protected</span>
-            @endif
-          </div>
-        @endforeach
-      </div>
-      <div class="space-y-4">
-        @if ($superAdminCandidates->isNotEmpty())
-          <form method="POST" action="{{ route('admin.god-settings.propose') }}" class="rounded-xl bg-[#080A07] border border-white/10 p-4 space-y-2">
-            @csrf
-            <input type="hidden" name="category" value="owner_succession_emergency">
-            <input type="hidden" name="change_type" value="owner_add">
-            <div class="text-xs font-mono uppercase text-[#9AA391]">Promote Active Super Admin to Co-Owner</div>
-            <select name="payload[target_user_id]" class="w-full px-3 py-2 rounded-lg bg-[#0E120C] border border-white/20 text-xs">
-              @foreach ($superAdminCandidates as $cand)
-                <option value="{{ $cand->id }}">{{ $cand->name }} ({{ $cand->email }})</option>
-              @endforeach
-            </select>
-            <input type="text" name="reason" required placeholder="Succession reason" class="w-full px-3 py-2 rounded-lg bg-[#0E120C] border border-white/20 text-xs">
-            @if ($ownersCount === 1)
-              <input type="hidden" name="sole_owner_confirmed" value="1">
-            @endif
-            <button type="submit" class="px-4 py-1.5 rounded-full border border-[#D4F54F]/50 text-[#D4F54F] font-mono text-xs">Add Co-Owner</button>
-          </form>
-        @endif
-
+      <div>
         <form method="POST" action="{{ route('admin.god-settings.propose') }}" class="rounded-xl bg-[#080A07] border border-red-400/30 p-4 space-y-2">
           @csrf
           <input type="hidden" name="category" value="owner_succession_emergency">
           <input type="hidden" name="change_type" value="emergency_recover">
           <div class="text-xs font-mono uppercase text-red-200">Emergency Recovery Actions</div>
-          <label class="flex items-center gap-2 text-xs"><input type="checkbox" name="payload[revoke_non_owner_sessions]" value="1" checked> Revoke non-owner active sessions</label>
+          <label class="flex items-center gap-2 text-xs"><input type="checkbox" name="payload[revoke_non_owner_sessions]" value="1" checked> Revoke non-admin active sessions</label>
           <label class="flex items-center gap-2 text-xs"><input type="checkbox" name="payload[rotate_signing_epoch]" value="1" checked> Advance auth signing epoch</label>
           <input type="text" name="reason" required placeholder="Incident reference / emergency justification" class="w-full px-3 py-2 rounded-lg bg-[#0E120C] border border-white/20 text-xs">
           @if ($ownersCount === 1)
             <label class="text-[11px] text-amber-200 flex items-center gap-1.5">
-              <input type="checkbox" name="sole_owner_confirmed" value="1"> Confirm sole-owner emergency execution
+              <input type="checkbox" name="sole_owner_confirmed" value="1"> Confirm single-admin emergency execution
             </label>
           @endif
           <button type="submit" class="px-4 py-1.5 rounded-full bg-red-500/80 text-white font-mono text-xs font-bold">Execute Emergency Containment</button>

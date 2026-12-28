@@ -1,6 +1,6 @@
 @extends('admin.layouts.app')
 
-@section('title', 'Users & RBAC Roles')
+@section('title', 'User accounts')
 @section('header_title', 'Staff Governance & Roles')
 
 @section('content')
@@ -9,25 +9,27 @@
 
   <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div>
-      <div class="label-caps text-[#D4F54F] mb-1">Access Control Architecture</div>
-      <h2 class="font-head text-2xl font-bold text-[#F2F5EC]">Administrative Staff & Roles</h2>
-      <p class="text-xs text-[#9AA391] mt-1">Govern RBAC permissions across Super Admin, Admin, Editor, and Viewer tiers.</p>
+      <div class="label-caps text-[#D4F54F] mb-1">Workspace access</div>
+      <h2 class="font-head text-2xl font-bold text-[#F2F5EC]">Team accounts</h2>
+      <p class="text-xs text-[#9AA391] mt-1">Manage Admin and Staff accounts. Assign staff pages in the staff directory.</p>
     </div>
     <div class="flex flex-wrap items-center gap-3">
-      <a href="{{ route('admin.onboarding.index') }}" class="px-5 py-2.5 rounded-full border border-white/20 text-[#F2F5EC] font-semibold text-sm hover:border-[#D4F54F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D4F54F]">
+      @if (\App\Support\PageAccess::visible('admin.onboarding.index'))<a href="{{ route('admin.onboarding.index') }}" class="px-5 py-2.5 rounded-full border border-white/20 text-[#F2F5EC] font-semibold text-sm hover:border-[#D4F54F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D4F54F]">
         Review access requests
-      </a>
+      </a>@endif
+      @if ($invitationRoles)
       <button type="button" onclick="document.getElementById('invite-staff-dialog').showModal()"
         class="px-5 py-2.5 rounded-full bg-[#D4F54F] text-[#101210] font-mono text-xs font-bold uppercase tracking-wider hover:bg-[#F0FFB0] transition-colors flex items-center gap-2 shadow-lg shadow-[#D4F54F]/20">
         Invite staff member
       </button>
+      @endif
     </div>
   </div>
 
   @if ($activeOnly)
     <div class="workspace-panel flex flex-wrap items-center justify-between gap-3">
       <p>Showing active staff.</p>
-      <a class="workspace-action" href="{{ route('admin.users.index', $dashboardDateRange?->destinationParameters() ?? []) }}">Show all staff</a>
+      @if (\App\Support\PageAccess::visible('admin.users.index'))<a class="workspace-action" href="{{ route('admin.users.index', $dashboardDateRange?->destinationParameters() ?? []) }}">Show all staff</a>@endif
     </div>
   @endif
 
@@ -39,6 +41,7 @@
     </ul>
   @endif
 
+  @if ($invitationRoles)
   <dialog id="invite-staff-dialog" aria-labelledby="invite-staff-title"
     class="glass p-6 sm:p-8 rounded-3xl max-w-lg w-[calc(100%-2rem)] border border-white/10 bg-[#0E120C] text-[#F2F5EC] backdrop:bg-black/80">
       <div class="flex items-center justify-between mb-6 pb-3 border-b border-white/10">
@@ -65,7 +68,7 @@
         <div>
           <label for="invite-role" class="block text-xs font-mono uppercase tracking-wider text-[#9AA391] mb-2">Staff role</label>
           <select id="invite-role" name="role" required class="w-full px-4 py-2.5 bg-white/[0.04] border border-white/20 rounded-xl text-sm text-[#F2F5EC] focus:border-[#D4F54F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D4F54F]">
-            @foreach (array_reverse($invitationRoles, true) as $key => $label)
+            @foreach ($invitationRoles as $key => $label)
               <option value="{{ $key }}" @selected(old('email') !== null && old('role') === $key) class="bg-[#101210]">{{ $label }}</option>
             @endforeach
           </select>
@@ -83,6 +86,7 @@
         </div>
       </form>
   </dialog>
+  @endif
 
   @if (request()->query('action') === 'invite')
     <script data-open-staff-invitation>
@@ -93,7 +97,7 @@
   <!-- Users Table -->
   <div class="glass rounded-3xl border border-white/10 overflow-hidden">
     <div class="overflow-x-auto" role="region" aria-label="Workspace users" tabindex="0">
-      <table class="workspace-table w-full text-left border-collapse text-xs">
+      <table class="user-directory workspace-table w-full text-left border-collapse text-xs">
         <thead>
           <tr class="border-b border-white/[0.08] bg-white/[0.02] text-[#9AA391] font-mono uppercase tracking-wider">
             <th class="py-4 px-6">Name & Email</th>
@@ -109,9 +113,7 @@
           @php
             $staffRole = $u->staffRole();
             $roleColor = match ($staffRole) {
-                'super_admin' => 'bg-[#D4F54F]/20 text-[#D4F54F] border border-[#D4F54F]/30',
-                'admin' => 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30',
-                'editor' => 'bg-amber-500/20 text-amber-400 border border-amber-500/30',
+                'admin' => 'bg-[#D4F54F]/20 text-[#D4F54F] border border-[#D4F54F]/30',
                 default => 'bg-white/10 text-[#9AA391]',
             };
           @endphp
@@ -139,14 +141,14 @@
               @endif
             </td>
             <td class="py-4 px-6 font-mono text-[#9AA391]">
-              {{ $u->created_at->format('M d, Y') }}
+              {{ $u->created_at?->format('M d, Y') ?? 'Unknown' }}
             </td>
             <td class="py-4 px-6 text-right">
               <div class="flex items-center justify-end gap-2">
-                <a href="{{ route('admin.staff.access-review', $u->id) }}"
+                @if (\App\Support\PageAccess::visible('admin.staff.access-review'))<a href="{{ route('admin.staff.access-review', $u->id) }}"
                   class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-[#D4F54F] hover:text-[#F0FFB0] text-xs font-mono transition-colors">
                   Sessions
-                </a>
+                </a>@endif
                 <!-- Edit button toggle -->
                 <button onclick="document.getElementById('edit-user-{{ $u->id }}').classList.toggle('hidden')"
                   class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-[#9AA391] hover:text-[#F2F5EC] text-xs font-mono transition-colors">
@@ -186,7 +188,7 @@
                     </div>
 
                     <div>
-                      <label class="block text-xs font-mono uppercase tracking-wider text-[#9AA391] mb-2">Role Tier</label>
+                      <label class="block text-xs font-mono uppercase tracking-wider text-[#9AA391] mb-2">Role</label>
                       <select name="role" class="w-full px-4 py-2.5 bg-white/[0.04] border border-white/10 rounded-xl text-xs font-mono text-[#F2F5EC] focus:border-[#D4F54F] outline-none">
                         @foreach($roles as $key => $label)
                         <option value="{{ $key }}" @selected($staffRole === $key) class="bg-[#101210]">{{ $label }}</option>

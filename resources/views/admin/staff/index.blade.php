@@ -1,18 +1,18 @@
 @extends('admin.layouts.app')
 
 @section('title', 'Staff Directory')
-@section('header_title', 'Staff Directory & Governance')
+@section('header_title', 'Staff directory')
 
 @section('content')
 <div class="space-y-6 text-[#F2F5EC]">
   <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
     <div>
-      <div class="text-[11px] font-mono uppercase tracking-[0.2em] text-[#D4F54F]">Staff &amp; Role Governance</div>
+      <div class="text-[11px] font-mono uppercase tracking-[0.2em] text-[#D4F54F]">Manage access</div>
       <h2 class="text-2xl font-bold">Staff Directory</h2>
     </div>
-    <a href="{{ route('admin.staff.invite') }}" class="px-5 py-2.5 rounded-full bg-[#D4F54F] text-[#080A07] font-mono text-xs font-bold uppercase">
+    @if (\App\Support\PageAccess::visible('admin.staff.invite'))<a href="{{ route('admin.staff.invite') }}" class="px-5 py-2.5 rounded-full bg-[#D4F54F] text-[#080A07] font-mono text-xs font-bold uppercase">
       Invite Staff
-    </a>
+    </a>@endif
   </div>
 
   <form method="GET" action="{{ route('admin.staff.index') }}" class="rounded-2xl bg-[#0E120C] border border-white/10 p-4 flex flex-wrap gap-3 items-end">
@@ -41,7 +41,7 @@
     <p class="text-sm text-[#9AA391]">No staff members found matching filters.</p>
   @else
     <div class="rounded-2xl bg-[#0E120C] border border-white/10 overflow-x-auto">
-      <table class="w-full text-left text-xs border-collapse">
+      <table class="staff-directory w-full text-left text-xs border-collapse">
         <thead>
           <tr class="border-b border-white/15 text-[#9AA391] font-mono uppercase">
             <th class="p-4">Name</th>
@@ -57,10 +57,10 @@
                 <div class="font-semibold">{{ $member->name }}</div>
                 <div class="text-[#9AA391]">{{ $member->email }}</div>
               </td>
-              <td class="p-4 font-mono text-[#D4F54F]">{{ $member->staffRole() ?? 'None' }}</td>
+              <td class="p-4 font-mono text-[#D4F54F]">{{ $member->staff_title ?: ($roles[$member->staffRole()] ?? 'Staff') }}</td>
               <td class="p-4 font-mono">{{ $member->accountStatus()?->value ?? 'inactive' }}</td>
               <td class="p-4 flex flex-wrap gap-2">
-                <a href="{{ route('admin.staff.access-review', $member->id) }}" class="px-3 py-1.5 rounded-full border border-white/20 text-[#F2F5EC]">Access Review</a>
+                @if (\App\Support\PageAccess::visible('admin.staff.access-review'))<a href="{{ route('admin.staff.access-review', $member->id) }}" class="px-3 py-1.5 rounded-full border border-white/20 text-[#F2F5EC]">Manage access</a>@endif
               </td>
             </tr>
           @endforeach

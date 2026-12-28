@@ -1,14 +1,14 @@
 @extends('admin.layouts.app')
 
 @section('title', 'God Settings Re-Authentication')
-@section('header_title', 'Owner Step-Up Verification')
+@section('header_title', 'Administrator verification')
 
 @section('content')
 <div class="max-w-lg mx-auto my-8 rounded-3xl bg-[#0E120C] border border-[#D4F54F]/30 p-5 sm:p-8 text-[#F2F5EC] space-y-6">
   <div>
-    <div class="text-[11px] font-mono uppercase tracking-[0.2em] text-[#D4F54F]">God Settings Gate</div>
-    <h2 class="font-head text-2xl font-bold text-[#F2F5EC] mt-1">Verify Owner Password</h2>
-    <p class="text-sm text-[#9AA391] mt-1">Access to root platform security, secrets, succession, backups, and maintenance requires fresh password verification within the last 5 minutes.</p>
+    <div class="text-[11px] font-mono uppercase tracking-[0.2em] text-[#D4F54F]">Advanced settings</div>
+    <h2 class="font-head text-2xl font-bold text-[#F2F5EC] mt-1">Verify your password</h2>
+    <p class="text-sm text-[#9AA391] mt-1">Enter your password to unlock advanced settings for five minutes.</p>
   </div>
 
   @if ($errors->any())
@@ -20,7 +20,7 @@
   <form method="POST" action="{{ route('admin.god-settings.reauth.verify') }}" class="space-y-4">
     @csrf
     <div>
-      <label for="god-reauth-password" class="block text-xs font-mono uppercase tracking-wider text-[#9AA391] mb-1.5">Current Owner Password</label>
+      <label for="god-reauth-password" class="block text-xs font-mono uppercase tracking-wider text-[#9AA391] mb-1.5">Your administrator password</label>
       <input id="god-reauth-password" type="password" name="password" required autofocus autocomplete="current-password"
              class="w-full px-4 py-2.5 rounded-xl bg-[#080A07] border border-white/20 text-sm text-[#F2F5EC] focus:border-[#D4F54F] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D4F54F]">
     </div>

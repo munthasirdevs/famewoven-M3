@@ -9,12 +9,12 @@
       <section class="workspace-panel" aria-labelledby="notification-setup-title">
         <h2 id="notification-setup-title" class="text-lg font-bold">Notification setup is incomplete.</h2>
         <p class="mt-2 text-sm text-[#AAB6A2]">Notifications need the workspace database update. You can still review access requests.</p>
-        <a class="workspace-action mt-4" href="{{ route('admin.onboarding.index') }}">Review access requests</a>
+        @if (\App\Support\PageAccess::visible('admin.onboarding.index'))<a class="workspace-action mt-4" href="{{ route('admin.onboarding.index') }}">Review access requests</a>@endif
       </section>
     @elseif ($notificationState === 'unavailable')
       <section class="workspace-panel" aria-labelledby="notification-unavailable-title">
         <h2 id="notification-unavailable-title" class="text-lg font-bold">Notifications are temporarily unavailable.</h2>
-        <a class="workspace-action mt-4" href="{{ route('admin.notifications.index') }}">Try again</a>
+        @if (\App\Support\PageAccess::visible('admin.notifications.index'))<a class="workspace-action mt-4" href="{{ route('admin.notifications.index') }}">Try again</a>@endif
       </section>
     @elseif ($pendingCount === 0)
       <p class="workspace-panel workspace-empty">You have no notifications for access requests awaiting review.</p>
@@ -28,7 +28,7 @@
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-3">
-          <a class="workspace-action workspace-action--primary" href="{{ route('admin.onboarding.index') }}">Review access requests</a>
+          @if (\App\Support\PageAccess::visible('admin.onboarding.index'))<a class="workspace-action workspace-action--primary" href="{{ route('admin.onboarding.index') }}">Review access requests</a>@endif
           @if ($unreadCount > 0)
             <form method="POST" action="{{ route('admin.notifications.read') }}" data-notification-mark-read>
               @csrf
@@ -45,7 +45,7 @@
         <h2 id="notification-work-title" class="text-lg font-bold">Task assignment &amp; deadline reminders</h2>
         <p class="text-sm text-[#AAB6A2]">{{ $workNoticesCount }} task reminder(s) queued for your active assignments.</p>
         <div>
-          <a class="workspace-action" href="{{ route('admin.work.notifications.index') }}">Open task notifications</a>
+          @if (\App\Support\PageAccess::visible('admin.work.notifications.index'))<a class="workspace-action" href="{{ route('admin.work.notifications.index') }}">Open task notifications</a>@endif
         </div>
       </section>
     @endif
@@ -60,7 +60,7 @@
           @endif
         </p>
         <div>
-          <a class="workspace-action" href="{{ route('admin.invoices.index', ['state' => 'outstanding']) }}">Review outstanding invoices</a>
+          @if (\App\Support\PageAccess::visible('admin.invoices.index'))<a class="workspace-action" href="{{ route('admin.invoices.index', ['state' => 'outstanding']) }}">Review outstanding invoices</a>@endif
         </div>
       </section>
     @endif

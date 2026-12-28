@@ -3,8 +3,7 @@
 @php
   $dashboardHeading = match ($dashboardMode) {
     'administrator' => 'Administrator dashboard',
-    'editor' => 'Editor dashboard',
-    'viewer' => 'Viewer dashboard',
+    'editor', 'viewer' => 'Staff dashboard',
   };
 
   $selectedDates = $dashboardDateRange?->selectionParameters() ?? [];
@@ -123,17 +122,8 @@
     <section class="fw-hero-banner" aria-label="Workspace welcome">
       <div class="fw-hero-banner__copy">
         <p class="fw-hero-banner__greeting">{{ $greeting }}, {{ $firstName }}</p>
-        <h2 class="fw-hero-banner__title">Let's scale {{ config('site.brand_name', 'Famewoven') }} today.</h2>
-        <p class="fw-hero-banner__subtitle">Real-time view of inquiries, creator applications, and platform traffic.</p>
-      </div>
-      <div class="fw-hero-banner__aside">
-        <div class="fw-hero-logo-wrap">
-          <img src="{{ asset('images/logo.webp') }}" alt="{{ config('site.brand_name', 'Famewoven') }} logo" class="fw-hero-logo">
-        </div>
-        <blockquote class="fw-hero-quote">
-          "Execution turns creator reach into measurable growth."
-          <span>{{ config('site.brand_name', 'Famewoven') }} Command</span>
-        </blockquote>
+        <h2 class="fw-hero-banner__title">Workspace overview</h2>
+        <p class="fw-hero-banner__subtitle">Review new inquiries, creator applications and website traffic.</p>
       </div>
     </section>
 
@@ -473,7 +463,7 @@
             <p class="fw-calendar-month">{{ $nowLocal->format('F Y') }}</p>
           </div>
           @if ($currentUser?->can('view-work'))
-            <a class="fw-view-all" href="{{ route('admin.work.index') }}">Tasks &rarr;</a>
+            @if (\App\Support\PageAccess::visible('admin.work.index'))<a class="fw-view-all" href="{{ route('admin.work.index') }}">Tasks &rarr;</a>@endif
           @endif
         </div>
 

@@ -214,24 +214,19 @@
     </section>
 
     <section class="workspace-panel p-5">
-      <h3 class="text-xs font-mono uppercase tracking-wider text-[#9AA391] mb-3 pb-2 border-b border-white/5">Role Permissions</h3>
-      <ul class="space-y-2 text-xs">
-        <li class="flex items-center gap-2 {{ $staffRole !== '' ? 'text-emerald-400' : 'text-white/30 line-through' }}">
-          <span>&bull;</span><span>View Dashboard &amp; Inquiries</span>
-        </li>
-        <li class="flex items-center gap-2 {{ in_array($staffRole, ['super_admin', 'admin', 'editor'], true) ? 'text-emerald-400' : 'text-white/30 line-through' }}">
-          <span>&bull;</span><span>Update Lead &amp; Creator Statuses</span>
-        </li>
-        <li class="flex items-center gap-2 {{ in_array($staffRole, ['super_admin', 'admin'], true) ? 'text-emerald-400' : 'text-white/30 line-through' }}">
-          <span>&bull;</span><span>Export CSV Dossiers</span>
-        </li>
-        <li class="flex items-center gap-2 {{ in_array($staffRole, ['super_admin', 'admin'], true) ? 'text-emerald-400' : 'text-white/30 line-through' }}">
-          <span>&bull;</span><span>System Logs &amp; IP Rules</span>
-        </li>
-        <li class="flex items-center gap-2 {{ in_array($staffRole, ['super_admin', 'admin'], true) ? 'text-emerald-400' : 'text-white/30 line-through' }}">
-          <span>&bull;</span><span>Staff &amp; Role Administration</span>
-        </li>
-      </ul>
+      <h3 class="text-xs font-mono uppercase tracking-wider text-[#9AA391] mb-3 pb-2 border-b border-white/5">Page access</h3>
+      @if ($staffRole === 'admin')
+        <p>Administrator access includes God Mode and staff management.</p>
+      @else
+        <p>{{ $user->staff_title ?: 'Staff' }}</p>
+        <ul class="space-y-2 text-sm">
+          @forelse (array_intersect_key(\App\Support\PageAccess::staffOptions(), array_flip($user->staff_pages ?? [])) as $label)
+            <li>{{ $label }}</li>
+          @empty
+            <li>No additional workspace pages assigned.</li>
+          @endforelse
+        </ul>
+      @endif
     </section>
   </div>
 </div>

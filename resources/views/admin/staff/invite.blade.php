@@ -5,8 +5,10 @@
 
 @section('content')
 <div class="max-w-xl mx-auto rounded-3xl bg-[#0E120C] border border-white/10 p-6 text-[#F2F5EC] space-y-5">
-  <h2 class="text-xl font-bold">Send Single-Use Staff Invitation</h2>
+  <h2 class="text-xl font-bold">Invite a team member</h2>
 
+  <p class="text-sm text-[#9AA391]">After they accept, open their entry in the staff directory to set a job title and page access.</p>
+  @if($errors->any()) <p role="alert">{{ $errors->first() }}</p> @endif
   <form method="POST" action="{{ route('admin.staff.store-invite') }}" class="space-y-4">
     @csrf
     <div>
