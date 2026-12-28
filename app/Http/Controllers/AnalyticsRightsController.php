@@ -59,7 +59,8 @@ class AnalyticsRightsController extends Controller
                 'records_deleted' => 0,
                 'message' => 'No analytics records were stored for this browser.',
             ], 200, ['Cache-Control' => 'no-store, private'])
-                ->withCookie(AnalyticsConsent::expireVisitor($request));
+                ->withCookie(AnalyticsConsent::expireVisitor($request))
+                ->withCookie(AnalyticsConsent::issue($request, AnalyticsConsent::ESSENTIAL));
         }
 
         $record = $retention->fulfillDeletionRequest($visitorId);

@@ -13,6 +13,15 @@ use Throwable;
 
 class AnalyticsPreferenceController extends Controller
 {
+    public function status(Request $request): JsonResponse
+    {
+        return response()->json([
+            'choice' => AnalyticsConsent::choice($request),
+            'blocked' => AnalyticsConsent::signalsBlock($request),
+            'csrf_token' => $request->session()->token(),
+        ], headers: ['Cache-Control' => 'no-store, private']);
+    }
+
     public function __invoke(Request $request): JsonResponse
     {
         $choice = $request->validate([
