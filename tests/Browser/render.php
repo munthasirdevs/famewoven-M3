@@ -13,7 +13,8 @@ if (! $app->environment('testing') || config('database.default') !== 'sqlite'
 }
 Artisan::call('migrate', ['--force' => true]);
 $pages = [];
-foreach (['/', '/about', '/contact', '/creators', '/insights'] as $path) {
+$paths = array_map(fn ($url) => parse_url($url, PHP_URL_PATH), \App\Support\PublicSeo::sitemapUrls());
+foreach ([...$paths, '/collaboration?for=brands', '/cookie-preferences'] as $path) {
     $request = Request::create('http://localhost'.$path);
     $response = $app->make(\Illuminate\Contracts\Http\Kernel::class)->handle($request);
     if (! $response->isSuccessful()) {

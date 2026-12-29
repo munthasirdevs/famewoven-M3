@@ -40,6 +40,9 @@ try {
         throw new RuntimeException('The browser check requires the isolated SQLite fixture.');
     }
     \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
+    \App\Models\GodSettingPolicy::updateOrCreate(['policy_key' => 'page_availability'], [
+        'category' => 'availability', 'value' => json_encode(['google_sign_in' => true]), 'version' => 1,
+    ]);
     \App\Models\User::factory()->create(['role' => 'client', 'status' => 'active', 'email' => 'smoke@example.test']);
   `], { env, windowsHide: true });
   server = spawn('php', ['-S', '127.0.0.1:' + port, resolve('vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php')],

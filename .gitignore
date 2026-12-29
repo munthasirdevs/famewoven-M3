@@ -27,6 +27,10 @@
 !/tests/Browser/
 /tests/Browser/*
 !/tests/Browser/public-pages.mjs
+!/tests/Browser/cookie-preferences.mjs
+!/tests/Browser/local-fixture.mjs
+!/tests/Browser/records.php
+!/tests/Browser/responsive-pages.mjs
 !/tests/Browser/google-auth.mjs
 !/tests/Browser/render.php
 !/tests/Unit/
