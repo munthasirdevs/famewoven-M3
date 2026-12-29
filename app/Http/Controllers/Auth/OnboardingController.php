@@ -21,7 +21,12 @@ class OnboardingController extends Controller
 
     public function showSignup(Request $request): Response
     {
-        return response()->view('onboarding.signup', ['portal' => Portal::forRequest($request)]);
+        $portal = Portal::forRequest($request);
+
+        return response()->view('onboarding.signup', [
+            'portal' => $portal,
+            'identity' => $request->session()->get('collaboration.'.$portal->value),
+        ])->header('Cache-Control', 'private, no-store');
     }
 
     public function signup(Request $request): RedirectResponse
@@ -31,7 +36,8 @@ class OnboardingController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255'],
         ]);
-        $this->onboarding->requestExternal($portal, $details['email'], $details['name']);
+        $submission = $portal === Portal::Influencer ? $request->session()->pull('creator_submission') : null;
+        $this->onboarding->requestExternal($portal, $details['email'], $details['name'], $submission);
 
         return redirect()->route($portal->routeName('signup'))
             ->with('success', 'If your request can continue, you will receive an email with the next step.');

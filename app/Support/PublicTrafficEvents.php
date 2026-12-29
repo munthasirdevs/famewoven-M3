@@ -19,7 +19,7 @@ class PublicTrafficEvents
         'home' => '/',
         'about' => '/about',
         'contact' => '/contact',
-        'creators' => '/creators',
+        'creators' => '/collaboration',
         'services.index' => '/services',
         'work.index' => '/work',
         'work.case-study' => '/work/case-study',
@@ -28,7 +28,9 @@ class PublicTrafficEvents
 
     private const PUBLIC_INQUIRIES = [
         'contact.store' => ['path' => '/contact', 'type' => 'inquiry_submitted'],
-        'creators.store' => ['path' => '/creators', 'type' => 'creator_application_submitted'],
+        'creators.store' => ['path' => '/collaboration', 'type' => 'creator_application_submitted'],
+        'creators.legacy' => ['path' => '/collaboration', 'type' => 'creator_application_submitted'],
+        'collaboration.brand' => ['path' => '/collaboration', 'type' => 'inquiry_submitted'],
     ];
 
     /** @return array{path: string, type: string}|null */

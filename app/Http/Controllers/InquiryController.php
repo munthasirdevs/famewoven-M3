@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Portal;
 use App\Http\Requests\CreatorApplicationRequest;
 use App\Http\Requests\StrategyInquiryRequest;
 use App\Models\CreatorApplication;
 use App\Models\StrategyCall;
 use App\Services\ActivityLogger;
+use App\Support\LaunchEstimate;
+use App\Support\PageAccess;
 use App\Support\PublicTrafficEvents;
 use App\Support\SiteConfig;
 use Illuminate\Http\Request;
@@ -16,9 +19,11 @@ class InquiryController extends Controller
 {
     public function showContact(Request $request)
     {
-        $service = old('service', $request->query('service'));
+        $estimate = LaunchEstimate::fromQuery($request->query());
+        $service = old('service', $estimate['service'] ?? $request->query('service'));
 
         return view('contact', [
+            'estimate' => $estimate,
             'service' => is_string($service) && isset(config('service_catalog')[$service]) ? $service : null,
             'goals' => StrategyInquiryRequest::GOALS,
             'budgets' => StrategyInquiryRequest::BUDGETS,
@@ -54,6 +59,12 @@ class InquiryController extends Controller
         $ticket = 'FW-STRATEGY-' . $call->created_at->year . '-' . str_pad((string)$call->id, 4, '0', STR_PAD_LEFT);
 
         $request->attributes->set(PublicTrafficEvents::INQUIRY_ACCEPTED, $call->wasRecentlyCreated);
+        if ($request->routeIs('collaboration.brand')) {
+            return $this->continueToSignup($request, Portal::Client, $inquiry->safe()->only(['name', 'email']), [
+                'ticket' => $ticket, 'message' => 'Brand brief received.',
+            ]);
+        }
+
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
                 'success' => true,
@@ -65,9 +76,14 @@ class InquiryController extends Controller
         return redirect()->route('contact')->with('success', 'Brief Received.');
     }
 
-    public function showCreators()
+    public function showCollaboration(Request $request)
     {
-        return view('creators');
+        $brand = $request->query('for') === 'brands';
+
+        return view('collaboration', [
+            'brand' => $brand,
+            'portal' => $brand ? Portal::Client : Portal::Influencer,
+        ]);
     }
 
     public function storeCreatorApplication(Request $request, CreatorApplicationRequest $submission)
@@ -93,14 +109,38 @@ class InquiryController extends Controller
         }
 
         $request->attributes->set(PublicTrafficEvents::INQUIRY_ACCEPTED, $application->wasRecentlyCreated);
-        if ($request->wantsJson() || $request->ajax()) {
-            return response()->json([
-                'success' => true,
-                'message' => 'Application Received.',
-                'application_id' => $application->id,
-            ]);
+
+        // Only the browser that created the application may pass it into onboarding.
+        if ($application->wasRecentlyCreated) {
+            $request->session()->put('creator_submission', $application->submission_id);
+        } elseif ($request->session()->get('creator_submission') !== $application->submission_id) {
+            $request->session()->forget('creator_submission');
         }
 
-        return redirect()->route('creators')->with('success', 'Application Received.');
+        return $this->continueToSignup($request, Portal::Influencer, $submission->safe()->only(['name', 'email']), [
+            'message' => 'Application Received.', 'application_id' => $application->id,
+        ]);
+    }
+
+    private function continueToSignup(Request $request, Portal $portal, array $identity, array $receipt)
+    {
+        $signup = $portal->routeName('signup');
+        $next = null;
+        if (PageAccess::state($signup) === 'live') {
+            // Only carry the current sender's fields. Never expose a stored record by submission ID.
+            $request->session()->flash('collaboration.'.$portal->value, $identity);
+            $next = route($signup);
+        }
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json(['success' => true, 'next' => $next] + $receipt);
+        }
+
+        if ($next) {
+            return redirect()->to($next);
+        }
+
+        return redirect()->route('creators', $portal === Portal::Client ? ['for' => 'brands'] : [])
+            ->with('success', $receipt['message']);
     }
 }

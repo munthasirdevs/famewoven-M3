@@ -16,7 +16,7 @@ final class PublicSeo
         'work.index' => 'Work',
         'work.case-study' => 'HeyGen campaign breakdown',
         'insights' => 'Insights',
-        'creators' => 'Creators',
+        'creators' => 'Collaboration',
         'about' => 'About',
         'contact' => 'Contact',
         'legal.privacy' => 'Privacy Policy',
@@ -54,9 +54,14 @@ final class PublicSeo
     {
         $urls = [];
         foreach (self::PAGES as $name => $label) {
-            $urls[] = self::url($name);
+            if (PageAccess::state($name) === 'live') {
+                $urls[] = self::url($name);
+            }
         }
         foreach (self::COLLECTIONS as $name => $catalog) {
+            if (PageAccess::state($name) !== 'live') {
+                continue;
+            }
             foreach (array_keys(config($catalog)) as $slug) {
                 $urls[] = self::url($name, ['slug' => $slug]);
             }

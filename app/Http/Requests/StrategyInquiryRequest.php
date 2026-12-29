@@ -8,11 +8,11 @@ use Illuminate\Validation\Rule;
 class StrategyInquiryRequest extends FormRequest
 {
     public const GOALS = [
-        'ecommerce-sales' => 'Drive Direct E-Commerce Revenue & Orders',
-        'new-launch' => 'Launch a New Collection, Product, or Menu',
-        'ugc-ads' => 'Produce UGC Video Assets for Paid Ad Testing',
-        'brand-awareness' => 'Saturate Market with Creator Social Proof',
-        'app-installs' => 'Acquire App Users / Qualified Signups',
+        'ecommerce-sales' => 'Increase sales',
+        'new-launch' => 'Launch a product or feature',
+        'ugc-ads' => 'Create videos for paid ads',
+        'brand-awareness' => 'Reach a new audience',
+        'app-installs' => 'Get more signups or installs',
         'not-sure' => 'Not sure yet',
     ];
 
@@ -25,9 +25,16 @@ class StrategyInquiryRequest extends FormRequest
         '$20K+',
     ];
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->routeIs('collaboration.brand')) {
+            $this->mergeIfMissing(['goal' => 'not-sure', 'budget' => 'Not Sure Yet']);
+        }
+    }
+
     public function rules(): array
     {
-        $public = $this->routeIs('contact.store');
+        $public = $this->routeIs('contact.store', 'collaboration.brand');
 
         return [
             'name' => 'required|string|max:255',
