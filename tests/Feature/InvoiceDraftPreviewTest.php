@@ -123,8 +123,8 @@ class InvoiceDraftPreviewTest extends TestCase
         $this->actingAsInPortal($owner, Portal::Client);
         $this->get($url)->assertForbidden()->assertDontSee('Confidential workspace customer');
 
-        $editor = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
-        Gate::define('access-finance', static fn (User $user): bool => $user->is($editor));
+        $editor = User::factory()->create(['role' => 'editor', 'status' => 'active']);
+        $editor->forceFill(['staff_pages' => ['invoices']])->save();
         $this->actingAsWithMfa($editor);
         $this->get(route('admin.invoices.index'))->assertOk();
         $this->get($url)->assertForbidden()->assertDontSee('Confidential workspace customer');
@@ -142,7 +142,7 @@ class InvoiceDraftPreviewTest extends TestCase
 
     private function owner(): User
     {
-        return User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        return User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
     }
 
     private function createDraft(): string

@@ -80,7 +80,7 @@ class InvoiceLifecycleAndFinanceTest extends TestCase
         Notification::fake();
         Queue::fake();
 
-        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->approvePolicy('usd-deferred-10', 'USD', 2, 'exclusive', '10', 'deferred');
         $this->approvePolicy('jpy-zero-none', 'JPY', 0, 'none', null, 'earned');
 
@@ -125,7 +125,7 @@ class InvoiceLifecycleAndFinanceTest extends TestCase
     {
         config(['invoices.queue_pdf_generation' => true, 'queue.default' => 'database']);
         Queue::fake();
-        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->approvePolicy('usd-queued', 'USD', 2, 'none', null);
         $draft = $this->makeSavedDraft($admin, 'USD', 'usd-queued', [
             ['id' => (string) Str::uuid(), 'description' => 'Production', 'quantity' => '1', 'unit_price' => '20.00', 'unit' => ''],
@@ -148,7 +148,7 @@ class InvoiceLifecycleAndFinanceTest extends TestCase
 
     public function test_pdf_failure_retains_invoice_and_retry_keeps_original_frozen_snapshot(): void
     {
-        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->approvePolicy('usd-std', 'USD', 2, 'none', null, 'earned');
 
         app(GeneralSettingsService::class)->applyUpdate($admin, [
@@ -207,7 +207,7 @@ class InvoiceLifecycleAndFinanceTest extends TestCase
 
     public function test_invoice_sheet_saves_appearance_and_number_and_issues_the_reviewed_revision(): void
     {
-        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->approvePolicy('sheet-usd', 'USD', 2, 'none', null);
         $items = [['id' => (string) Str::uuid(), 'description' => 'Creative production', 'quantity' => '2', 'unit_price' => '75.00']];
         $id = $this->makeSavedDraft($admin, 'USD', 'sheet-usd', $items);
@@ -255,7 +255,7 @@ class InvoiceLifecycleAndFinanceTest extends TestCase
 
     public function test_payments_reversals_credits_write_offs_and_void_guards(): void
     {
-        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->approvePolicy('usd-pay', 'USD', 2, 'none', null, 'earned');
         $draftId = $this->makeSavedDraft($admin, 'USD', 'usd-pay', [
             ['id' => (string) Str::uuid(), 'description' => 'Service fee', 'quantity' => '1', 'unit_price' => '100.00', 'unit' => ''],
@@ -326,7 +326,7 @@ class InvoiceLifecycleAndFinanceTest extends TestCase
 
     public function test_paid_issuance_records_the_calculated_total_and_posts_it_once(): void
     {
-        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->actingAsWithMfa($admin);
         $this->approvePolicy('paid-eur-tax', 'EUR', 2, 'exclusive', '12.5');
         $draft = $this->makeSavedDraft($admin, 'EUR', 'paid-eur-tax', [
@@ -356,7 +356,7 @@ class InvoiceLifecycleAndFinanceTest extends TestCase
 
     public function test_paid_issuance_leaves_the_draft_available_when_posting_fails(): void
     {
-        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->actingAsWithMfa($admin);
         $this->approvePolicy('paid-closed', 'USD', 2, 'none', null);
         $draft = $this->makeSavedDraft($admin, 'USD', 'paid-closed', [
@@ -384,7 +384,7 @@ class InvoiceLifecycleAndFinanceTest extends TestCase
 
     public function test_paid_issuance_requires_a_positive_invoice_total(): void
     {
-        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->actingAsWithMfa($admin);
         $this->approvePolicy('paid-zero', 'USD', 2, 'none', null);
         $draft = $this->makeSavedDraft($admin, 'USD', 'paid-zero', [
@@ -407,7 +407,7 @@ class InvoiceLifecycleAndFinanceTest extends TestCase
 
     public function test_invoice_ledger_sync_skips_zero_total_issuance_and_posted_events(): void
     {
-        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->actingAsWithMfa($admin);
         $this->approvePolicy('invoice-sync', 'USD', 2, 'none', null);
         $issue = function (string $price) use ($admin): int {
@@ -438,7 +438,7 @@ class InvoiceLifecycleAndFinanceTest extends TestCase
 
     public function test_complete_payment_records_only_the_verified_remainder_and_posts_it_once(): void
     {
-        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->actingAsWithMfa($admin);
         $invoice = $this->issueInvoiceForCompletion($admin);
         $otherInvoice = $this->issueInvoiceForCompletion($admin, 'eur-other');
@@ -499,7 +499,7 @@ class InvoiceLifecycleAndFinanceTest extends TestCase
 
     public function test_complete_payment_leaves_pending_receipts_and_unverified_legacy_totals_untouched(): void
     {
-        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->actingAsWithMfa($admin);
         $invoice = $this->issueInvoiceForCompletion($admin);
         $url = route('admin.invoices.complete-payment', $invoice['id']);
@@ -524,7 +524,7 @@ class InvoiceLifecycleAndFinanceTest extends TestCase
 
     public function test_complete_payment_rolls_back_if_the_accounting_period_is_closed(): void
     {
-        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->travelTo(now()->startOfMonth()->subDay());
         $this->actingAsWithMfa($admin);
         $invoice = $this->issueInvoiceForCompletion($admin);
@@ -542,8 +542,8 @@ class InvoiceLifecycleAndFinanceTest extends TestCase
 
     public function test_complete_payment_requires_finance_access_and_an_invoice_in_the_current_workspace(): void
     {
-        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
-        $editor = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
+        $editor = User::factory()->create(['role' => 'editor', 'status' => 'active']);
         $this->actingAsWithMfa($admin);
         $invoice = $this->issueInvoiceForCompletion($admin);
         $url = route('admin.invoices.complete-payment', $invoice['id']);
@@ -558,7 +558,7 @@ class InvoiceLifecycleAndFinanceTest extends TestCase
 
     public function test_complete_payment_requires_the_original_finance_issuance_event(): void
     {
-        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->actingAsWithMfa($admin);
         $invoice = $this->issueInvoiceForCompletion($admin);
         DB::table('finance_ledger_events')->where('invoice_id', $invoice['id'])->where('event_type', 'issue')->delete();
@@ -584,7 +584,7 @@ class InvoiceLifecycleAndFinanceTest extends TestCase
 
     public function test_delivery_expiry_client_isolation_and_revoked_staff_pdf_denial(): void
     {
-        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $clientA = User::factory()->create(['role' => 'client', 'status' => 'active']);
         $clientB = User::factory()->create(['role' => 'client', 'status' => 'active']);
         $this->approvePolicy('usd-del', 'USD', 2, 'none', null);

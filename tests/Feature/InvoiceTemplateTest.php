@@ -161,9 +161,9 @@ class InvoiceTemplateTest extends TestCase
         $payload = ['base_revision' => 0, 'settings' => $this->settings()];
         $this->get($index)->assertRedirect(route('admin.login'));
 
-        $editor = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $editor = User::factory()->create(['role' => 'editor', 'status' => 'active']);
         $mayEdit = false;
-        Gate::define('access-finance', static fn (User $user): bool => $user->is($editor));
+        $editor->forceFill(['staff_pages' => ['invoices']])->save();
         Gate::define('edit-invoice-templates', static function (User $user) use ($editor, &$mayEdit): bool {
             return $user->is($editor) && $mayEdit;
         });
@@ -176,7 +176,7 @@ class InvoiceTemplateTest extends TestCase
         $this->get($index)->assertOk();
         $prepared = $this->prepare('standard', $this->settings(), 0);
         $publish = $this->attribute($this->get($prepared)->assertOk(), '//form[@data-invoice-template-publish]/@action');
-        Gate::define('access-finance', static fn (): bool => false);
+        $editor->forceFill(['staff_pages' => []])->save();
         $this->get($prepared)->assertForbidden();
         $this->post($publish)->assertForbidden();
 
@@ -288,7 +288,7 @@ class InvoiceTemplateTest extends TestCase
 
     private function owner(): User
     {
-        return User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        return User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
     }
 
     private function persistOwnerBrowser(User $owner): string

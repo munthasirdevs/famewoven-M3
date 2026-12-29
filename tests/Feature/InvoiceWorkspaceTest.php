@@ -31,21 +31,21 @@ class InvoiceWorkspaceTest extends TestCase
         $detail = route('admin.invoices.show', $own);
 
         $this->get($index)->assertRedirect(route('admin.login'));
-        foreach ([User::ROLE_ADMIN, User::ROLE_EDITOR, User::ROLE_VIEWER] as $role) {
+        foreach (['staff', 'editor', 'viewer'] as $role) {
             $this->actingAsWithMfa($this->account($role));
             $this->get($index)->assertForbidden()->assertDontSee('INV-STAFF-READ-FIXTURE');
             $this->get($detail)->assertForbidden()->assertDontSee('INV-STAFF-READ-FIXTURE');
         }
 
         $outside = $this->account('client');
-        $outside->memberships()->create(['workspace_id' => $workspace->id, 'role' => User::ROLE_SUPER_ADMIN]);
+        $outside->memberships()->create(['workspace_id' => $workspace->id, 'role' => User::ROLE_ADMIN]);
         $this->actingAsWithMfa($outside)->get($index)->assertForbidden();
-        $suspended = $this->account(User::ROLE_SUPER_ADMIN);
+        $suspended = $this->account(User::ROLE_ADMIN);
         $this->actingAsWithMfa($suspended)->get($index)->assertOk();
         $suspended->update(['status' => 'suspended']);
         $this->getJson($index)->assertUnauthorized()->assertDontSee('INV-STAFF-READ-FIXTURE');
 
-        $owner = $this->account(User::ROLE_SUPER_ADMIN);
+        $owner = $this->account(User::ROLE_ADMIN);
         $this->actingAsWithMfa($owner);
         $listing = $this->get(route('admin.invoices.index', ['workspace_id' => $workspace->id]))->assertOk();
         $this->assertSame([$own], $listing->viewData('invoices')->pluck('id')->all());
@@ -54,15 +54,12 @@ class InvoiceWorkspaceTest extends TestCase
         $this->assertPrivateNoStore($this->get(route('admin.invoices.show', $foreign))->assertNotFound()->assertDontSee('INV-FOREIGN-STAFF-FIXTURE'));
         $this->assertPrivateNoStore($this->get(route('admin.invoices.show', $legacy))->assertNotFound()->assertDontSee('INV-NO-WORKSPACE-FIXTURE'));
 
-        $financeReader = $this->account(User::ROLE_EDITOR);
-        $allowFinance = true;
-        Gate::define('access-finance', static function (User $candidate) use ($financeReader, &$allowFinance): bool {
-            return $allowFinance && $candidate->is($financeReader);
-        });
+        $financeReader = $this->account('editor');
+        $financeReader->forceFill(['staff_pages' => ['invoices', 'finance']])->save();
         $this->actingAsWithMfa($financeReader)->get($detail)->assertOk()->assertSee('INV-STAFF-READ-FIXTURE');
         $this->get(route('admin.invoices.create'))->assertForbidden();
         $this->get(route('admin.invoices.create', ['entry_type' => 'expense']))->assertOk()->assertSeeText('Record expense');
-        $allowFinance = false;
+        $financeReader->forceFill(['staff_pages' => []])->save();
         $this->get($index)->assertForbidden()->assertDontSee('INV-STAFF-READ-FIXTURE');
         $this->get($detail)->assertForbidden()->assertDontSee('INV-STAFF-READ-FIXTURE');
     }
@@ -113,7 +110,7 @@ class InvoiceWorkspaceTest extends TestCase
 
     public function test_hybrid_account_must_use_the_matching_portal_to_read_invoices(): void
     {
-        $hybrid = $this->account(User::ROLE_SUPER_ADMIN);
+        $hybrid = $this->account(User::ROLE_ADMIN);
         $hybrid->grantWorkspaceRole('client');
         $invoice = $this->invoice('INV-HYBRID-FIXTURE', ['client_id' => $hybrid->id, 'shared_with_client_at' => now()]);
 
@@ -147,7 +144,7 @@ class InvoiceWorkspaceTest extends TestCase
         $this->payment($unpaid, '0.10', 'USD', confirmed: true);
         DB::table('invoice_payments')->where('invoice_id', $unpaid)->update(['confirmed_at' => now()->addDay()]);
 
-        $response = $this->actingAsWithMfa($this->account(User::ROLE_SUPER_ADMIN))->get(route('admin.invoices.index'))->assertOk();
+        $response = $this->actingAsWithMfa($this->account(User::ROLE_ADMIN))->get(route('admin.invoices.index'))->assertOk();
         $rows = $response->viewData('invoices')->keyBy('id');
         $this->assertSame('unpaid', $rows[$unpaid]->payment_state);
         $this->assertSame('0.10', $rows[$unpaid]->outstanding);
@@ -190,7 +187,7 @@ class InvoiceWorkspaceTest extends TestCase
         $this->invoice('INV-FILTER-WILDCARD-FIXTURE', array_replace($trending, ['client_name' => 'NorthX10-extra! customer']));
 
         $query = ['q' => 'North_10%!', 'from' => '2026-03-01', 'to' => '2026-03-31', 'client' => $client->id, 'project' => 'Spring campaign', 'state' => 'issued'];
-        $this->actingAsWithMfa($this->account(User::ROLE_SUPER_ADMIN));
+        $this->actingAsWithMfa($this->account(User::ROLE_ADMIN));
         $result = $this->get(route('admin.invoices.index', $query))->assertOk();
         $this->assertEqualsCanonicalizing([$start, $end], $result->viewData('invoices')->pluck('id')->all());
         $result->assertSee('name="q"', false)->assertSee('"North_10%!"', false);
@@ -219,7 +216,7 @@ class InvoiceWorkspaceTest extends TestCase
         $this->payment($paid, '5.00', 'USD', confirmed: true);
         $this->payment($unverified, '2.00', null, confirmed: false);
 
-        $this->actingAsWithMfa($this->account(User::ROLE_SUPER_ADMIN));
+        $this->actingAsWithMfa($this->account(User::ROLE_ADMIN));
         $register = $this->get(route('admin.invoices.index'))->assertOk();
         $xpath = $this->invoiceHtml($register);
         $indicator = '//*[@data-invoice-collection-state="overdue"]';
@@ -259,7 +256,7 @@ class InvoiceWorkspaceTest extends TestCase
     public function test_invoice_storage_outage_is_reported_without_exposing_records_or_sql(): void
     {
         $invoice = $this->invoice('INV-UNAVAILABLE-SOURCE-FIXTURE');
-        $this->actingAsWithMfa($this->account(User::ROLE_SUPER_ADMIN));
+        $this->actingAsWithMfa($this->account(User::ROLE_ADMIN));
         Schema::rename('invoices', 'invoices_outage_fixture');
         try {
             foreach ([route('admin.invoices.index'), route('admin.invoices.show', $invoice)] as $url) {
@@ -275,7 +272,7 @@ class InvoiceWorkspaceTest extends TestCase
     public function test_staff_register_filters_invoices_and_expenses_and_only_offers_safe_completions(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-06-02 10:00:00'));
-        $owner = $this->account(User::ROLE_SUPER_ADMIN);
+        $owner = $this->account(User::ROLE_ADMIN);
         $pending = $this->invoice('INV-OPEN');
         $paid = $this->invoice('INV-CONFIRMED', ['status' => 'paid', 'paid_amount' => '5.00', 'balance_due' => '0.00']);
         $this->invoice('INV-LEGACY-PAID', ['status' => 'paid', 'paid_amount' => '5.00', 'balance_due' => '0.00']);

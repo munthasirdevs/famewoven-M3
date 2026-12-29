@@ -186,7 +186,7 @@ class InvoiceDraftCalculationPolicyTest extends TestCase
 
     private function signIn(): void
     {
-        $this->actingAsWithMfa(User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']));
+        $this->actingAsWithMfa(User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']));
     }
 
     private function createDraft(): string

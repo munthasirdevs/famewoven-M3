@@ -174,7 +174,7 @@ class InvoiceDraftBillingTest extends TestCase
 
     private function signIn(): User
     {
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->actingAsWithMfa($owner);
 
         return $owner;

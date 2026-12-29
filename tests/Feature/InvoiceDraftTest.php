@@ -131,8 +131,8 @@ class InvoiceDraftTest extends TestCase
     {
         config(['session.driver' => 'database', 'session.connection' => null]);
         $firstEditor = $this->owner();
-        $secondEditor = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
-        Gate::define('access-finance', static fn (User $user): bool => $user->is($secondEditor));
+        $secondEditor = User::factory()->create(['role' => 'editor', 'status' => 'active']);
+        $secondEditor->forceFill(['staff_pages' => ['invoices']])->save();
         Gate::define('edit-invoice-drafts', static fn (User $user): bool => $user->is($secondEditor));
         $firstBrowser = $this->persistBrowser($firstEditor);
         $secondBrowser = $this->persistBrowser($secondEditor);
@@ -210,8 +210,8 @@ class InvoiceDraftTest extends TestCase
         $creation = ['creation_id' => Str::uuid()->toString()];
         $this->get($index)->assertRedirect(route('admin.login'));
 
-        $editor = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
-        Gate::define('access-finance', static fn (User $user): bool => $user->is($editor));
+        $editor = User::factory()->create(['role' => 'editor', 'status' => 'active']);
+        $editor->forceFill(['staff_pages' => ['invoices']])->save();
         $this->actingAsWithMfa($editor);
         $this->get(route('admin.invoices.index'))->assertOk();
         $this->get($index)->assertForbidden();
@@ -228,7 +228,7 @@ class InvoiceDraftTest extends TestCase
         $conflict = route('admin.invoice-drafts.conflicts.show', [$draftId, $stale['save_id']]);
         $reopen = route('admin.invoice-drafts.conflicts.reopen', [$draftId, $stale['save_id']]);
         $this->patchJson($autosave, $stale)->assertStatus(409)->assertJsonPath('conflict_url', $conflict);
-        Gate::define('access-finance', static fn (): bool => false);
+        $editor->forceFill(['staff_pages' => []])->save();
         $this->get($edit)->assertForbidden();
         $this->patchJson($autosave, $payload)->assertForbidden();
 
@@ -329,7 +329,7 @@ class InvoiceDraftTest extends TestCase
 
     private function owner(): User
     {
-        return User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        return User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
     }
 
     private function persistBrowser(User $user): string

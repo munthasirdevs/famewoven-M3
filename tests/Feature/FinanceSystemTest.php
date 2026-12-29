@@ -16,7 +16,7 @@ class FinanceSystemTest extends TestCase
 
     public function test_manual_journal_rejects_amounts_that_cannot_be_stored_in_cents(): void
     {
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
 
         $this->actingAsWithMfa($owner)->postJson(route('admin.finance.journals.store'), [
             'entry_date' => '2026-12-01',
@@ -34,7 +34,7 @@ class FinanceSystemTest extends TestCase
 
     public function test_bank_import_rejects_repeated_rows_without_leaving_partial_records(): void
     {
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $row = ['tx_date' => '2026-12-01', 'description' => 'Client wire', 'reference' => 'W-1', 'amount' => '25.00'];
 
         $this->actingAsWithMfa($owner)->postJson(route('admin.finance.bank-imports.store'), [
@@ -51,7 +51,7 @@ class FinanceSystemTest extends TestCase
 
     public function test_bank_import_still_proves_the_balance_when_some_rows_overlap(): void
     {
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $previous = ['tx_date' => '2026-12-01', 'description' => 'Client wire', 'reference' => 'W-1', 'amount' => '25.00'];
         $next = ['tx_date' => '2026-12-02', 'description' => 'Client wire', 'reference' => 'W-2', 'amount' => '10.00'];
         $service = app(FinanceService::class);
@@ -77,7 +77,7 @@ class FinanceSystemTest extends TestCase
     public function test_finance_dashboard_charts_posted_cash_by_selected_currency_and_period(): void
     {
         $this->travelTo(now()->setDate(2026, 12, 15)->startOfDay());
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $finance = app(FinanceService::class);
 
         $this->actingAsWithMfa($owner)->get(route('admin.finance.index'))->assertOk()
@@ -138,7 +138,7 @@ class FinanceSystemTest extends TestCase
     public function test_income_and_expense_pies_group_posted_amounts_in_the_selected_currency(): void
     {
         $this->travelTo(now()->setDate(2026, 12, 15)->startOfDay());
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $finance = app(FinanceService::class);
         $url = route('admin.finance.index', ['currency' => 'BDT', 'range' => '1m']);
 
@@ -189,8 +189,8 @@ class FinanceSystemTest extends TestCase
 
     public function test_finance_input_destinations_connect_to_the_existing_ledger_workflows(): void
     {
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
-        $editor = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
+        $editor = User::factory()->create(['role' => 'editor', 'status' => 'active']);
         $journalPage = route('admin.finance.section', 'journals');
         $expensePage = route('admin.finance.section', 'expenses');
         $bankPage = route('admin.finance.section', 'bank');
@@ -240,7 +240,7 @@ class FinanceSystemTest extends TestCase
 
     public function test_posted_income_filters_use_the_signed_journal_total_and_follow_pagination(): void
     {
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $finance = app(FinanceService::class);
         $post = fn (string $description, string $date, string $currency, array $lines) => $finance->postBalancedJournal($owner, [
             'description' => $description, 'entry_date' => $date, 'original_currency' => $currency, 'lines' => $lines,
@@ -286,7 +286,7 @@ class FinanceSystemTest extends TestCase
 
     public function test_expense_filters_keep_the_queue_and_posted_ledger_independent(): void
     {
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $finance = app(FinanceService::class);
         $data = ['incurred_date' => '2026-11-15', 'amount' => '32.50', 'vendor_name' => 'Station Studio'];
         $submitted = $finance->createExpense($owner, ['description' => 'Proof bundle', 'currency' => 'EUR', 'receipt_reference' => 'REF-A07'] + $data);
@@ -314,7 +314,7 @@ class FinanceSystemTest extends TestCase
 
     public function test_finance_list_filters_reject_invalid_ranges_and_display_the_errors(): void
     {
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->actingAsWithMfa($owner)->getJson(route('admin.finance.section', ['section' => 'income',
             'from' => '2026-11-15', 'to' => '2026-11-14', 'min_amount' => '100', 'max_amount' => '50']))
             ->assertUnprocessable()->assertJsonValidationErrors(['to', 'max_amount']);
@@ -325,7 +325,7 @@ class FinanceSystemTest extends TestCase
 
     public function test_financial_report_reconciles_the_selected_period_and_currency_and_downloads_as_pdf(): void
     {
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $finance = app(FinanceService::class);
         foreach ([
             ['2026-01-10', 'BDT', '1000', '4000', '250.00'],
@@ -371,14 +371,14 @@ class FinanceSystemTest extends TestCase
         $this->assertStringContainsString('(Trial balance)', $pdf->getContent());
         $this->getJson(route('admin.finance.reports.pdf', ['from' => '2026-02-28', 'to' => '2026-02-01']))
             ->assertUnprocessable()->assertJsonValidationErrors('to');
-        $editor = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $editor = User::factory()->create(['role' => 'editor', 'status' => 'active']);
         $this->actingAsWithMfa($editor)->get($pdfUrl)->assertForbidden();
     }
 
     public function test_unbalanced_journal_rejected_role_access_enforced_and_period_locks_work(): void
     {
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active', 'is_designated_owner' => true]);
-        $editor = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
+        $editor = User::factory()->create(['role' => 'editor', 'status' => 'active']);
         $service = app(FinanceService::class);
 
         // Editor / ordinary staff CANNOT view or mutate finance system
@@ -462,7 +462,7 @@ class FinanceSystemTest extends TestCase
 
     public function test_expense_creation_as_paid_posts_its_amount_to_the_ledger(): void
     {
-        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->actingAsWithMfa($admin)->post(route('admin.finance.expenses.store'), [
             'vendor_name' => 'Studio supplier', 'category_kind' => 'expense', 'incurred_date' => now()->toDateString(),
             'currency' => 'EUR', 'amount' => '500.00', 'description' => 'Studio supplies', 'payment_state' => 'paid',
@@ -485,8 +485,8 @@ class FinanceSystemTest extends TestCase
 
     public function test_expense_creation_as_paid_preserves_independent_approval_above_threshold(): void
     {
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active', 'is_designated_owner' => true]);
-        $anotherAdmin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
+        $anotherAdmin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $from = route('admin.finance.section', 'expenses');
         $this->actingAsWithMfa($owner)->from($from)->post(route('admin.finance.expenses.store'), [
             'vendor_name' => 'Studio supplier', 'category_kind' => 'asset', 'incurred_date' => now()->toDateString(),
@@ -505,7 +505,7 @@ class FinanceSystemTest extends TestCase
 
     public function test_expense_creation_as_paid_returns_to_the_editor_when_the_period_is_locked(): void
     {
-        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         app(FinanceService::class)->closePeriod($admin, now()->format('Y-m'));
         $editorUrl = route('admin.invoices.create', ['entry_type' => 'expense']);
         $this->actingAsWithMfa($admin)->post(route('admin.finance.expenses.store'), [
@@ -520,7 +520,7 @@ class FinanceSystemTest extends TestCase
 
     public function test_expense_creation_as_paid_validates_the_amount_before_posting(): void
     {
-        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->actingAsWithMfa($admin)->post(route('admin.finance.expenses.store'), [
             'vendor_name' => 'Studio supplier', 'category_kind' => 'expense', 'incurred_date' => now()->toDateString(),
             'currency' => 'USD', 'amount' => '0.001', 'description' => 'Studio supplies', 'payment_state' => 'paid',
@@ -534,8 +534,8 @@ class FinanceSystemTest extends TestCase
 
     public function test_expense_approval_separation_non_expense_classification_and_bank_reconciliation(): void
     {
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active', 'is_designated_owner' => true]);
-        $approver = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
+        $approver = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $service = app(FinanceService::class);
 
         // Expense > 500 threshold cannot be self-approved without explicit designated sole-owner override (FIN05, AC1)
