@@ -20,9 +20,9 @@ class WorkTaskActivityTest extends TestCase
     public function test_task_activity_shows_real_before_and_after_changes_with_current_audience_scope(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-15 14:35:27', 'UTC'));
-        $owner = $this->account(User::ROLE_EDITOR, 'Managing editor fixture');
+        $owner = $this->account('editor', 'Managing editor fixture');
         $administrator = $this->account(User::ROLE_ADMIN, 'Workspace administrator fixture');
-        $viewer = $this->account(User::ROLE_VIEWER, 'Assigned viewer fixture');
+        $viewer = $this->account('viewer', 'Assigned viewer fixture');
         $client = $this->account('client', 'Client contact fixture');
         $task = $this->task($this->project($owner, 'Activity project'), 'Activity subject');
         $prerequisite = $this->task($this->project($owner, 'Private prerequisite project'), 'Private prerequisite title');
@@ -101,7 +101,7 @@ class WorkTaskActivityTest extends TestCase
     public function test_legacy_activity_is_normalized_redacted_and_paginated_independently(): void
     {
         $actor = $this->account(User::ROLE_ADMIN, 'Active activity reader');
-        $former = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'suspended', 'name' => 'Private former staff name']);
+        $former = User::factory()->create(['role' => 'viewer', 'status' => 'suspended', 'name' => 'Private former staff name']);
         $outside = Workspace::query()->create(['slug' => 'activity-fixture-other', 'name' => 'Other activity workspace']);
         $foreign = $this->task($this->project($actor, 'Foreign task project', $outside->id), 'Foreign prerequisite text');
         $task = $this->task($this->project($actor, 'Legacy activity project'), 'Legacy activity task');

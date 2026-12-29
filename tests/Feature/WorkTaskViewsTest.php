@@ -23,9 +23,9 @@ class WorkTaskViewsTest extends TestCase
 
     public function test_list_board_calendar_and_my_work_apply_the_same_filters_and_visibility(): void
     {
-        $editor = $this->staff(User::ROLE_EDITOR);
+        $editor = $this->staff('editor');
         $owner = $this->staff(User::ROLE_ADMIN);
-        $other = $this->staff(User::ROLE_EDITOR);
+        $other = $this->staff('editor');
         $project = $this->project($editor, 'Scoped production');
         $separate = $this->project($editor, 'Unrelated production');
         $foreignWorkspace = Workspace::query()->create(['slug' => 'task-views-other', 'name' => 'Other task workspace']);
@@ -173,8 +173,8 @@ class WorkTaskViewsTest extends TestCase
                 return false;
             }
         });
-        $owner = $this->staff(User::ROLE_EDITOR);
-        $assignedEditor = $this->staff(User::ROLE_EDITOR);
+        $owner = $this->staff('editor');
+        $assignedEditor = $this->staff('editor');
         $admin = $this->staff(User::ROLE_ADMIN);
         $project = $this->project($owner, 'Editable board project');
         $task = $this->task($project, 'Move this card', ['assignee_user_id' => $assignedEditor->id]);

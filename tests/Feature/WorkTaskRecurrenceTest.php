@@ -34,9 +34,9 @@ class WorkTaskRecurrenceTest extends TestCase
                 return false;
             }
         });
-        $owner = $this->account(User::ROLE_EDITOR);
-        $assignee = $this->account(User::ROLE_VIEWER);
-        $reviewer = $this->account(User::ROLE_VIEWER);
+        $owner = $this->account('editor');
+        $assignee = $this->account('viewer');
+        $reviewer = $this->account('viewer');
         $project = $this->project($owner);
         $this->actingAsWithMfa($owner);
         $created = $this->post(route('admin.work.tasks.store', $project), [
@@ -115,7 +115,7 @@ class WorkTaskRecurrenceTest extends TestCase
     {
         $firstDue = CarbonImmutable::parse('2026-12-15 12:00:00', 'UTC');
         $this->travelTo($firstDue->subHour());
-        $owner = $this->account(User::ROLE_EDITOR);
+        $owner = $this->account('editor');
         $project = $this->project($owner);
         $task = $this->template($project);
         $this->actingAsWithMfa($owner);
@@ -153,9 +153,9 @@ class WorkTaskRecurrenceTest extends TestCase
     public function test_rule_setup_validates_local_times_and_requires_current_project_management(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-03-01 00:00:00', 'UTC'));
-        $owner = $this->account(User::ROLE_EDITOR);
-        $other = $this->account(User::ROLE_EDITOR);
-        $viewer = $this->account(User::ROLE_VIEWER);
+        $owner = $this->account('editor');
+        $other = $this->account('editor');
+        $viewer = $this->account('viewer');
         $admin = $this->account(User::ROLE_ADMIN);
         $client = $this->account('client');
         $client->grantWorkspaceRole(User::ROLE_ADMIN);

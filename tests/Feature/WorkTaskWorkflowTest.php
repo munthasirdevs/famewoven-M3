@@ -29,10 +29,10 @@ class WorkTaskWorkflowTest extends TestCase
                 return false;
             }
         });
-        $owner = $this->staff(User::ROLE_EDITOR, 'Project owner fixture');
-        $assignee = $this->staff(User::ROLE_VIEWER, 'Task assignee fixture');
-        $reviewer = $this->staff(User::ROLE_VIEWER, 'Task reviewer fixture');
-        $admin = $this->staff(User::ROLE_ADMIN, 'Unassigned administrator fixture');
+        $owner = $this->staff('editor', 'Project owner fixture');
+        $assignee = $this->staff('viewer', 'Task assignee fixture');
+        $reviewer = $this->staff('viewer', 'Task reviewer fixture');
+        $unassigned = $this->staff('editor', 'Unassigned staff fixture');
         $this->actingAsWithMfa($owner);
         $privatePurpose = 'Private project purpose for management.';
         $project = $this->project('Review delivery project', $privatePurpose);
@@ -53,7 +53,9 @@ class WorkTaskWorkflowTest extends TestCase
         $this->post($action, $fields)->assertStatus(303)->assertRedirect($detail);
         $this->assertTask($task, 'in_review', 3);
 
-        foreach ([$assignee, $owner, $admin] as $actor) {
+        $this->actingAsInPortal($unassigned);
+        $this->get($detail)->assertNotFound();
+        foreach ([$assignee, $owner] as $actor) {
             $this->actingAsWithMfa($actor);
             $this->transition($task, 'approve_review', 3)->assertForbidden();
         }
@@ -108,7 +110,7 @@ class WorkTaskWorkflowTest extends TestCase
 
     public function test_completion_is_blocked_until_required_subtasks_and_prerequisites_are_done(): void
     {
-        $owner = $this->staff(User::ROLE_EDITOR, 'Completion guard owner');
+        $owner = $this->staff('editor', 'Completion guard owner');
         $this->actingAsWithMfa($owner);
         $project = $this->project('Completion guarded project');
         $upstreamProject = $this->project('Prerequisite project');
@@ -149,9 +151,9 @@ class WorkTaskWorkflowTest extends TestCase
 
     public function test_a_manual_block_requires_a_valid_account_and_explicit_resolution(): void
     {
-        $owner = $this->staff(User::ROLE_EDITOR, 'Manual blocker owner');
-        $blocker = $this->staff(User::ROLE_VIEWER, 'Active unblock contact');
-        $suspended = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'suspended']);
+        $owner = $this->staff('editor', 'Manual blocker owner');
+        $blocker = $this->staff('viewer', 'Active unblock contact');
+        $suspended = User::factory()->create(['role' => 'viewer', 'status' => 'suspended']);
         $this->actingAsWithMfa($owner);
         $task = $this->task($this->project('Manually blocked project'), 'Blocked delivery', ['status' => 'in_progress']);
         $reason = 'Waiting for the example asset handoff.';
@@ -181,11 +183,11 @@ class WorkTaskWorkflowTest extends TestCase
 
     public function test_review_authority_is_local_to_the_task_workspace_and_admin_portal(): void
     {
-        $owner = $this->staff(User::ROLE_EDITOR, 'Tenant owner fixture');
-        $reviewer = $this->staff(User::ROLE_VIEWER, 'Dual portal reviewer fixture');
+        $owner = $this->staff('editor', 'Tenant owner fixture');
+        $reviewer = $this->staff('viewer', 'Dual portal reviewer fixture');
         $reviewer->grantWorkspaceRole('client');
-        $unrelated = $this->staff(User::ROLE_EDITOR, 'Unrelated editor fixture');
-        $superAdmin = $this->staff(User::ROLE_SUPER_ADMIN, 'Review override fixture');
+        $unrelated = $this->staff('editor', 'Unrelated editor fixture');
+        $superAdmin = $this->staff(User::ROLE_ADMIN, 'Review override fixture');
         $this->actingAsWithMfa($owner);
         $project = $this->project('Authorization project');
         $task = $this->task($project, 'Restricted review subject', ['status' => 'in_progress', 'reviewer_id' => $reviewer->id]);

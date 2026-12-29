@@ -21,9 +21,9 @@ class WorkTaskBreakdownTest extends TestCase
     public function test_native_subtasks_are_independently_assignable_and_do_not_double_count_project_deliverables(): void
     {
         $this->enableForgeryChecks();
-        $owner = $this->staff(User::ROLE_EDITOR);
-        $childAssignee = $this->staff(User::ROLE_VIEWER);
-        $parentAssignee = $this->staff(User::ROLE_VIEWER);
+        $owner = $this->staff('editor');
+        $childAssignee = $this->staff('viewer');
+        $parentAssignee = $this->staff('viewer');
         $this->actingAsWithMfa($owner);
         $project = $this->project('Production breakdown');
         $parent = $this->task($project, 'Parent deliverable', ['assignee_id' => $parentAssignee->id, 'status' => 'in_progress']);
@@ -96,8 +96,8 @@ class WorkTaskBreakdownTest extends TestCase
 
     public function test_required_subtasks_cannot_be_added_during_review_or_after_completion(): void
     {
-        $reviewer = $this->staff(User::ROLE_VIEWER);
-        $this->actingAsWithMfa($this->staff(User::ROLE_EDITOR));
+        $reviewer = $this->staff('viewer');
+        $this->actingAsWithMfa($this->staff('editor'));
         $project = $this->project('Guarded parent fixtures');
         $done = $this->task($project, 'Completed parent', ['status' => 'in_progress']);
         $review = $this->task($project, 'Parent in review', ['status' => 'in_progress', 'reviewer_id' => $reviewer->id]);
@@ -136,10 +136,10 @@ class WorkTaskBreakdownTest extends TestCase
     public function test_checklist_items_are_lightweight_revisioned_steps_with_independent_permissions(): void
     {
         $this->enableForgeryChecks();
-        $owner = $this->staff(User::ROLE_EDITOR);
-        $assignee = $this->staff(User::ROLE_VIEWER);
-        $reviewer = $this->staff(User::ROLE_VIEWER);
-        $outside = $this->staff(User::ROLE_VIEWER);
+        $owner = $this->staff('editor');
+        $assignee = $this->staff('viewer');
+        $reviewer = $this->staff('viewer');
+        $outside = $this->staff('viewer');
         $this->actingAsWithMfa($owner);
         $project = $this->project('Checklist separation');
         $parent = $this->task($project, 'Checklist parent', ['assignee_id' => $assignee->id, 'reviewer_id' => $reviewer->id, 'status' => 'in_progress']);

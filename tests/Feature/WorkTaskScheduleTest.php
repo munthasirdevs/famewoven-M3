@@ -29,9 +29,9 @@ class WorkTaskScheduleTest extends TestCase
                 return false;
             }
         });
-        $owner = $this->staff(User::ROLE_EDITOR);
+        $owner = $this->staff('editor');
         $administrator = $this->staff(User::ROLE_ADMIN);
-        $assignee = $this->staff(User::ROLE_VIEWER);
+        $assignee = $this->staff('viewer');
         $task = $this->task($owner, $assignee);
         $ownerBrowser = $this->persistBrowser($owner);
         $adminBrowser = $this->persistBrowser($administrator);
@@ -111,9 +111,9 @@ class WorkTaskScheduleTest extends TestCase
 
     public function test_schedule_edits_require_current_management_rights_a_valid_date_and_an_active_task(): void
     {
-        $owner = $this->staff(User::ROLE_EDITOR);
-        $assignee = $this->staff(User::ROLE_VIEWER);
-        $otherEditor = $this->staff(User::ROLE_EDITOR);
+        $owner = $this->staff('editor');
+        $assignee = $this->staff('viewer');
+        $otherEditor = $this->staff('editor');
         $task = $this->task($owner, $assignee);
         $edit = route('admin.work.tasks.schedule.edit', $task);
         $update = route('admin.work.tasks.schedule.update', $task);

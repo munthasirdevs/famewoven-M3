@@ -32,9 +32,9 @@ class WorkTaskNoticesTest extends TestCase
                 return false;
             }
         });
-        $owner = $this->staff(User::ROLE_EDITOR);
-        $before = $this->staff(User::ROLE_VIEWER);
-        $after = $this->staff(User::ROLE_VIEWER);
+        $owner = $this->staff('editor');
+        $before = $this->staff('viewer');
+        $after = $this->staff('viewer');
         $task = $this->task($this->project($owner), 'Private assigned deliverable');
         $taskUrl = route('admin.work.tasks.show', $task);
         $assignmentUrl = route('admin.work.tasks.assignment', $task);
@@ -97,8 +97,8 @@ class WorkTaskNoticesTest extends TestCase
 
     public function test_an_initial_assignment_creates_one_notice_and_finishing_the_task_suppresses_it(): void
     {
-        $owner = $this->staff(User::ROLE_EDITOR);
-        $recipient = $this->staff(User::ROLE_VIEWER);
+        $owner = $this->staff('editor');
+        $recipient = $this->staff('viewer');
         $project = $this->project($owner);
         $this->actingAsWithMfa($owner);
         $store = route('admin.work.tasks.store', $project);
@@ -125,9 +125,9 @@ class WorkTaskNoticesTest extends TestCase
         date_default_timezone_set('Asia/Dhaka');
         $this->beforeApplicationDestroyed(static fn () => date_default_timezone_set($timezone));
         $this->travelTo(CarbonImmutable::parse('2026-12-15 23:59:45', 'UTC'));
-        $owner = $this->staff(User::ROLE_EDITOR);
-        $recipient = $this->staff(User::ROLE_VIEWER);
-        $suspended = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'suspended']);
+        $owner = $this->staff('editor');
+        $recipient = $this->staff('viewer');
+        $suspended = User::factory()->create(['role' => 'viewer', 'status' => 'suspended']);
         $project = $this->project($owner);
         $assigned = ['assignee_user_id' => $recipient->id];
         $calendar = ['deadline_kind' => 'date', 'due_on' => '2026-12-15'];
@@ -168,9 +168,9 @@ class WorkTaskNoticesTest extends TestCase
     public function test_personal_assignment_and_reminder_preferences_are_independent_and_checked_at_delivery(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-15 14:00:00', 'UTC'));
-        $owner = $this->staff(User::ROLE_EDITOR);
-        $remindersOnly = $this->staff(User::ROLE_VIEWER);
-        $assignmentsOnly = $this->staff(User::ROLE_VIEWER);
+        $owner = $this->staff('editor');
+        $remindersOnly = $this->staff('viewer');
+        $assignmentsOnly = $this->staff('viewer');
         $project = $this->project($owner);
         $calendar = ['deadline_kind' => 'date', 'due_on' => '2026-12-15'];
         $first = $this->task($project, 'Reminder recipient task', $calendar);
@@ -221,8 +221,8 @@ class WorkTaskNoticesTest extends TestCase
 
     public function test_failed_delivery_is_recorded_and_a_later_attempt_clears_the_failure(): void
     {
-        $owner = $this->staff(User::ROLE_EDITOR);
-        $recipient = $this->staff(User::ROLE_VIEWER);
+        $owner = $this->staff('editor');
+        $recipient = $this->staff('viewer');
         $task = $this->task($this->project($owner), 'Retryable in-app notice');
         $this->actingAsWithMfa($owner);
         $this->assign($task, $recipient->id, 1)->assertStatus(303);

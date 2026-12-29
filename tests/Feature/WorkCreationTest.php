@@ -29,7 +29,7 @@ class WorkCreationTest extends TestCase
                 return false;
             }
         });
-        $owner = $this->staff(User::ROLE_EDITOR);
+        $owner = $this->staff('editor');
         $this->actingAsWithMfa($owner);
 
         $index = $this->get(route('admin.work.index'))->assertOk();
@@ -84,7 +84,7 @@ class WorkCreationTest extends TestCase
     {
         config(['app.timezone' => 'Asia/Dhaka']);
         $owner = $this->staff(User::ROLE_ADMIN);
-        $assignee = $this->staff(User::ROLE_VIEWER);
+        $assignee = $this->staff('viewer');
         $this->actingAsWithMfa($owner);
         $project = $this->createProject('Scheduled work');
 
@@ -120,9 +120,9 @@ class WorkCreationTest extends TestCase
     {
         $index = route('admin.work.index');
         $this->get($index)->assertRedirect(route('admin.login'));
-        $owner = $this->staff(User::ROLE_EDITOR, 'Example project owner');
-        $assigned = $this->staff(User::ROLE_VIEWER);
-        $unrelated = $this->staff(User::ROLE_EDITOR);
+        $owner = $this->staff('editor', 'Example project owner');
+        $assigned = $this->staff('viewer');
+        $unrelated = $this->staff('editor');
         $administrator = $this->staff(User::ROLE_ADMIN);
         $administrator->grantWorkspaceRole('client');
 
@@ -177,12 +177,12 @@ class WorkCreationTest extends TestCase
 
     public function test_invalid_context_and_inactive_or_foreign_assignees_are_rejected_without_creating_work(): void
     {
-        $owner = $this->staff(User::ROLE_EDITOR);
-        $active = $this->staff(User::ROLE_EDITOR, 'Selectable active editor');
-        $suspended = User::factory()->create(['name' => 'Ineligible suspended editor', 'role' => User::ROLE_EDITOR, 'status' => 'suspended']);
+        $owner = $this->staff('editor');
+        $active = $this->staff('editor', 'Selectable active editor');
+        $suspended = User::factory()->create(['name' => 'Ineligible suspended editor', 'role' => 'editor', 'status' => 'suspended']);
         $outside = User::factory()->create(['name' => 'Ineligible outside editor', 'role' => 'client', 'status' => 'active']);
         $foreign = Workspace::query()->create(['slug' => 'foreign-assignee-tenant', 'name' => 'Foreign assignee tenant']);
-        $foreign->memberships()->create(['user_id' => $outside->id, 'role' => User::ROLE_EDITOR]);
+        $foreign->memberships()->create(['user_id' => $outside->id, 'role' => 'editor']);
         $external = User::factory()->create(['name' => 'Ineligible external client', 'role' => 'client', 'status' => 'active']);
         $this->actingAsWithMfa($owner);
         $this->postJson(route('admin.work.projects.store'), ['submission_id' => Str::uuid()->toString(), 'title' => '   '])

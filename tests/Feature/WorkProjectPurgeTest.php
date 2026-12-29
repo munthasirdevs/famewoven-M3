@@ -21,7 +21,7 @@ class WorkProjectPurgeTest extends TestCase
         $this->travelTo($now);
 
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
-        $editor = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $editor = User::factory()->create(['role' => 'editor', 'status' => 'active']);
         $wsId = Workspace::defaultId();
 
         $projectId = (string) Str::uuid();

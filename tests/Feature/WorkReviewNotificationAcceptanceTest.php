@@ -33,9 +33,9 @@ class WorkReviewNotificationAcceptanceTest extends TestCase
                 return false;
             }
         });
-        $manager = $this->staff(User::ROLE_EDITOR);
-        $assignee = $this->staff(User::ROLE_VIEWER);
-        $reviewer = $this->staff(User::ROLE_VIEWER);
+        $manager = $this->staff('editor');
+        $assignee = $this->staff('viewer');
+        $reviewer = $this->staff('viewer');
         $this->actingAsWithMfa($manager);
         $project = $this->idFrom($this->post(route('admin.work.projects.store'), [
             '_token' => session()->token(), 'submission_id' => Str::uuid()->toString(), 'title' => 'Review acceptance project',

@@ -30,8 +30,8 @@ class WorkTaskDependenciesTest extends TestCase
             }
         });
         $this->travelTo(CarbonImmutable::parse('2026-12-19 12:00:00', 'UTC'));
-        $owner = $this->staff(User::ROLE_EDITOR);
-        $assignee = $this->staff(User::ROLE_VIEWER);
+        $owner = $this->staff('editor');
+        $assignee = $this->staff('viewer');
         $waiting = $this->task($this->project($owner, 'Campaign project'), 'Schedule the campaign', [
             'assignee_user_id' => $assignee->id, 'start_date' => '2026-12-20', 'deadline_kind' => 'date', 'due_on' => '2026-12-24',
         ]);
@@ -99,7 +99,7 @@ class WorkTaskDependenciesTest extends TestCase
 
     public function test_self_and_transitive_dependency_cycles_are_rejected_without_changing_existing_edges(): void
     {
-        $owner = $this->staff(User::ROLE_EDITOR);
+        $owner = $this->staff('editor');
         $first = $this->project($owner, 'First process');
         $a = $this->task($first, 'First step');
         $other = $this->project($owner, 'Second process');
@@ -143,10 +143,10 @@ class WorkTaskDependenciesTest extends TestCase
 
     public function test_linked_tasks_must_be_independently_visible_and_hidden_titles_are_never_disclosed(): void
     {
-        $owner = $this->staff(User::ROLE_EDITOR);
-        $waitingAssignee = $this->staff(User::ROLE_VIEWER);
-        $prerequisiteAssignee = $this->staff(User::ROLE_VIEWER);
-        $otherOwner = $this->staff(User::ROLE_EDITOR);
+        $owner = $this->staff('editor');
+        $waitingAssignee = $this->staff('viewer');
+        $prerequisiteAssignee = $this->staff('viewer');
+        $otherOwner = $this->staff('editor');
         $waiting = $this->task($this->project($owner, 'Waiting project'), 'Visible downstream deliverable', ['assignee_user_id' => $waitingAssignee->id]);
         $hidden = $this->task($this->project($owner, 'Restricted prerequisite project'), 'Confidential prerequisite title', ['assignee_user_id' => $prerequisiteAssignee->id]);
         $unreadable = $this->task($this->project($otherOwner, 'Unrelated project'), 'Unrelated private task');
@@ -183,7 +183,7 @@ class WorkTaskDependenciesTest extends TestCase
         date_default_timezone_set('Asia/Dhaka');
         $this->beforeApplicationDestroyed(static fn () => date_default_timezone_set($originalTimezone));
         $this->travelTo(CarbonImmutable::parse('2026-12-15 23:59:45', 'UTC'));
-        $owner = $this->staff(User::ROLE_EDITOR);
+        $owner = $this->staff('editor');
         $project = $this->project($owner, 'Scheduling boundary fixtures');
         $today = $this->task($project, 'Starts on the UTC date', ['start_date' => '2026-12-15']);
         $tomorrow = $this->task($project, 'Starts on the next UTC date', ['start_date' => '2026-12-16']);

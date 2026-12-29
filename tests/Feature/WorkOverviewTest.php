@@ -21,9 +21,9 @@ class WorkOverviewTest extends TestCase
     {
         config(['app.timezone' => 'Asia/Dhaka']);
         $this->travelTo(CarbonImmutable::parse('2026-12-14 23:59:00', 'UTC'));
-        $owner = $this->staff(User::ROLE_EDITOR, 'Producing editor');
-        $assignee = $this->staff(User::ROLE_VIEWER, 'Production assignee');
-        $former = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'suspended', 'name' => 'Former team member personal name']);
+        $owner = $this->staff('editor', 'Producing editor');
+        $assignee = $this->staff('viewer', 'Production assignee');
+        $former = User::factory()->create(['role' => 'viewer', 'status' => 'suspended', 'name' => 'Former team member personal name']);
         $project = $this->project($owner, 'December production');
         $oldDate = ['deadline_kind' => 'date', 'due_on' => '2026-12-14'];
         $finished = $this->task($project, 'Delivered task', ['status' => 'done', 'assignee_user_id' => $assignee->id] + $oldDate);
@@ -76,11 +76,11 @@ class WorkOverviewTest extends TestCase
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-15 12:00:00', 'UTC'));
         $admin = $this->staff(User::ROLE_ADMIN, 'Workspace administrator');
-        $owner = $this->staff(User::ROLE_EDITOR, 'Production lead');
-        $otherOwner = $this->staff(User::ROLE_EDITOR, 'Review project lead');
-        $viewer = $this->staff(User::ROLE_VIEWER, 'Assigned viewer');
-        $hiddenAssignee = $this->staff(User::ROLE_VIEWER, 'Private assignee');
-        $unrelated = $this->staff(User::ROLE_VIEWER, 'Unrelated auditor');
+        $owner = $this->staff('editor', 'Production lead');
+        $otherOwner = $this->staff('editor', 'Review project lead');
+        $viewer = $this->staff('viewer', 'Assigned viewer');
+        $hiddenAssignee = $this->staff('viewer', 'Private assignee');
+        $unrelated = $this->staff('viewer', 'Unrelated auditor');
         $owned = $this->project($owner, 'Production scope');
         $reviewProject = $this->project($otherOwner, 'Review scope');
         $foreignWorkspace = Workspace::query()->create(['slug' => 'work-overview-other', 'name' => 'Another workspace']);
@@ -104,7 +104,7 @@ class WorkOverviewTest extends TestCase
             [$unrelated, [], 0, 0, 0, 0, []],
         ];
         foreach ($cases as [$actor, $projectTitles, $done, $total, $overdue, $blocked, $assignments]) {
-            if ($actor->staffRole() === User::ROLE_VIEWER) {
+            if ($actor->staffRole() === 'viewer') {
                 $this->actingAsInPortal($actor);
             } else {
                 $this->actingAsWithMfa($actor);

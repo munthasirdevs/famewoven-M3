@@ -124,7 +124,7 @@ class WorkProjectLifecycleTest extends TestCase
         });
         $start = CarbonImmutable::parse('2026-12-15 14:30:00', 'UTC');
         $this->travelTo($start);
-        $owner = $this->account(User::ROLE_EDITOR);
+        $owner = $this->account('editor');
         $administrator = $this->account(User::ROLE_ADMIN);
         $project = $this->seedProject($owner, 'Production pause and restore');
         $projectUrl = route('admin.work.projects.show', $project);
@@ -190,9 +190,9 @@ class WorkProjectLifecycleTest extends TestCase
 
     public function test_lifecycle_management_is_workspace_scoped_and_projects_have_no_delete_action(): void
     {
-        $owner = $this->account(User::ROLE_EDITOR);
-        $otherEditor = $this->account(User::ROLE_EDITOR);
-        $viewer = $this->account(User::ROLE_VIEWER);
+        $owner = $this->account('editor');
+        $otherEditor = $this->account('editor');
+        $viewer = $this->account('viewer');
         $admin = $this->account(User::ROLE_ADMIN);
         $client = $this->account('client');
         $client->grantWorkspaceRole(User::ROLE_ADMIN);

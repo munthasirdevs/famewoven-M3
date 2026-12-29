@@ -30,7 +30,7 @@ class WorkPresenceTest extends TestCase
                 return false;
             }
         });
-        $owner = $this->staff(User::ROLE_EDITOR);
+        $owner = $this->staff('editor');
         $project = $this->project($owner);
         $task = $this->task($project, ['assignee_user_id' => $owner->id]);
         $before = DB::table('work_tasks')->where('id', $task)->first();
@@ -80,13 +80,13 @@ class WorkPresenceTest extends TestCase
     public function test_project_presence_is_limited_to_managers_and_current_operational_contacts(): void
     {
         $this->travelTo(CarbonImmutable::parse('2026-12-15 14:35:27', 'UTC'));
-        $owner = $this->staff(User::ROLE_EDITOR);
-        $assignee = $this->staff(User::ROLE_VIEWER);
-        $reviewer = $this->staff(User::ROLE_EDITOR);
+        $owner = $this->staff('editor');
+        $assignee = $this->staff('viewer');
+        $reviewer = $this->staff('editor');
         $admin = $this->staff(User::ROLE_ADMIN);
-        $optional = $this->staff(User::ROLE_VIEWER);
-        $finished = $this->staff(User::ROLE_VIEWER);
-        $suspended = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'suspended']);
+        $optional = $this->staff('viewer');
+        $finished = $this->staff('viewer');
+        $suspended = User::factory()->create(['role' => 'viewer', 'status' => 'suspended']);
         $client = User::factory()->create(['role' => 'client', 'status' => 'active']);
         $client->grantWorkspaceRole(User::ROLE_ADMIN);
         $project = $this->project($owner);
@@ -129,10 +129,10 @@ class WorkPresenceTest extends TestCase
 
     public function test_project_contacts_keep_the_response_shape_across_bounded_pages(): void
     {
-        $owner = $this->staff(User::ROLE_EDITOR);
+        $owner = $this->staff('editor');
         $project = $this->project($owner);
         for ($index = 1; $index <= 25; $index++) {
-            $assignee = $this->staff(User::ROLE_VIEWER);
+            $assignee = $this->staff('viewer');
             $assignee->update(['name' => sprintf('Contact %02d', $index)]);
             $this->task($project, ['assignee_user_id' => $assignee->id]);
         }
@@ -145,7 +145,7 @@ class WorkPresenceTest extends TestCase
 
     public function test_unavailable_presence_storage_returns_unknown_without_mutating_task_state(): void
     {
-        $owner = $this->staff(User::ROLE_EDITOR);
+        $owner = $this->staff('editor');
         $project = $this->project($owner);
         $task = $this->task($project, ['assignee_user_id' => $owner->id]);
         $before = DB::table('work_tasks')->where('id', $task)->first();
@@ -170,8 +170,8 @@ class WorkPresenceTest extends TestCase
     {
         $start = CarbonImmutable::parse('2026-12-15 14:35:27', 'UTC');
         $this->travelTo($start);
-        $owner = $this->staff(User::ROLE_EDITOR);
-        $assignee = $this->staff(User::ROLE_VIEWER);
+        $owner = $this->staff('editor');
+        $assignee = $this->staff('viewer');
         $project = $this->project($owner);
         $task = $this->task($project, ['assignee_user_id' => $assignee->id]);
         $before = DB::table('work_tasks')->where('id', $task)->first();

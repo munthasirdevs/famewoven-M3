@@ -22,10 +22,10 @@ class WorkTaskDiscussionTest extends TestCase
 
     public function test_internal_discussion_and_mentions_inherit_task_scope_without_changing_task_revision(): void
     {
-        $owner = $this->account(User::ROLE_EDITOR);
-        $assignee = $this->account(User::ROLE_VIEWER);
-        $reviewer = $this->account(User::ROLE_VIEWER);
-        $outsider = $this->account(User::ROLE_VIEWER);
+        $owner = $this->account('editor');
+        $assignee = $this->account('viewer');
+        $reviewer = $this->account('viewer');
+        $outsider = $this->account('viewer');
         $task = $this->task($this->project($owner), [
             'assignee_user_id' => $assignee->id, 'review_required' => true, 'reviewer_user_id' => $reviewer->id,
         ]);
@@ -68,11 +68,11 @@ class WorkTaskDiscussionTest extends TestCase
     public function test_staff_and_each_client_see_only_their_authorized_discussion_and_curated_task_details(): void
     {
         $this->enableForgeryChecks();
-        $owner = $this->account(User::ROLE_EDITOR);
+        $owner = $this->account('editor');
         $admin = $this->account(User::ROLE_ADMIN);
         $first = $this->account('client');
         $second = $this->account('client');
-        $first->grantWorkspaceRole(User::ROLE_EDITOR);
+        $first->grantWorkspaceRole('editor');
         $project = $this->project($owner);
         $task = $this->task($project);
         $unshared = $this->task($project, ['title' => 'Private sibling deliverable']);
@@ -211,7 +211,7 @@ class WorkTaskDiscussionTest extends TestCase
 
     public function test_shared_task_keeps_internal_comments_attachments_and_other_projects_private(): void
     {
-        $admin = $this->account(User::ROLE_SUPER_ADMIN);
+        $admin = $this->account(User::ROLE_ADMIN);
         $client = $this->account('client');
         $otherClient = $this->account('client');
         $this->actingAsWithMfa($admin);
