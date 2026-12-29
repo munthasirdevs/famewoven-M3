@@ -7,7 +7,7 @@
 <div class="pt-36 pb-24 px-6 sm:px-10 lg:px-16 max-w-[1000px] mx-auto">
 <!-- Breadcrumb -->
     <div class="mb-6 font-mono text-xs text-[#9AA391] flex items-center gap-2">
-      <a href="{{ route('work.index') }}" class="inline-flex items-center min-h-[44px] py-1 hover:text-[#F2F5EC]">Case Studies</a> <span aria-hidden="true">/</span> <span class="text-[#D4F54F]">HeyGen</span>
+      @if (\App\Support\PageAccess::visible('work.index'))<a href="{{ route('work.index') }}" class="inline-flex items-center min-h-[44px] py-1 hover:text-[#F2F5EC]">Case Studies</a>@endif <span aria-hidden="true">/</span> <span class="text-[#D4F54F]">HeyGen</span>
     </div>
 
     <!-- H1 = The Result (Blueprint spec 11.4) -->
@@ -130,9 +130,9 @@
     <div class="glass glass--lime p-7 sm:p-14 rounded-3xl text-center">
       <h2 class="font-head text-3xl font-bold text-[#101210] mb-2">Ready to engineer results like these?</h2>
       <p class="text-xs sm:text-sm text-[#101210]/80 mb-6 max-w-lg mx-auto">Let's build a dedicated creator strategy sprint for your brand.</p>
-      <a href="{{ route('contact') }}" class="btn-swap inline-flex px-8 py-3.5 bg-[#101210] text-[#F2F5EC] rounded-full text-xs font-mono font-bold uppercase tracking-wider">
+      @if (\App\Support\PageAccess::visible('contact'))<a href="{{ route('contact') }}" class="btn-swap inline-flex px-8 py-3.5 bg-[#101210] text-[#F2F5EC] rounded-full text-xs font-mono font-bold uppercase tracking-wider">
         <span class="btn-text-wrap"><span class="btn-text-primary">Book a strategy call</span><span class="btn-text-clone">Book a strategy call</span></span>
-      </a>
+      </a>@endif
     </div>
 </div>
 @endsection

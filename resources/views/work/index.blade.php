@@ -1,211 +1,69 @@
 @extends('layouts.app')
-
-@section('title', 'Case Studies & Tracked Creator Results — Famewoven')
-@section('description', 'Verified case studies and commercial performance data for high-growth AI and tech companies on X.')
+@section('title', 'Creator campaigns and case studies | Famewoven')
+@section('description', 'Explore seven AI and SaaS campaigns on X, from creator demos for HeyGen to tracked signups for Flot.ai.')
 
 @section('content')
-<div class="pt-28 sm:pt-36 pb-24 px-5 sm:px-10 lg:px-16 max-w-[1280px] mx-auto">
-<!-- Hero Title -->
-    <div class="max-w-3xl mb-12">
-      <div class="label-caps text-[#D4F54F] mb-3">Verified Results</div>
-      <h1 class="font-head text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-[#F2F5EC] mb-4">Results, not reach.</h1>
-      <p class="text-lg sm:text-xl text-[#9AA391]">We judge campaigns by what hits the balance sheet. Browse case studies filtered by industry sector.</p>
+@php
+  $studies = config('case_studies');
+  $categories = ['heygen'=>'video', 'higgsfield'=>'video', 'omneky'=>'adtech', 'imagineart'=>'creative', 'flot-ai'=>'productivity', 'skywork'=>'productivity', 'sintra-ai'=>'adtech'];
+  $features = [
+    'imagineart'=>['2.4M','organic views','Creators took a design from prompt to finished image, showing how they used ImagineArt along the way.'],
+    'heygen'=>['24','creators','AI educators showed how to translate a video while keeping the speaker’s voice.'],
+    'flot-ai'=>['68k','desktop signups','Creators demonstrated how they use an AI assistant to write and edit inside everyday apps.'],
+  ];
+@endphp
+<div class="fw-home fw-inside">
+  <header class="fw-block work-cover" data-enter>
+    <div class="work-caption">
+      <div>
+        <p class="fw-eyebrow">Our work / Selected campaigns</p>
+        <h1>Campaign <em>results</em></h1>
+      </div>
+      <div class="work-controls" hidden>
+        <button type="button" aria-label="Previous campaign" data-step="-1">←</button>
+        <span data-position>01 / 03</span>
+        <button type="button" aria-label="Next campaign" data-step="1">→</button>
+      </div>
     </div>
-
-    <!-- Filter Chips (AI Tools & Platforms) -->
-    <div class="flex flex-wrap items-center gap-2 mb-16" id="work-filters">
-      <button type="button" aria-pressed="true" data-filter="all" class="filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold bg-[#D4F54F] text-[#101210] border border-[#D4F54F] transition-all">All Companies</button>
-      <button type="button" aria-pressed="false" data-filter="video" class="filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all">AI Video</button>
-      <button type="button" aria-pressed="false" data-filter="adtech" class="filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all">Automation & AdTech</button>
-      <button type="button" aria-pressed="false" data-filter="creative" class="filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all">Creative AI</button>
-      <button type="button" aria-pressed="false" data-filter="productivity" class="filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all">Productivity & Search</button>
+    <div class="work-features" aria-live="polite">
+      @foreach ($features as $slug=>[$metric,$label,$story])
+        <article class="work-feature work-{{ $slug }}" @if (!$loop->first) hidden @endif>
+          <div class="work-print" aria-hidden="true">
+            <svg viewBox="0 0 620 430" preserveAspectRatio="xMidYMid slice">
+              @for ($i=0; $i<49; $i++)
+                @if ($slug === 'imagineart')
+                  <path d="M-80 {{ 170 + 6*$i }} Q160 {{ -175 + 13*$i }} 305 {{ 188 + 4*$i }} T710 {{ 52 + 11*$i }}"/>
+                @elseif ($slug === 'heygen')
+                  <path d="M {{ $i*16-50 }} 480 L{{ $i*9+50 }} 232 L{{ $i*15+65 }} -30"/>
+                @else
+                  <circle cx="{{ 310 + 2*$i }}" cy="220" r="{{ 45+$i*6 }}"/>
+                @endif
+              @endfor
+            </svg>
+            <span>{{ $studies[$slug]['company'] }}</span>
+          </div>
+          <div class="work-summary">
+            <h2>{{ $studies[$slug]['company'] }}</h2>
+            <p><strong>{{ $metric }}</strong> {{ $label }}</p>
+            <p>{{ $story }}</p>
+            <a class="fw-link" href="{{ route('work.show', $slug) }}">Read the case study <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>
+      @endforeach
     </div>
-
-    <!-- Grid of Metric Cards: Exclusively the 7 Featured AI Companies -->
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-24 items-stretch" id="case-studies-grid">
-      
-      <!-- Company 1: HeyGen -->
-      <a href="{{ route('work.show', 'heygen') }}" class="case-study-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="video" data-cursor-view="true">
-        <div>
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
-            <span class="label-caps text-[#D4F54F]">Generative AI Video</span>
-            <span class="font-mono text-xs text-[#9AA391]">4-Week Sprint</span>
-          </div>
-          <div class="font-head text-3xl sm:text-4xl font-bold text-[#F2F5EC] group-hover:text-[#D4F54F] transition-colors mb-3">
-            {{ config('case_studies.heygen.card_label') }}
-          </div>
-          <p class="text-sm text-[#9AA391] leading-relaxed">
-            Multi-creator product demo campaign across 24 AI educators & tech founders demonstrating real-time avatar translation and workflow automation.
-          </p>
-        </div>
-        <div class="mt-8 pt-4 border-t border-white/10 flex items-center justify-between font-mono text-xs text-[#9AA391]">
-          <span class="font-bold text-[#F2F5EC]">HeyGen</span>
-          <span class="text-[#D4F54F] group-hover:translate-x-1 transition-transform">Read breakdown →</span>
-        </div>
-      </a>
-
-      <!-- Company 2: higgsfield -->
-      <a href="{{ route('work.show', 'higgsfield') }}" class="case-study-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="video" data-cursor-view="true">
-        <div>
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
-            <span class="label-caps text-[#D4F54F]">Cinematic AI Video</span>
-            <span class="font-mono text-xs text-[#9AA391]">Global Launch</span>
-          </div>
-          <div class="font-head text-3xl sm:text-4xl font-bold text-[#F2F5EC] group-hover:text-[#D4F54F] transition-colors mb-3">
-            -48% CAC
-          </div>
-          <p class="text-sm text-[#9AA391] leading-relaxed">
-            Coordinated viral creator challenge showcasing cinematic camera control and character animation hooks, driving 420k+ qualified mobile app installs.
-          </p>
-        </div>
-        <div class="mt-8 pt-4 border-t border-white/10 flex items-center justify-between font-mono text-xs text-[#9AA391]">
-          <span class="font-bold text-[#F2F5EC]">higgsfield</span>
-          <span class="text-[#D4F54F] group-hover:translate-x-1 transition-transform">Read breakdown →</span>
-        </div>
-      </a>
-
-      <!-- Company 3: omneky -->
-      <a href="{{ route('work.show', 'omneky') }}" class="case-study-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="adtech" data-cursor-view="true">
-        <div>
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
-            <span class="label-caps text-[#D4F54F]">AI Ad Generation</span>
-            <span class="font-mono text-xs text-[#9AA391]">B2B Pipeline</span>
-          </div>
-          <div class="font-head text-3xl sm:text-4xl font-bold text-[#F2F5EC] group-hover:text-[#D4F54F] transition-colors mb-3">
-            +240% Demos
-          </div>
-          <p class="text-sm text-[#9AA391] leading-relaxed">
-            High-signal founder breakdowns and performance marketing threads on X driving enterprise inbound demo bookings and qualified signups.
-          </p>
-        </div>
-        <div class="mt-8 pt-4 border-t border-white/10 flex items-center justify-between font-mono text-xs text-[#9AA391]">
-          <span class="font-bold text-[#F2F5EC]">omneky</span>
-          <span class="text-[#D4F54F] group-hover:translate-x-1 transition-transform">Read breakdown →</span>
-        </div>
-      </a>
-
-      <!-- Company 4: imagineart -->
-      <a href="{{ route('work.show', 'imagineart') }}" class="case-study-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="creative" data-cursor-view="true">
-        <div>
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
-            <span class="label-caps text-[#D4F54F]">Creative AI & Art</span>
-            <span class="font-mono text-xs text-[#9AA391]">Feature Rollout</span>
-          </div>
-          <div class="font-head text-3xl sm:text-4xl font-bold text-[#F2F5EC] group-hover:text-[#D4F54F] transition-colors mb-3">
-            2.4M Views
-          </div>
-          <p class="text-sm text-[#9AA391] leading-relaxed">
-            Graphic designers and digital artists sharing prompt engineering workflows and comparative render tests across YouTube shorts and X.
-          </p>
-        </div>
-        <div class="mt-8 pt-4 border-t border-white/10 flex items-center justify-between font-mono text-xs text-[#9AA391]">
-          <span class="font-bold text-[#F2F5EC]">imagineart</span>
-          <span class="text-[#D4F54F] group-hover:translate-x-1 transition-transform">Read breakdown →</span>
-        </div>
-      </a>
-
-      <!-- Company 5: flot.ai -->
-      <a href="{{ route('work.show', 'flot-ai') }}" class="case-study-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="productivity" data-cursor-view="true">
-        <div>
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
-            <span class="label-caps text-[#D4F54F]">AI Copilot & Desktop</span>
-            <span class="font-mono text-xs text-[#9AA391]">30-Day Blitz</span>
-          </div>
-          <div class="font-head text-3xl sm:text-4xl font-bold text-[#F2F5EC] group-hover:text-[#D4F54F] transition-colors mb-3">
-            68k Signups
-          </div>
-          <p class="text-sm text-[#9AA391] leading-relaxed">
-            Targeted workflow integration videos with productivity curators demonstrating seamless cross-app writing and context reading on macOS and Windows.
-          </p>
-        </div>
-        <div class="mt-8 pt-4 border-t border-white/10 flex items-center justify-between font-mono text-xs text-[#9AA391]">
-          <span class="font-bold text-[#F2F5EC]">flot.ai</span>
-          <span class="text-[#D4F54F] group-hover:translate-x-1 transition-transform">Read breakdown →</span>
-        </div>
-      </a>
-
-      <!-- Company 6: skywork -->
-      <a href="{{ route('work.show', 'skywork') }}" class="case-study-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="productivity" data-cursor-view="true">
-        <div>
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
-            <span class="label-caps text-[#D4F54F]">Deep Research AI</span>
-            <span class="font-mono text-xs text-[#9AA391]">Beta Expansion</span>
-          </div>
-          <div class="font-head text-3xl sm:text-4xl font-bold text-[#F2F5EC] group-hover:text-[#D4F54F] transition-colors mb-3">
-            340k Queries
-          </div>
-          <p class="text-sm text-[#9AA391] leading-relaxed">
-            Developer and researcher seeding demonstrating multi-step document synthesis and factual citation parsing against legacy search engines.
-          </p>
-        </div>
-        <div class="mt-8 pt-4 border-t border-white/10 flex items-center justify-between font-mono text-xs text-[#9AA391]">
-          <span class="font-bold text-[#F2F5EC]">skywork</span>
-          <span class="text-[#D4F54F] group-hover:translate-x-1 transition-transform">Read breakdown →</span>
-        </div>
-      </a>
-
-      <!-- Company 7: Sintra.ai -->
-      <a href="{{ route('work.show', 'sintra-ai') }}" class="case-study-card glass glass--lift p-6 sm:p-7 min-w-0 h-full flex flex-col justify-between group transition-all" data-category="adtech" data-cursor-view="true">
-        <div>
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
-            <span class="label-caps text-[#D4F54F]">AI Automation Bots</span>
-            <span class="font-mono text-xs text-[#9AA391]">Performance Push</span>
-          </div>
-          <div class="font-head text-3xl sm:text-4xl font-bold text-[#F2F5EC] group-hover:text-[#D4F54F] transition-colors mb-3">
-            5.2x ROAS
-          </div>
-          <p class="text-sm text-[#9AA391] leading-relaxed">
-            Solo founder and agency operator breakdown videos demonstrating pre-built AI assistants replacing 20+ hours of repetitive manual admin work weekly.
-          </p>
-        </div>
-        <div class="mt-8 pt-4 border-t border-white/10 flex items-center justify-between font-mono text-xs text-[#9AA391]">
-          <span class="font-bold text-[#F2F5EC]">Sintra.ai</span>
-          <span class="text-[#D4F54F] group-hover:translate-x-1 transition-transform">Read breakdown →</span>
-        </div>
-      </a>
-
+  </header>
+  <section class="fw-block studio-index" data-catalog>
+    <h2>Explore the campaigns</h2>
+    @include('components.catalog-filters', ['section'=>'work','filters'=>['all'=>'All work','video'=>'Video','adtech'=>'Ads & automation','creative'=>'Creative AI','productivity'=>'Productivity']])
+    <div id="case-studies-grid" class="studio-list">
+      @foreach ($studies as $slug=>$study)
+        <a href="{{ route('work.show', $slug) }}" class="case-study-card studio-line" data-category="{{ $categories[$slug] }}">
+          <small>{{ sprintf('%02d', $loop->iteration) }}</small><h3>{{ $study['company'] }}</h3>
+          <p>{{ $study['headline'] }}</p><span aria-hidden="true">↗</span>
+        </a>
+      @endforeach
     </div>
-
-    <!-- Client-side filter script -->
-    <script>
-      document.addEventListener('DOMContentLoaded', function () {
-        const filterBtns = document.querySelectorAll('#work-filters .filter-btn');
-        const cards = document.querySelectorAll('#case-studies-grid .case-study-card');
-
-        filterBtns.forEach(btn => {
-          btn.addEventListener('click', function () {
-            const filter = this.getAttribute('data-filter');
-
-            // Active button styles
-            filterBtns.forEach(b => {
-              b.setAttribute('aria-pressed', b === this ? 'true' : 'false');
-              b.className = 'filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold glass text-[#9AA391] hover:text-[#F2F5EC] border border-white/10 transition-all';
-            });
-            this.className = 'filter-btn min-h-[40px] px-5 py-2 rounded-full text-xs font-mono font-semibold bg-[#D4F54F] text-[#101210] border border-[#D4F54F] transition-all';
-
-            // Filter cards
-            cards.forEach(card => {
-              const cat = card.getAttribute('data-category');
-              if (filter === 'all' || cat === filter) {
-                card.style.display = 'flex';
-                card.style.opacity = '1';
-                card.style.transform = 'translateY(0)';
-              } else {
-                card.style.display = 'none';
-              }
-            });
-          });
-        });
-      });
-    </script>
-
-    <!-- Final CTA -->
-    <div class="glass glass--lime p-7 sm:p-14 rounded-3xl text-center">
-      <h2 class="font-head text-3xl sm:text-5xl font-bold text-[#101210] mb-3">Want numbers like these?</h2>
-      <p class="text-xs sm:text-sm text-[#101210]/80 mb-6 max-w-lg mx-auto">Let's audit your customer acquisition targets and build your creator strategy.</p>
-      <a href="{{ route('contact') }}" class="btn-swap inline-flex px-8 py-3.5 bg-[#101210] text-[#F2F5EC] rounded-full text-xs font-mono font-bold uppercase tracking-wider">
-        <span class="btn-text-wrap"><span class="btn-text-primary">Book a strategy call</span><span class="btn-text-clone">Book a strategy call</span></span>
-      </a>
-    </div>
+  </section>
+  @include('components.studio-contact')
 </div>
 @endsection

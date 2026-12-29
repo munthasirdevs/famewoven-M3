@@ -21,7 +21,7 @@
       <h1 id="about-title"><span class="about-hero__line">Creator partnerships,</span><span class="about-hero__line">built for measurable growth.</span></h1>
       <p class="about-hero__summary">We connect AI, SaaS, and technology brands with credible creators, then measure the business impact of every campaign.</p>
       <div class="about-actions">
-        <a class="about-button about-button--lime" href="{{ route('contact') }}">Discuss your goals <span aria-hidden="true">↗</span></a>
+        @if (\App\Support\PageAccess::visible('contact'))<a class="about-button about-button--lime" href="{{ route('contact') }}">Discuss your goals <span aria-hidden="true">↗</span></a>@endif
         <a class="about-text-link" href="#about-story">Our story <span aria-hidden="true">→</span></a>
       </div>
     </div>
@@ -73,7 +73,7 @@
         <p class="about-eyebrow">Work with us</p>
         <h3 id="about-contact-title">Build a stronger creator program.</h3>
         <p>Tell us about your growth goals. We will outline a creator strategy, activation plan, and measurement approach suited to your business.</p>
-        <a class="about-button about-button--lime" href="{{ route('contact') }}">Discuss your goals <span aria-hidden="true">↗</span></a>
+        @if (\App\Support\PageAccess::visible('contact'))<a class="about-button about-button--lime" href="{{ route('contact') }}">Discuss your goals <span aria-hidden="true">↗</span></a>@endif
       </aside>
     </div>
   </section>

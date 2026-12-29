@@ -21,7 +21,7 @@ return [
     ],
     'higgsfield' => [
         'slug' => 'higgsfield',
-        'company' => 'higgsfield',
+        'company' => 'Higgsfield',
         'sector' => 'Cinematic AI Video',
         'timeframe' => 'Global Launch',
         'headline' => '-48% CAC across global launch.',
@@ -38,7 +38,7 @@ return [
     ],
     'omneky' => [
         'slug' => 'omneky',
-        'company' => 'omneky',
+        'company' => 'Omneky',
         'sector' => 'AI Ad Generation',
         'timeframe' => 'B2B Pipeline',
         'headline' => '+240% enterprise demos.',
@@ -55,7 +55,7 @@ return [
     ],
     'imagineart' => [
         'slug' => 'imagineart',
-        'company' => 'imagineart',
+        'company' => 'ImagineArt',
         'sector' => 'Creative AI & Art',
         'timeframe' => 'Feature Rollout',
         'headline' => '2.4M organic views.',
@@ -72,7 +72,7 @@ return [
     ],
     'flot-ai' => [
         'slug' => 'flot-ai',
-        'company' => 'flot.ai',
+        'company' => 'Flot.ai',
         'sector' => 'AI Copilot & Desktop',
         'timeframe' => '30-Day Blitz',
         'headline' => '68k desktop signups.',
@@ -89,7 +89,7 @@ return [
     ],
     'skywork' => [
         'slug' => 'skywork',
-        'company' => 'skywork',
+        'company' => 'Skywork',
         'sector' => 'Deep Research AI',
         'timeframe' => 'Beta Expansion',
         'headline' => '340k research queries.',
