@@ -7,6 +7,29 @@ document.addEventListener('DOMContentLoaded', function () {
   const hasFinePointer = window.matchMedia('(hover: hover) and (any-pointer: fine)').matches;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  if (!reduceMotion && 'IntersectionObserver' in window) {
+    const reveal = new IntersectionObserver(entries => {
+      for (const {isIntersecting, target} of entries) {
+        if (!isIntersecting) continue;
+        reveal.unobserve(target);
+        target.classList.add('fw-in');
+        target.addEventListener('animationend', () => target.classList.remove('fw-in'), {once: true});
+      }
+    }, {rootMargin: '0px 0px -4% 0px'});
+    const revealPublicContent = () => {
+      document.querySelectorAll([
+        '[data-reveal]', '#main-content h1:not(#hero-heading)', '#main-content section.glass > h2',
+        '.service-card', '.case-study-card', '.insight-card', '.about-section-heading',
+        '.service-faq__intro', '.legal-section > h2', '.fw-foot-brand',
+      ].join(', ')).forEach(node => reveal.observe(node));
+    };
+    if (document.documentElement.classList.contains('site-loading')) {
+      document.addEventListener('famewoven:ready', revealPublicContent, {once: true});
+    } else {
+      revealPublicContent();
+    }
+  }
+
   // 1. Liquid Glass Specular Sheen Cursor Tracker (Section 6)
   if (hasFinePointer) {
     document.addEventListener('pointermove', e => {
@@ -177,51 +200,4 @@ document.addEventListener('DOMContentLoaded', function () {
       });
     }
   });
-
-  // 6. Testimonials Auto-Advancing Slider (Section 10.10)
-  const slides = document.querySelectorAll('.testimonial-slide');
-  if (slides.length > 1) {
-    let currentSlide = 0;
-    setInterval(() => {
-      slides[currentSlide].classList.remove('opacity-100', 'pointer-events-auto');
-      slides[currentSlide].classList.add('opacity-0', 'pointer-events-none');
-
-      currentSlide = (currentSlide + 1) % slides.length;
-
-      slides[currentSlide].classList.remove('opacity-0', 'pointer-events-none');
-      slides[currentSlide].classList.add('opacity-100', 'pointer-events-auto');
-    }, 7000);
-  }
-
-  // 7. Creators Dual Audience Switch handled cleanly in creators.blade.php (Creators 1st, Brands 2nd)
-
-  // 8. Contact Strategy Call AJAX handler lives in contact.blade.php
-
-  // 10. Trust Strip Infinite Marquee Dynamic Generator (Section 10.2)
-  function initTrustMarquee() {
-    const trustMarqueeTrack = document.getElementById('trust-marquee-track');
-    if (!trustMarqueeTrack) return;
-    const TRUST_BRANDS = [
-      'HeyGen',
-      'higgsfield',
-      'omneky',
-      'imagineart',
-      'flot.ai',
-      'skywork',
-      'Sintra.ai'
-    ];
-    window.TRUST_BRANDS = TRUST_BRANDS;
-
-    // Generate seamless dual sequence for infinite translation
-    const items = [...TRUST_BRANDS, ...TRUST_BRANDS, ...TRUST_BRANDS, ...TRUST_BRANDS];
-    trustMarqueeTrack.innerHTML = items.map(brand => `
-      <span class="whitespace-nowrap transition-colors hover:text-[#D4F54F] cursor-default">${brand}</span>
-      <span class="text-[#D4F54F]/40 font-mono text-sm select-none" aria-hidden="true">/</span>
-    `).join('');
-  }
-
-  initTrustMarquee();
 });
-
-
-

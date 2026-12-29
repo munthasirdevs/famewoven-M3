@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // 1. Scroll-Direction Hide / Reveal & Glass Density
   function handleScroll() {
-    const currentY = window.scrollY;
+    const currentY = Math.max(0, window.scrollY);
 
     // Glass density enhancement after 80px
     if (headerPill) {
@@ -33,16 +33,16 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // Hide on scroll down, show on scroll up
-    if (currentY > 140 && currentY > lastScrollY && !isMegaOpen) {
-      header.style.transform = 'translateY(-120%)';
-    } else {
-      header.style.transform = 'translateY(0%)';
-    }
+    if (Math.abs(currentY - lastScrollY) < 3 && currentY > 140) return;
+    const hide = currentY > 140 && currentY > lastScrollY && !isMegaOpen
+      && !header.querySelector(':focus-visible') && mobileToggle?.getAttribute('aria-expanded') !== 'true';
+    header.classList.toggle('is-away', hide);
     lastScrollY = Math.max(0, currentY);
   }
 
   window.addEventListener('scroll', handleScroll, { passive: true });
   handleScroll();
+  header.addEventListener('focusin', () => header.classList.remove('is-away'));
 
   // 2. Sliding Active Lime Dot on Nav Hover
   if (navTrack && navDot) {
@@ -79,65 +79,59 @@ document.addEventListener('DOMContentLoaded', function () {
   // 3. Services Mega-Menu (clipPath reveal & light-dismiss)
   if (servicesTrigger && servicesMegaMenu) {
     let closeTimeout;
+    let pinned = false;
+    const desktop = matchMedia('(min-width: 1024px)');
 
-    function openMega() {
+    function setOpen(open, pin = false) {
       clearTimeout(closeTimeout);
-      isMegaOpen = true;
-      servicesMegaMenu.classList.add('is-active');
-      servicesTrigger.setAttribute('aria-expanded', 'true');
+      isMegaOpen = open && desktop.matches;
+      pinned = pin && isMegaOpen;
+      servicesMegaMenu.inert = !isMegaOpen;
+      servicesMegaMenu.classList.toggle('is-active', isMegaOpen);
+      servicesTrigger.setAttribute('aria-expanded', String(isMegaOpen));
     }
 
-    function closeMega() {
-      closeTimeout = setTimeout(() => {
-        isMegaOpen = false;
-        servicesMegaMenu.classList.remove('is-active');
-        servicesTrigger.setAttribute('aria-expanded', 'false');
-      }, 180);
+    function leave() {
+      if (!pinned && !servicesMegaMenu.contains(document.activeElement)) {
+        closeTimeout = setTimeout(() => setOpen(false), 180);
+      }
     }
 
-    servicesTrigger.addEventListener('mouseenter', openMega);
-    servicesTrigger.addEventListener('focus', openMega);
-    servicesMegaMenu.addEventListener('mouseenter', openMega);
-
-    servicesTrigger.addEventListener('mouseleave', closeMega);
-    servicesMegaMenu.addEventListener('mouseleave', closeMega);
-
-    // Toggle on touch / click for keyboard and mobile accessibility
-    servicesTrigger.addEventListener('click', function (e) {
-      e.preventDefault();
-      if (servicesMegaMenu.classList.contains('is-active')) {
-        closeMega();
-      } else {
-        openMega();
+    setOpen(false);
+    for (const el of [servicesTrigger, servicesMegaMenu]) {
+      el.addEventListener('pointerenter', event => {
+        if (event.pointerType === 'mouse') setOpen(true, pinned);
+      });
+      el.addEventListener('pointerleave', leave);
+    }
+    servicesTrigger.addEventListener('click', () => setOpen(!pinned, true));
+    servicesTrigger.addEventListener('keydown', event => {
+      if (event.key === 'ArrowDown' || (isMegaOpen && event.key === 'Tab' && !event.shiftKey)) {
+        event.preventDefault();
+        setOpen(true, true);
+        servicesMegaMenu.querySelector('a')?.focus();
       }
     });
-
-    document.addEventListener('click', function (e) {
-      if (!servicesMegaMenu.contains(e.target) && !servicesTrigger.contains(e.target)) {
-        isMegaOpen = false;
-        servicesMegaMenu.classList.remove('is-active');
-        servicesTrigger.setAttribute('aria-expanded', 'false');
-      }
-    });
-
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && isMegaOpen) {
+    servicesMegaMenu.addEventListener('keydown', event => {
+      if (event.key === 'Tab' && event.shiftKey && event.target === servicesMegaMenu.querySelector('a')) {
+        event.preventDefault();
         servicesTrigger.focus();
-        isMegaOpen = false;
-        servicesMegaMenu.classList.remove('is-active');
-        servicesTrigger.setAttribute('aria-expanded', 'false');
       }
     });
-
-    header.addEventListener('focusout', function () {
-      setTimeout(() => {
-        if (!servicesTrigger.contains(document.activeElement) && !servicesMegaMenu.contains(document.activeElement)) {
-          isMegaOpen = false;
-          servicesMegaMenu.classList.remove('is-active');
-          servicesTrigger.setAttribute('aria-expanded', 'false');
-        }
-      }, 0);
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && isMegaOpen) {
+        setOpen(false);
+        servicesTrigger.focus();
+      }
     });
+    function dismiss(event) {
+      if (isMegaOpen && !servicesTrigger.contains(event.target) && !servicesMegaMenu.contains(event.target)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener('click', dismiss);
+    document.addEventListener('focusin', dismiss);
+    desktop.addEventListener('change', () => setOpen(false));
   }
 
   // 4. Mobile Full-Screen Glass Sheet Navigation
