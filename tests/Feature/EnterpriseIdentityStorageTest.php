@@ -76,7 +76,7 @@ class EnterpriseIdentityStorageTest extends TestCase
     public function test_staff_directory_changes_preserve_other_memberships_and_the_account(): void
     {
         $administrator = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
-        $staff = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $staff = User::factory()->create(['role' => 'editor', 'status' => 'active']);
         $workspaceId = Workspace::defaultId();
         $otherWorkspace = Workspace::query()->create([
             'name' => 'Independent Workspace',
@@ -86,18 +86,18 @@ class EnterpriseIdentityStorageTest extends TestCase
         $otherGrant = [
             'workspace_id' => $otherWorkspace->id,
             'user_id' => $staff->id,
-            'role' => User::ROLE_EDITOR,
+            'role' => 'editor',
         ];
         $staff->memberships()->create($otherGrant);
         $directory = route('admin.users.index');
 
         $this->actingAsWithMfa($administrator)->from($directory)->patch(route('admin.users.update', $staff), [
-            'role' => User::ROLE_VIEWER,
+            'role' => 'staff',
             'status' => 'active',
         ])->assertRedirect($directory)->assertSessionDoesntHaveErrors();
 
         $this->assertSame(
-            ['client', User::ROLE_VIEWER],
+            ['client', 'staff'],
             $staff->memberships()->where('workspace_id', $workspaceId)->orderBy('role')->pluck('role')->all()
         );
         $this->assertDatabaseHas('workspace_memberships', $otherGrant);

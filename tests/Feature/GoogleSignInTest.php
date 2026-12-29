@@ -31,6 +31,9 @@ class GoogleSignInTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        \App\Models\GodSettingPolicy::updateOrCreate(['policy_key' => 'page_availability'], [
+            'category' => 'availability', 'value' => '{"google_sign_in":true}', 'version' => 1,
+        ]);
         Http::preventStrayRequests();
         Notification::fake();
         config([
@@ -64,6 +67,7 @@ class GoogleSignInTest extends TestCase
         parse_str(parse_url($url, PHP_URL_QUERY), $params);
         $this->assertSame('S256', $params['code_challenge_method']);
         $this->assertSame('openid email', $params['scope']);
+        $this->assertSame('en', $params['hl']);
         $this->assertSame(config('services.google.redirect'), $params['redirect_uri']);
         $this->assertArrayNotHasKey('client_secret', $params);
         $this->assertArrayNotHasKey('code_verifier', $params);
@@ -139,7 +143,7 @@ class GoogleSignInTest extends TestCase
 
     public static function portals(): array
     {
-        return [['admin', User::ROLE_VIEWER, '/admin/dashboard'], ['client', 'client', '/client'],
+        return [['admin', 'viewer', '/admin/dashboard'], ['client', 'client', '/client'],
             ['influencer', 'influencer', '/influencer'], ['partner', 'business_partner', '/partner']];
     }
 
@@ -163,6 +167,33 @@ class GoogleSignInTest extends TestCase
             && $request['redirect_uri'] === $flow['redirect_uri']
             && JWT::urlsafeB64Encode(hash('sha256', $request['code_verifier'], true)) === $flow['code_challenge']);
         $this->assertStringNotContainsString(self::CODE, json_encode(DB::table('activity_logs')->get()));
+    }
+
+    public static function certificateBundles(): array
+    {
+        return [
+            'system trust' => [null, true],
+            'cannot disable verification' => [false, true],
+            'custom CA file' => ['test-ca.pem', 'test-ca.pem'],
+        ];
+    }
+
+    #[DataProvider('certificateBundles')]
+    public function test_google_verifies_tls_for_both_token_and_signing_key_requests(bool|string|null $bundle, bool|string $expected): void
+    {
+        config(['services.google.ca_bundle' => $bundle]);
+        $flow = $this->start();
+        $verification = [];
+        Http::fake(function ($request, $options) use (&$verification) {
+            $verification[$request->url()] = $options['verify'] ?? null;
+        });
+        $this->provider($flow);
+        $this->returnFromGoogle($flow);
+
+        $this->assertSame([
+            'https://oauth2.googleapis.com/token' => $expected,
+            'https://www.googleapis.com/oauth2/v3/certs' => $expected,
+        ], $verification);
     }
 
     public function test_email_match_does_not_link_or_provision_an_account(): void

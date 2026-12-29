@@ -41,7 +41,7 @@ class AdminManagementTest extends TestCase
             'name' => 'Root Super Admin',
             'email' => 'super.admin@example.test',
             'password' => Hash::make(self::PASSWORD),
-            'role' => User::ROLE_SUPER_ADMIN,
+            'role' => User::ROLE_ADMIN,
             'status' => 'active',
         ]);
 
@@ -57,7 +57,7 @@ class AdminManagementTest extends TestCase
             'name' => 'Operations Editor',
             'email' => 'operations.editor@example.test',
             'password' => Hash::make(self::PASSWORD),
-            'role' => User::ROLE_EDITOR,
+            'role' => 'editor',
             'status' => 'active',
         ]);
 
@@ -65,7 +65,7 @@ class AdminManagementTest extends TestCase
             'name' => 'Metrics Viewer',
             'email' => 'metrics.viewer@example.test',
             'password' => Hash::make(self::PASSWORD),
-            'role' => User::ROLE_VIEWER,
+            'role' => 'viewer',
             'status' => 'active',
         ]);
     }
@@ -464,7 +464,7 @@ class AdminManagementTest extends TestCase
         $document = new DOMDocument;
         $document->loadHTML($response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING);
         $labels = (new DOMXPath($document))->query(
-            '//nav//p[normalize-space(.)="Forms & Telemetry"]/following-sibling::ul[1]/li/a/span[@class="fw-nav-label"]'
+            '//nav//p[normalize-space(.)="Inquiries & subscribers"]/following-sibling::ul[1]/li/a/span[@class="fw-nav-label"]'
         );
 
         $this->assertSame(['Creators', 'Clients', 'Subscribers'], array_map(

@@ -27,7 +27,7 @@ class EnterpriseMfaTest extends TestCase
 
     public static function privilegedRoles(): array
     {
-        return [[User::ROLE_ADMIN], [User::ROLE_SUPER_ADMIN]];
+        return [[User::ROLE_ADMIN], [User::ROLE_ADMIN]];
     }
 
     #[DataProvider('privilegedRoles')]
@@ -56,7 +56,7 @@ class EnterpriseMfaTest extends TestCase
 
     public static function unprivilegedStaffRoles(): array
     {
-        return [[User::ROLE_EDITOR], [User::ROLE_VIEWER]];
+        return [['editor'], ['viewer']];
     }
 
     #[DataProvider('unprivilegedStaffRoles')]
@@ -82,7 +82,7 @@ class EnterpriseMfaTest extends TestCase
     public function test_sensitive_module_grants_require_mfa_when_enrolled_for_staff_without_an_admin_role(): void
     {
         foreach (['access-finance', 'access-god-settings'] as $ability) {
-            $account = $this->account(User::ROLE_EDITOR);
+            $account = $this->account('editor');
             $this->enrollPasskey($account);
             Gate::define($ability, fn (User $user): bool => $user->is($account));
 
@@ -93,7 +93,7 @@ class EnterpriseMfaTest extends TestCase
 
     public function test_enrolled_passkey_requires_a_fresh_assertion_to_sign_in(): void
     {
-        $account = $this->account(User::ROLE_SUPER_ADMIN);
+        $account = $this->account(User::ROLE_ADMIN);
         $method = $this->enrollPasskey($account);
         $assertionOptions = '{"challenge":"assertion-fixture"}';
         $assertionCredential = '{"fixture":"assertion"}';

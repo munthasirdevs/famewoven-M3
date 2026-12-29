@@ -14,7 +14,7 @@ class EnterpriseAccountStatesTest extends TestCase
     public function test_active_staff_can_sign_in(): void
     {
         $user = User::factory()->create([
-            'role' => User::ROLE_EDITOR,
+            'role' => User::ROLE_STAFF,
             'status' => 'active',
         ]);
 
@@ -31,11 +31,11 @@ class EnterpriseAccountStatesTest extends TestCase
     public function test_inactive_staff_sign_in_uses_the_same_error_as_an_incorrect_password(string $status): void
     {
         $activeUser = User::factory()->create([
-            'role' => User::ROLE_EDITOR,
+            'role' => User::ROLE_STAFF,
             'status' => 'active',
         ]);
         $inactiveUser = User::factory()->create([
-            'role' => User::ROLE_EDITOR,
+            'role' => User::ROLE_STAFF,
             'status' => $status,
         ]);
 
@@ -62,7 +62,7 @@ class EnterpriseAccountStatesTest extends TestCase
     public function test_an_inactive_staff_session_cannot_open_an_admin_page(string $status): void
     {
         $user = User::factory()->create([
-            'role' => User::ROLE_EDITOR,
+            'role' => User::ROLE_STAFF,
             'status' => $status,
         ]);
 
@@ -74,23 +74,23 @@ class EnterpriseAccountStatesTest extends TestCase
     public function test_staff_status_control_can_suspend_and_reactivate_an_active_account(): void
     {
         $administrator = User::factory()->create([
-            'role' => User::ROLE_SUPER_ADMIN,
+            'role' => User::ROLE_ADMIN,
             'status' => 'active',
         ]);
         $staff = User::factory()->create([
-            'role' => User::ROLE_EDITOR,
+            'role' => User::ROLE_STAFF,
             'status' => 'active',
         ]);
         $updateRoute = route('admin.users.update', $staff);
 
         $this->actingAsWithMfa($administrator)->from(route('admin.users.index'))->patch($updateRoute, [
-            'role' => User::ROLE_EDITOR,
+            'role' => User::ROLE_STAFF,
             'status' => 'suspended',
         ])->assertRedirect(route('admin.users.index'))->assertSessionDoesntHaveErrors();
         $this->assertSame('suspended', $staff->refresh()->status);
 
         $this->from(route('admin.users.index'))->patch($updateRoute, [
-            'role' => User::ROLE_EDITOR,
+            'role' => User::ROLE_STAFF,
             'status' => 'active',
         ])->assertRedirect(route('admin.users.index'))->assertSessionDoesntHaveErrors();
         $this->assertSame('active', $staff->refresh()->status);
@@ -100,16 +100,16 @@ class EnterpriseAccountStatesTest extends TestCase
     public function test_staff_status_control_cannot_activate_an_account_in_another_lifecycle(string $status): void
     {
         $administrator = User::factory()->create([
-            'role' => User::ROLE_SUPER_ADMIN,
+            'role' => User::ROLE_ADMIN,
             'status' => 'active',
         ]);
         $staff = User::factory()->create([
-            'role' => User::ROLE_EDITOR,
+            'role' => User::ROLE_STAFF,
             'status' => $status,
         ]);
 
         $this->actingAsWithMfa($administrator)->from(route('admin.users.index'))->patch(route('admin.users.update', $staff), [
-            'role' => User::ROLE_EDITOR,
+            'role' => User::ROLE_STAFF,
             'status' => 'active',
         ])->assertRedirect(route('admin.users.index'))->assertSessionHasErrors('status');
 
@@ -120,24 +120,24 @@ class EnterpriseAccountStatesTest extends TestCase
     public function test_staff_records_can_be_edited_while_preserving_account_lifecycle(string $status): void
     {
         $administrator = User::factory()->create([
-            'role' => User::ROLE_SUPER_ADMIN,
+            'role' => User::ROLE_ADMIN,
             'status' => 'active',
         ]);
         $staff = User::factory()->create([
-            'role' => User::ROLE_EDITOR,
+            'role' => User::ROLE_STAFF,
             'status' => $status,
         ]);
 
         $this->actingAsWithMfa($administrator)->from(route('admin.users.index'))->patch(route('admin.users.update', $staff), [
             'name' => 'Updated Staff Name',
-            'role' => User::ROLE_VIEWER,
+            'role' => User::ROLE_STAFF,
             'status' => $status,
         ])->assertRedirect(route('admin.users.index'))->assertSessionDoesntHaveErrors();
 
         $this->assertDatabaseHas('users', [
             'id' => $staff->id,
             'name' => 'Updated Staff Name',
-            'role' => User::ROLE_VIEWER,
+            'role' => User::ROLE_STAFF,
             'status' => $status,
         ]);
     }

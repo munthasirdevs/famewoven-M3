@@ -6,17 +6,13 @@ use App\Models\User;
 use App\Models\VisitorTraffic;
 use App\Models\Workspace;
 use App\Models\WorkspaceSetting;
-use App\Services\DocumentService;
-use App\Services\FormBuilderService;
 use App\Services\GeneralSettingsService;
 use App\Services\GodSettingsService;
 use App\Services\InvoiceLifecycleService;
-use App\Services\SheetService;
 use App\Services\TrafficIngestionService;
 use App\Support\AnalyticsConsent;
 use App\Support\InvoiceDrafts;
 use App\Support\PublicTrafficEvents;
-use App\Support\SheetFormulaEngine;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\RecordNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -33,81 +29,11 @@ class AuditRegressionTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_document_sanitizer_blocks_obfuscated_xss_and_preserves_safe_markup(): void
+    public function test_cross_invoice_payment_references_are_rejected(): void
     {
-        $service = app(DocumentService::class);
-
-        $dirty = '<p>Hello <strong>Team</strong></p>'
-            .'<script>alert(1)</script>'
-            .'<svg onload=alert(1)></svg>'
-            .'<img src=x onerror=alert(1)>'
-            .'<a href=javascript:alert(1)>unquoted</a>'
-            .'<a href="&#x6a;avascript:alert(1)">entity</a>'
-            .'<a href="https://famewoven.com/docs" onclick="alert(1)">valid</a>';
-
-        $clean = $service->sanitizeRichHtml($dirty);
-
-        $this->assertStringContainsString('<p>Hello <strong>Team</strong></p>', $clean);
-        $this->assertStringContainsString('href="https://famewoven.com/docs"', $clean);
-        $this->assertStringContainsString('rel="noopener noreferrer"', $clean);
-        $this->assertStringNotContainsString('<script', strtolower($clean));
-        $this->assertStringNotContainsString('<svg', strtolower($clean));
-        $this->assertStringNotContainsString('onerror', strtolower($clean));
-        $this->assertStringNotContainsString('onload', strtolower($clean));
-        $this->assertStringNotContainsString('onclick', strtolower($clean));
-        $this->assertStringNotContainsString('javascript:', strtolower($clean));
-    }
-
-    public function test_cross_parent_idors_are_rejected_across_sheets_documents_forms_and_invoices(): void
-    {
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->actingAsWithMfa($owner);
 
-        // 1. Cross-workbook tab IDOR on SheetService (exportSafeCsv, buildGridWithFilter, route export)
-        $sheetService = app(SheetService::class);
-        $wbA = $sheetService->createWorkbook($owner, 'Workbook A');
-        $wbB = $sheetService->createWorkbook($owner, 'Workbook B');
-        $tabB = DB::table('sheet_tabs')->where('workbook_id', $wbB->id)->firstOrFail();
-
-        $this->get(route('admin.sheets.export', ['workbook' => $wbA->id, 'tab' => $tabB->id]))
-            ->assertNotFound();
-
-        $threwGrid = false;
-        try {
-            $sheetService->buildGridWithFilter($owner, $wbA->id, (int) $tabB->id);
-        } catch (RecordNotFoundException) {
-            $threwGrid = true;
-        }
-        $this->assertTrue($threwGrid);
-
-        // 2. Cross-document comment parent IDOR
-        $docService = app(DocumentService::class);
-        $docA = $docService->createDocument($owner, 'Doc A', '<p>Alpha</p>');
-        $docB = $docService->createDocument($owner, 'Doc B', '<p>Beta</p>');
-        $commentB = $docService->addComment($owner, $docB->id, 'Comment on B');
-
-        $threwDoc = false;
-        try {
-            $docService->addComment($owner, $docA->id, 'Spoofed reply', null, $commentB);
-        } catch (NotFoundHttpException) {
-            $threwDoc = true;
-        }
-        $this->assertTrue($threwDoc);
-
-        // 3. Cross-form retry-sync IDOR
-        $formService = app(FormBuilderService::class);
-        $questions = [['type' => 'short_text', 'label' => 'Company', 'required' => true]];
-        $formA = $formService->createForm($owner, 'Form A');
-        $formService->publishVersion($owner, $formA->id, $questions, 'open');
-        $formB = $formService->createForm($owner, 'Form B');
-        $formService->publishVersion($owner, $formB->id, $questions, 'open');
-        $qB = json_decode(DB::table('form_versions')->where('form_id', $formB->id)->value('schema_json'), true)['questions'][0]['question_id'];
-        $respB = $formService->submitResponse(DB::table('forms')->where('id', $formB->id)->firstOrFail(), [$qB => 'Acme'], (string) Str::uuid(), $owner)['response'];
-
-        $this->post(route('admin.forms.responses.retry-sync', ['form' => $formA->id, 'response' => $respB->id]))
-            ->assertNotFound();
-
-        // 4. Cross-invoice payment confirmation, reversal, and refund linkage IDOR
         $wsId = Workspace::defaultId();
         Storage::fake('local');
         $invService = app(InvoiceLifecycleService::class);
@@ -176,44 +102,21 @@ class AuditRegressionTest extends TestCase
         $this->assertSame('declined', $result['status']);
     }
 
-    public function test_sheet_formula_engine_evaluates_nested_functions_and_preserves_error_codes(): void
-    {
-        $cells = [
-            '1:1' => ['raw_value' => '100', 'value_type' => 'number'],
-            '2:1' => ['raw_value' => '250', 'value_type' => 'number'],
-            '3:1' => ['raw_value' => '=1 + IF(A1>50, SUM(A1:A2), 0)', 'value_type' => 'formula'],
-            '4:1' => ['raw_value' => '=1 + AVERAGE(Z99)', 'value_type' => 'formula'],
-        ];
-
-        $evaluated = SheetFormulaEngine::evaluateTab($cells);
-
-        $this->assertSame('351', $evaluated['3:1']['computed_value']);
-        $this->assertNull($evaluated['3:1']['error_code']);
-        $this->assertSame('#DIV/0!', $evaluated['4:1']['error_code']);
-    }
-
-    public function test_god_settings_super_admin_candidates_uses_memberships_and_privacy_proposal_increments_version(): void
+    public function test_god_settings_uses_admin_memberships_and_privacy_proposal_increments_version(): void
     {
         $owner = User::factory()->create([
-            'role' => User::ROLE_SUPER_ADMIN,
+            'role' => User::ROLE_ADMIN,
             'status' => 'active',
-            'is_designated_owner' => true,
             'password' => Hash::make('OwnerSecretPass!123'),
         ]);
-        $promoted = User::factory()->create([
-            'name' => 'Promoted Super Candidate',
-            'role' => User::ROLE_VIEWER,
-            'status' => 'active',
-            'is_designated_owner' => false,
-        ]);
-        $promoted->grantWorkspaceRole(User::ROLE_SUPER_ADMIN);
+        $this->assertSame(1, User::activeAdministrators()->count());
 
         $this->actingAsWithMfa($owner);
         $this->post(route('admin.god-settings.reauth.verify'), ['password' => 'OwnerSecretPass!123'])->assertRedirect();
 
         $this->get(route('admin.god-settings.index'))
             ->assertOk()
-            ->assertSee('Promoted Super Candidate');
+            ->assertSee('only active administrator');
 
         // Seed existing retention setting at version 4 and verify shortening increments version to 5.
         $wsId = Workspace::defaultId();
@@ -231,7 +134,7 @@ class AuditRegressionTest extends TestCase
             'retention_compliance',
             'approve_privacy_proposal',
             ['workspace_privacy_proposal_id' => $proposal->proposal_id],
-            'Approve retention shortening in sole-owner mode.',
+            'Approve retention shortening with one administrator.',
             null,
             true
         );
@@ -250,8 +153,8 @@ class AuditRegressionTest extends TestCase
         $this->assertStringContainsString('access:check-expired', $events);
         $this->assertStringContainsString('access:review-schedule', $events);
 
-        $superAdmin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
-        $editor = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $superAdmin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
+        $editor = User::factory()->create(['role' => 'editor', 'status' => 'active']);
         $this->artisan('access:review-schedule')->assertExitCode(0);
 
         $logPath = $this->useTemporaryLog();

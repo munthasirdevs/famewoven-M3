@@ -29,22 +29,22 @@ class EnterpriseWriteProtectionTest extends TestCase
             }
         });
 
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->actingAsWithMfa($owner);
     }
 
     public function test_role_change_rejects_a_foreign_origin_and_accepts_the_approved_origin(): void
     {
-        $staff = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'active']);
+        $staff = User::factory()->create(['role' => 'viewer', 'status' => 'active']);
         $url = self::ORIGIN.route('admin.users.update', $staff, false);
-        $body = ['role' => User::ROLE_EDITOR, 'status' => 'active', '_token' => session()->token()];
+        $body = ['role' => 'admin', 'status' => 'active', '_token' => session()->token()];
 
         $this->patch($url, $body, ['Origin' => 'https://other.example.test', 'Sec-Fetch-Site' => 'cross-site'])->assertStatus(419);
-        $this->assertSame(User::ROLE_VIEWER, $staff->staffRole());
+        $this->assertSame('staff', $staff->staffRole());
         $this->assertDatabaseMissing('activity_logs', ['event' => 'admin.user_updated']);
 
         $this->patch($url, $body, ['Origin' => self::ORIGIN])->assertRedirect()->assertSessionDoesntHaveErrors();
-        $this->assertSame(User::ROLE_EDITOR, $staff->staffRole());
+        $this->assertSame('admin', $staff->staffRole());
         $this->assertDatabaseHas('activity_logs', ['event' => 'admin.user_updated']);
     }
 

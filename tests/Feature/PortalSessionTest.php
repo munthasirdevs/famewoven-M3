@@ -43,8 +43,8 @@ class PortalSessionTest extends TestCase
     public static function portalRoles(): array
     {
         return [
-            ['admin', User::ROLE_SUPER_ADMIN], ['admin', User::ROLE_ADMIN],
-            ['admin', User::ROLE_EDITOR], ['admin', User::ROLE_VIEWER],
+            ['admin', User::ROLE_ADMIN], ['admin', User::ROLE_ADMIN],
+            ['admin', 'editor'], ['admin', 'viewer'],
             ['client', 'client'], ['partner', 'business_partner'], ['influencer', 'influencer'],
         ];
     }
@@ -246,16 +246,16 @@ class PortalSessionTest extends TestCase
     public function test_reactivating_staff_does_not_restore_their_previous_session(): void
     {
         $this->useDatabaseSessions();
-        $staff = User::factory()->create(['role' => User::ROLE_EDITOR]);
-        $administrator = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $staff = User::factory()->create(['role' => 'editor']);
+        $administrator = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $staffSession = $this->signIn($staff, 'admin');
         $directory = route('admin.users.index');
         $target = route('admin.users.update', $staff);
 
         $this->useBrowser()->actingAsWithMfa($administrator)->from($directory)
-            ->patch($target, ['role' => User::ROLE_EDITOR, 'status' => 'suspended'])
+            ->patch($target, ['role' => 'staff', 'status' => 'suspended'])
             ->assertRedirect($directory)->assertSessionDoesntHaveErrors();
-        $this->from($directory)->patch($target, ['role' => User::ROLE_EDITOR, 'status' => 'active'])
+        $this->from($directory)->patch($target, ['role' => 'staff', 'status' => 'active'])
             ->assertRedirect($directory)->assertSessionDoesntHaveErrors();
         $this->assertTrue($staff->refresh()->isActive());
 
@@ -267,15 +267,15 @@ class PortalSessionTest extends TestCase
     public function test_membership_changes_revoke_the_existing_session(string $change): void
     {
         $this->useDatabaseSessions();
-        $staff = User::factory()->create(['role' => User::ROLE_EDITOR]);
+        $staff = User::factory()->create(['role' => 'editor']);
         $staff->grantWorkspaceRole('client');
-        $administrator = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $administrator = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $staffSession = $this->signIn($staff, 'client');
         $directory = route('admin.users.index');
 
         $this->useBrowser()->actingAsWithMfa($administrator)->from($directory);
         $response = $change === 'replace'
-            ? $this->patch(route('admin.users.update', $staff), ['role' => User::ROLE_VIEWER, 'status' => 'active'])
+            ? $this->patch(route('admin.users.update', $staff), ['role' => 'admin', 'status' => 'active'])
             : $this->delete(route('admin.users.destroy', $staff));
         $response->assertRedirect($directory)->assertSessionDoesntHaveErrors();
         $this->assertTrue($staff->refresh()->hasRole('client'));
@@ -292,7 +292,7 @@ class PortalSessionTest extends TestCase
     public function test_password_change_revokes_another_browser_session(): void
     {
         $this->useDatabaseSessions();
-        $staff = User::factory()->create(['role' => User::ROLE_EDITOR]);
+        $staff = User::factory()->create(['role' => 'editor']);
         $firstSession = $this->signIn($staff, 'admin');
         $this->useBrowser();
         $this->assertNotSame($firstSession, $this->signIn($staff, 'admin'));

@@ -86,7 +86,7 @@ class RequestForgeryTest extends TestCase
     #[DataProvider('unapprovedHeaders')]
     public function test_protected_profile_write_rejects_unapproved_request_metadata_even_with_the_token(array $headers): void
     {
-        $staff = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $staff = User::factory()->create(['role' => 'editor', 'status' => 'active']);
         $this->signInStaff($staff);
 
         $this->patch(self::ORIGIN.'/admin/profile', [
@@ -113,7 +113,7 @@ class RequestForgeryTest extends TestCase
 
     public function test_host_header_does_not_add_a_new_approved_origin(): void
     {
-        $staff = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $staff = User::factory()->create(['role' => 'editor', 'status' => 'active']);
         $this->signInStaff($staff);
 
         $this->patch(self::OTHER_ORIGIN.'/admin/profile', [
@@ -124,7 +124,7 @@ class RequestForgeryTest extends TestCase
 
     public function test_protected_profile_write_requires_the_token_and_accepts_an_approved_request(): void
     {
-        $staff = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $staff = User::factory()->create(['role' => 'editor', 'status' => 'active']);
         $this->signInStaff($staff);
         $data = ['name' => 'Approved change', 'email' => $staff->email];
         $headers = ['Origin' => self::ORIGIN, 'Referer' => self::ORIGIN.'/admin/profile', 'Sec-Fetch-Site' => 'same-origin'];
@@ -215,6 +215,45 @@ class RequestForgeryTest extends TestCase
         } finally {
             $this->app['env'] = $previousEnv;
         }
+    }
+
+    public function test_local_cookie_routes_follow_the_actual_loopback_port_and_still_require_a_session(): void
+    {
+        $original = $this->app['env'];
+        $this->app['env'] = 'local';
+        try {
+            config(['app.url' => 'http://localhost:8000', 'app.trusted_origins' => []]);
+            $origin = 'http://127.0.0.1:8127';
+            $url = $origin.'/privacy/analytics-preference';
+            $this->get($origin.'/cookie-preferences')->assertOk();
+            $this->withCookie(config('session.cookie'), session()->getId())->withCredentials();
+            $headers = ['Origin' => $origin, 'Referer' => $origin.'/cookie-preferences', 'Sec-Fetch-Site' => 'same-origin'];
+            $body = ['choice' => 'analytics'];
+            $this->postJson($url, $body, $headers)->assertStatus(419);
+            $headers['X-CSRF-TOKEN'] = session()->token();
+            $this->postJson($url, $body, [...$headers, 'Origin' => 'http://127.0.0.1:8128'])->assertStatus(419);
+            $this->postJson($url, $body, [...$headers, 'Sec-Fetch-Site' => 'cross-site'])->assertStatus(419);
+            $this->postJson($url, $body, $headers)->assertOk()->assertCookie(AnalyticsConsent::COOKIE_NAME);
+            $this->postJson($origin.'/privacy/analytics-delete', [], $headers)->assertOk()->assertJsonPath('status', 'fulfilled');
+        } finally {
+            $this->app['env'] = $original;
+        }
+    }
+
+    public function test_cookie_status_refreshes_the_form_token_after_session_loss(): void
+    {
+        $old = $this->openForm('/cookie-preferences');
+        session()->regenerateToken();
+        session()->save();
+        $url = self::ORIGIN.'/privacy/analytics-preference';
+        $this->withCredentials();
+        $headers = ['Origin' => self::ORIGIN, 'X-CSRF-TOKEN' => $old];
+        $this->postJson($url, ['choice' => 'essential'], $headers)->assertStatus(419);
+        $result = $this->getJson($url)->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $this->assertSame(session()->token(), $result->json('csrf_token'));
+        $this->assertNotSame($old, $result->json('csrf_token'));
+        $this->postJson($url, ['choice' => 'essential'], [...$headers, 'X-CSRF-TOKEN' => $result->json('csrf_token')])
+            ->assertOk()->assertCookie(AnalyticsConsent::COOKIE_NAME);
     }
 
     private function openForm(string $path): string

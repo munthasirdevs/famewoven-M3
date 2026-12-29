@@ -37,7 +37,7 @@ class EnterpriseOnboardingTest extends TestCase
     {
         Notification::fake();
         $start = $this->freezeSecond();
-        $administrator = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $administrator = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $client = User::factory()->create(['role' => 'client']);
         $url = $this->inviteStaff($administrator, $client->email);
         $invitation = OnboardingRequest::query()->sole();
@@ -48,20 +48,20 @@ class EnterpriseOnboardingTest extends TestCase
         $this->travelTo($start->copy()->addDays(7));
         $this->from($url)->post($url)->assertRedirect()->assertSessionHasErrors('current_password');
         $this->assertGuest();
-        $this->assertFalse($client->hasRole(User::ROLE_EDITOR));
+        $this->assertFalse($client->hasRole(User::ROLE_STAFF));
         $this->assertSame(OnboardingStatus::PendingVerification, $invitation->refresh()->status);
     }
 
     public function test_staff_role_is_granted_only_after_the_invited_address_is_verified(): void
     {
         Notification::fake();
-        $administrator = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $administrator = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $email = 'invited.staff@example.test';
         $url = $this->inviteStaff($administrator, $email);
 
         $request = OnboardingRequest::query()->where('email', $email)->sole();
         $this->assertSame(OnboardingStatus::PendingVerification, $request->status);
-        $this->assertSame(User::ROLE_EDITOR, $request->role);
+        $this->assertSame(User::ROLE_STAFF, $request->role);
         $this->assertDatabaseMissing('users', ['email' => $email]);
 
         $this->post($url, $this->confirmation());
@@ -77,7 +77,7 @@ class EnterpriseOnboardingTest extends TestCase
         $this->assertNotNull($staff->email_verified_at);
         $this->assertSame(OnboardingStatus::Accepted, $request->refresh()->status);
         $this->assertSame($staff->id, $request->user_id);
-        $this->assertSame([User::ROLE_EDITOR], $staff->memberships()->pluck('role')->all());
+        $this->assertSame([User::ROLE_STAFF], $staff->memberships()->pluck('role')->all());
         $this->assertSame(Workspace::defaultId(), $staff->memberships()->sole()->workspace_id);
 
         $this->post('/admin/login', ['email' => $email, 'password' => self::PASSWORD])->assertRedirect('/admin/dashboard');
@@ -85,11 +85,11 @@ class EnterpriseOnboardingTest extends TestCase
     }
 
     #[DataProvider('privilegedStaffRoles')]
-    public function test_admin_cannot_replace_a_live_privileged_invitation(string $role): void
+    public function test_staff_cannot_replace_a_live_privileged_invitation(string $role): void
     {
         Notification::fake();
-        $superAdmin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
-        $administrator = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
+        $superAdmin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
+        $administrator = User::factory()->create(['role' => User::ROLE_STAFF, 'status' => 'active']);
         $email = 'privileged.invitation@example.test';
         $originalUrl = $this->inviteStaff($superAdmin, $email, $role);
         $invitation = OnboardingRequest::query()->where('email', $email)->sole();
@@ -98,7 +98,7 @@ class EnterpriseOnboardingTest extends TestCase
         $this->actingAsWithMfa($administrator)->post('/admin/users', [
             'name' => 'Replacement invitee',
             'email' => $email,
-            'role' => User::ROLE_EDITOR,
+            'role' => User::ROLE_STAFF,
         ])->assertForbidden();
 
         $this->assertSame($role, $invitation->refresh()->role);
@@ -114,22 +114,21 @@ class EnterpriseOnboardingTest extends TestCase
     {
         return [
             'admin' => [User::ROLE_ADMIN],
-            'super admin' => [User::ROLE_SUPER_ADMIN],
         ];
     }
 
-    public function test_sole_active_super_admin_cannot_demote_their_own_account(): void
+    public function test_sole_active_admin_cannot_demote_their_own_account(): void
     {
-        $superAdmin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $superAdmin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $directory = route('admin.users.index');
 
         $this->actingAsWithMfa($superAdmin)->from($directory)->patch(route('admin.users.update', $superAdmin), [
-            'role' => User::ROLE_EDITOR,
+            'role' => User::ROLE_STAFF,
             'status' => 'active',
         ])->assertRedirect($directory)->assertSessionHasErrors('role');
 
         $this->assertSame(
-            [User::ROLE_SUPER_ADMIN],
+            [User::ROLE_ADMIN],
             $superAdmin->memberships()->where('workspace_id', Workspace::defaultId())->pluck('role')->all()
         );
     }
@@ -137,7 +136,7 @@ class EnterpriseOnboardingTest extends TestCase
     public function test_expired_or_replaced_invitation_links_are_rejected_and_a_new_link_can_be_used_once(): void
     {
         Notification::fake();
-        $administrator = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $administrator = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $email = 'replacement@example.test';
         $expiredUrl = $this->inviteStaff($administrator, $email);
         $expiresAt = OnboardingRequest::query()->where('email', $email)->sole()->expires_at;
@@ -164,6 +163,57 @@ class EnterpriseOnboardingTest extends TestCase
         $this->assertSame(1, User::query()->where('email', $email)->count());
     }
 
+    public static function collaborationPortals(): array
+    {
+        return [
+            'creator' => ['creator', 'influencer', ['handle' => '@demo', 'follower_count' => 600, 'preferred_contact' => 'Email', 'rate_thread' => '375.75']],
+            'brand' => ['brand', 'client', ['company_name' => 'Example', 'phone' => '5550100', 'details' => 'Demo for designers']],
+        ];
+    }
+
+    #[DataProvider('collaborationPortals')]
+    public function test_collaboration_handoff_verification_approval_and_login(string $kind, string $portal, array $fields): void
+    {
+        Notification::fake();
+        $email = $kind.'@example.test';
+        $identity = ['email' => $email, 'name' => 'Example Name'];
+        $payload = $identity + $fields + ['submission_id' => (string) \Illuminate\Support\Str::uuid()];
+        $url = '/collaboration/'.$kind;
+        $this->postJson($url, [])->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->postJson($url, $payload)->assertOk()->assertJsonPath('next', route('portal.'.$portal.'.signup'));
+        $this->post($url, $payload)->assertRedirect('/'.$portal.'/signup');
+        $this->assertDatabaseCount($kind === 'brand' ? 'strategy_calls' : 'creator_applications', 1);
+        $this->assertDatabaseMissing('users', ['email' => $email]);
+        $this->get('/'.$portal.'/signup')->assertOk()->assertSee('value="'.$email.'"', false)
+            ->assertSee('value="Example Name"', false)->assertHeader('Cache-Control', 'no-store, private');
+        $this->post('/'.$portal.'/signup', $identity + ['role' => 'admin'])->assertRedirect()->assertSessionDoesntHaveErrors();
+        $request = OnboardingRequest::query()->where('email', $email)->sole();
+        $this->assertSame($portal, $request->role);
+        $this->post($this->onboardingUrl($email), $this->confirmation())->assertRedirect('/'.$portal.'/login');
+        $this->assertSame(OnboardingStatus::PendingApproval, $request->refresh()->status);
+        $credentials = ['email' => $email, 'password' => self::PASSWORD];
+        $this->post('/'.$portal.'/login', $credentials)->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
+        $this->actingAsWithMfa($admin)->post("/admin/onboarding/{$request->id}/approve")
+            ->assertRedirect()->assertSessionDoesntHaveErrors();
+        $this->post('/admin/logout')->assertRedirect('/admin/login');
+        $other = $portal === 'client' ? 'influencer' : 'client';
+        $this->post('/'.$other.'/login', $credentials)->assertSessionHasErrors('email');
+        $this->post('/'.$portal.'/login', $credentials)->assertRedirect('/'.$portal);
+        $dashboard = $this->get('/'.$portal)->assertOk();
+        if ($kind === 'creator') {
+            $dashboard->assertSee('Creator dashboard')->assertSee('@demo')->assertSee('375.75');
+            $this->patch('/influencer/profile', array_merge($payload, ['rate_thread' => '914.28']))
+                ->assertRedirect('/influencer');
+            $this->assertDatabaseCount('creator_applications', 1);
+            $this->assertDatabaseHas('creator_applications', ['email' => $email, 'rate_thread' => '914.28']);
+        } else {
+            $dashboard->assertDontSee('Creator dashboard');
+        }
+        $this->get('/admin/dashboard')->assertForbidden();
+    }
+
     public function test_external_signup_derives_its_role_and_grants_access_only_after_approval(): void
     {
         Notification::fake();
@@ -174,7 +224,7 @@ class EnterpriseOnboardingTest extends TestCase
         $this->post('/partner/signup', [
             'name' => 'New business partner',
             'email' => $email,
-            'role' => User::ROLE_SUPER_ADMIN,
+            'role' => User::ROLE_ADMIN,
         ])->assertRedirect()->assertSessionDoesntHaveErrors();
 
         $request = OnboardingRequest::query()->where('email', $email)->sole();
@@ -275,7 +325,7 @@ class EnterpriseOnboardingTest extends TestCase
             ->assertViewHas('pendingCount', 1)->assertViewHas('unreadCount', 1);
     }
 
-    private function inviteStaff(User $administrator, string $email, string $role = User::ROLE_EDITOR): string
+    private function inviteStaff(User $administrator, string $email, string $role = User::ROLE_STAFF): string
     {
         $this->actingAsWithMfa($administrator)->from('/admin/users')->post('/admin/users', [
             'name' => 'Invited staff member',

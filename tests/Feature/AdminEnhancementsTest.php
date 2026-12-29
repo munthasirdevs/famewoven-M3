@@ -100,9 +100,8 @@ class AdminEnhancementsTest extends TestCase
     public function test_dashboard_uses_realtime_data_and_all_admin_pages_render_cleanly(): void
     {
         $superAdmin = User::factory()->create([
-            'role' => User::ROLE_SUPER_ADMIN,
+            'role' => User::ROLE_ADMIN,
             'status' => 'active',
-            'is_designated_owner' => true,
         ]);
 
         StrategyCall::query()->create([
@@ -140,7 +139,7 @@ class AdminEnhancementsTest extends TestCase
         $this->actingAsWithMfa($superAdmin);
 
         $dashboard = $this->get(route('admin.dashboard'))->assertOk();
-        $dashboard->assertSee('images/logo.webp', false);
+        $dashboard->assertSee('Workspace overview', false);
         $dashboard->assertDontSee('fw-status-strip', false);
         $dashboard->assertSee('Acme Creator Co');
         $dashboard->assertSee('Demo Creator');
@@ -157,9 +156,6 @@ class AdminEnhancementsTest extends TestCase
 
         foreach ([
             'admin.work.index',
-            'admin.sheets.index',
-            'admin.forms.index',
-            'admin.documents.index',
             'admin.invoices.index',
             'admin.finance.index',
             'admin.strategy-calls.index',

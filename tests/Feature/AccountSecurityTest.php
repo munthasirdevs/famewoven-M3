@@ -45,7 +45,7 @@ class AccountSecurityTest extends TestCase
     public static function portals(): array
     {
         return [
-            'admin' => [Portal::Admin, User::ROLE_VIEWER],
+            'admin' => [Portal::Admin, 'viewer'],
             'client' => [Portal::Client, 'client'],
             'partner' => [Portal::Partner, 'business_partner'],
             'influencer' => [Portal::Influencer, 'influencer'],

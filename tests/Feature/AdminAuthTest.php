@@ -27,7 +27,7 @@ class AdminAuthTest extends TestCase
             'name' => 'Test Administrator',
             'email' => 'admin.login@example.test',
             'password' => Hash::make(self::PASSWORD),
-            'role' => User::ROLE_EDITOR,
+            'role' => 'staff',
             'status' => 'active',
         ]);
 
@@ -51,7 +51,7 @@ class AdminAuthTest extends TestCase
             'name' => 'Test Administrator',
             'email' => 'admin.login@example.test',
             'password' => Hash::make(self::PASSWORD),
-            'role' => User::ROLE_SUPER_ADMIN,
+            'role' => User::ROLE_ADMIN,
             'status' => 'active',
         ]);
 
@@ -75,7 +75,7 @@ class AdminAuthTest extends TestCase
             'name' => 'Suspended Staff',
             'email' => 'suspended.staff@example.test',
             'password' => Hash::make(self::PASSWORD),
-            'role' => User::ROLE_EDITOR,
+            'role' => 'staff',
             'status' => 'suspended',
         ]);
 
@@ -95,7 +95,7 @@ class AdminAuthTest extends TestCase
             'name' => 'Editor User',
             'email' => 'editor.logout@example.test',
             'password' => Hash::make(self::PASSWORD),
-            'role' => User::ROLE_EDITOR,
+            'role' => 'staff',
             'status' => 'active',
         ]);
 
