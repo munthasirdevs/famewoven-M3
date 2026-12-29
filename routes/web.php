@@ -8,7 +8,6 @@ use App\Http\Controllers\AnalyticsRightsController;
 use App\Http\Controllers\TrafficCollectorController;
 use App\Http\Controllers\ClientWorkController;
 use App\Http\Controllers\InquiryController;
-use App\Http\Controllers\PublicFormController;
 use App\Http\Controllers\PublicVitalsController;
 use App\Http\Controllers\InvoiceDraftController;
 use App\Http\Controllers\InvoiceLifecycleController;
@@ -27,9 +26,6 @@ use App\Http\Controllers\Admin\OnboardingReviewController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\TrafficController;
 use App\Http\Controllers\Admin\StaffController;
-use App\Http\Controllers\Admin\SheetController;
-use App\Http\Controllers\Admin\FormController;
-use App\Http\Controllers\Admin\DocumentController;
 use App\Http\Controllers\Admin\FinanceController;
 use App\Http\Controllers\Admin\WorkspaceOperationsController;
 use App\Http\Controllers\Admin\GeneralSettingsController;
@@ -112,6 +108,10 @@ foreach ([Portal::Influencer, Portal::Partner, Portal::Client] as $portal) {
         Route::post('/logout', [AuthController::class, 'logout'])->defaults('portal', $portal->value)->name('logout');
         Route::get('/', [AuthController::class, 'showPortal'])->defaults('portal', $portal->value)
             ->middleware('role')->name('home');
+        if ($portal === Portal::Influencer) {
+            Route::patch('/profile', [\App\Http\Controllers\Auth\CreatorProfileController::class, 'update'])
+                ->defaults('portal', $portal->value)->middleware(['role', 'throttle:20,1'])->name('profile');
+        }
         if ($portal === Portal::Client) {
             Route::middleware('role')->prefix('invoices')->name('invoices.')->group(function () use ($portal) {
                 Route::get('/', [InvoiceWorkspaceController::class, 'clientIndex'])
@@ -141,7 +141,7 @@ foreach ([Portal::Influencer, Portal::Partner, Portal::Client] as $portal) {
 Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', function () {
         return redirect()->route('admin.dashboard');
-    });
+    })->name('home');
 
     // Dashboard
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
@@ -214,8 +214,8 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
         Route::post('/{invoice}/deliver', [InvoiceLifecycleController::class, 'deliver'])->whereNumber('invoice')->name('deliver');
     });
 
-    // Feature 10: Finance System (strictly restricted to authorized finance/super_admin gate)
-    Route::middleware('can:view-staff-invoices')->prefix('finance')->name('finance.')->group(function () {
+    // Feature 10: Finance System (strictly restricted to authorized finance gate)
+    Route::middleware('can:access-finance')->prefix('finance')->name('finance.')->group(function () {
         Route::get('/', [FinanceController::class, 'index'])->name('index');
         Route::get('/reports/pdf', [FinanceController::class, 'downloadReportPdf'])->name('reports.pdf');
         Route::get('/{section}', [FinanceController::class, 'section'])
@@ -258,61 +258,6 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
             ->whereUuid(['draft', 'save'])->name('conflicts.reopen');
     });
 
-    // Feature 7: Sheets & Workbooks
-    Route::middleware('can:view-work')->prefix('sheets')->name('sheets.')->group(function () {
-        Route::get('/', [SheetController::class, 'index'])->name('index');
-        Route::post('/', [SheetController::class, 'store'])->name('store');
-        Route::get('/{workbook}', [SheetController::class, 'show'])->whereUuid('workbook')->name('show');
-        Route::post('/{workbook}/lease', [SheetController::class, 'acquireLease'])->whereUuid('workbook')->name('lease');
-        Route::post('/{workbook}/cells', [SheetController::class, 'updateCells'])->whereUuid('workbook')->name('cells.update');
-        Route::post('/{workbook}/tabs', [SheetController::class, 'addTab'])->whereUuid('workbook')->name('tabs.store');
-        Route::post('/{workbook}/duplicate', [SheetController::class, 'duplicate'])->whereUuid('workbook')->name('duplicate');
-        Route::patch('/{workbook}/rename', [SheetController::class, 'rename'])->whereUuid('workbook')->name('rename');
-        Route::post('/{workbook}/archive', [SheetController::class, 'archive'])->whereUuid('workbook')->name('archive');
-        Route::post('/{workbook}/restore', [SheetController::class, 'restore'])->whereUuid('workbook')->name('restore');
-        Route::delete('/{workbook}', [SheetController::class, 'destroy'])->whereUuid('workbook')->name('destroy');
-        Route::post('/{workbook}/protected-ranges', [SheetController::class, 'protectRange'])->whereUuid('workbook')->name('protected-ranges.store');
-        Route::post('/{workbook}/shares', [SheetController::class, 'share'])->whereUuid('workbook')->name('shares.store');
-        Route::post('/{workbook}/shares/{user}/revoke', [SheetController::class, 'revokeShare'])->whereUuid('workbook')->name('shares.revoke');
-        Route::post('/{workbook}/personal-filter', [SheetController::class, 'personalFilter'])->whereUuid('workbook')->name('personal-filter');
-        Route::post('/{workbook}/import', [SheetController::class, 'importCsv'])->whereUuid('workbook')->name('import');
-        Route::get('/{workbook}/tabs/{tab}/export', [SheetController::class, 'exportCsv'])->whereUuid('workbook')->name('export');
-        Route::post('/{workbook}/versions/{version}/restore', [SheetController::class, 'restoreVersion'])->whereUuid('workbook')->name('versions.restore');
-    });
-
-    // Feature 6: Form Builder
-    Route::middleware('can:view-work')->prefix('forms')->name('forms.')->group(function () {
-        Route::get('/', [FormController::class, 'index'])->name('index');
-        Route::post('/', [FormController::class, 'store'])->name('store');
-        Route::get('/{form}/edit', [FormController::class, 'edit'])->whereUuid('form')->name('edit');
-        Route::post('/{form}/publish', [FormController::class, 'publish'])->whereUuid('form')->name('publish');
-        Route::post('/{form}/clone', [FormController::class, 'clone'])->whereUuid('form')->name('clone');
-        Route::get('/{form}/responses', [FormController::class, 'responses'])->whereUuid('form')->name('responses');
-        Route::get('/{form}/export', [FormController::class, 'exportCsv'])->whereUuid('form')->name('export');
-        Route::post('/{form}/responses/{response}/retry-sync', [FormController::class, 'retrySync'])->whereUuid(['form', 'response'])->name('responses.retry-sync');
-        Route::delete('/{form}/responses/{response}', [FormController::class, 'deleteResponse'])->whereUuid(['form', 'response'])->name('responses.destroy');
-        Route::post('/{form}/shares', [FormController::class, 'share'])->whereUuid('form')->name('shares.store');
-        Route::post('/{form}/shares/{user}/revoke', [FormController::class, 'revokeShare'])->whereUuid('form')->name('shares.revoke');
-    });
-
-    // Feature 8: Documents
-    Route::middleware('can:view-work')->prefix('documents')->name('documents.')->group(function () {
-        Route::get('/', [DocumentController::class, 'index'])->name('index');
-        Route::post('/', [DocumentController::class, 'store'])->name('store');
-        Route::post('/folders', [DocumentController::class, 'createFolder'])->name('folders.store');
-        Route::get('/{document}', [DocumentController::class, 'show'])->whereUuid('document')->name('show');
-        Route::post('/{document}/lease', [DocumentController::class, 'acquireLease'])->whereUuid('document')->name('lease');
-        Route::post('/{document}/save', [DocumentController::class, 'save'])->whereUuid('document')->name('save');
-        Route::post('/{document}/review-status', [DocumentController::class, 'reviewStatus'])->whereUuid('document')->name('review-status');
-        Route::post('/{document}/duplicate', [DocumentController::class, 'duplicate'])->whereUuid('document')->name('duplicate');
-        Route::post('/{document}/comments', [DocumentController::class, 'comment'])->whereUuid('document')->name('comments.store');
-        Route::post('/{document}/comments/{comment}/resolve', [DocumentController::class, 'resolveComment'])->whereUuid(['document', 'comment'])->name('comments.resolve');
-        Route::post('/{document}/versions/{version}/restore', [DocumentController::class, 'restoreVersion'])->whereUuid('document')->name('versions.restore');
-        Route::post('/{document}/shares', [DocumentController::class, 'share'])->whereUuid('document')->name('shares.store');
-        Route::post('/{document}/shares/{share}/revoke', [DocumentController::class, 'revokeShare'])->whereUuid('document')->name('shares.revoke');
-        Route::get('/{document}/export-pdf', [DocumentController::class, 'exportPdf'])->whereUuid('document')->name('export-pdf');
-    });
-
     Route::get('/security', [AccountSecurityController::class, 'show'])->name('security');
     Route::post('/security/sessions/end-all', [AccountSecurityController::class, 'revokeAll'])->name('security.revoke-all');
     Route::post('/security/sessions/{sessionRecord}', [AccountSecurityController::class, 'revoke'])
@@ -320,47 +265,47 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
 
     // Client intake
     Route::get('/clients', [StrategyCallController::class, 'index'])->name('strategy-calls.index');
-    Route::post('/clients', [StrategyCallController::class, 'store'])->name('strategy-calls.store')->middleware('role:super_admin,admin,editor');
+    Route::post('/clients', [StrategyCallController::class, 'store'])->name('strategy-calls.store')->middleware('role:admin,staff');
     Route::get('/clients/access', [OnboardingReviewController::class, 'portalRequests'])->defaults('intakePortal', Portal::Client->value)
-        ->name('strategy-calls.access')->middleware('role:super_admin,admin');
+        ->name('strategy-calls.access')->middleware('role:admin');
     Route::get('/clients/partner-access', [OnboardingReviewController::class, 'portalRequests'])->defaults('intakePortal', Portal::Partner->value)
-        ->name('strategy-calls.partner-access')->middleware('role:super_admin,admin');
+        ->name('strategy-calls.partner-access')->middleware('role:admin');
     Route::get('/strategy-calls', [StrategyCallController::class, 'index'])->name('strategy-calls.legacy-index');
-    Route::get('/strategy-calls/export', [StrategyCallController::class, 'export'])->name('strategy-calls.export')->middleware('role:super_admin,admin');
+    Route::get('/strategy-calls/export', [StrategyCallController::class, 'export'])->name('strategy-calls.export')->middleware('role:admin');
     Route::get('/strategy-calls/{strategyCall}', [StrategyCallController::class, 'show'])->name('strategy-calls.show');
-    Route::patch('/strategy-calls/{strategyCall}', [StrategyCallController::class, 'update'])->name('strategy-calls.update')->middleware('role:super_admin,admin,editor');
+    Route::patch('/strategy-calls/{strategyCall}', [StrategyCallController::class, 'update'])->name('strategy-calls.update')->middleware('role:admin,staff');
 
     // Creator Applications
     Route::get('/creators', [CreatorApplicationController::class, 'index'])->name('creators.index');
-    Route::post('/creators', [CreatorApplicationController::class, 'store'])->name('creators.store')->middleware('role:super_admin,admin,editor');
+    Route::post('/creators', [CreatorApplicationController::class, 'store'])->name('creators.store')->middleware('role:admin,staff');
     Route::get('/creators/access', [OnboardingReviewController::class, 'portalRequests'])->defaults('intakePortal', Portal::Influencer->value)
-        ->name('creators.access')->middleware('role:super_admin,admin');
-    Route::get('/creators/export', [CreatorApplicationController::class, 'export'])->name('creators.export')->middleware('role:super_admin,admin');
+        ->name('creators.access')->middleware('role:admin');
+    Route::get('/creators/export', [CreatorApplicationController::class, 'export'])->name('creators.export')->middleware('role:admin');
     Route::get('/creators/{creator}', [CreatorApplicationController::class, 'show'])->name('creators.show');
-    Route::patch('/creators/{creator}', [CreatorApplicationController::class, 'update'])->name('creators.update')->middleware('role:super_admin,admin,editor');
+    Route::patch('/creators/{creator}', [CreatorApplicationController::class, 'update'])->name('creators.update')->middleware('role:admin,staff');
 
     // Newsletter Subscribers
     Route::get('/subscribers', [SubscriberController::class, 'index'])->name('subscribers.index');
-    Route::post('/subscribers', [SubscriberController::class, 'store'])->name('subscribers.store')->middleware('role:super_admin,admin,editor');
-    Route::get('/subscribers/export', [SubscriberController::class, 'export'])->name('subscribers.export')->middleware('role:super_admin,admin');
-    Route::patch('/subscribers/{subscriber}/toggle', [SubscriberController::class, 'toggle'])->name('subscribers.toggle')->middleware('role:super_admin,admin,editor');
-    Route::delete('/subscribers/{subscriber}', [SubscriberController::class, 'destroy'])->name('subscribers.destroy')->middleware('role:super_admin,admin');
+    Route::post('/subscribers', [SubscriberController::class, 'store'])->name('subscribers.store')->middleware('role:admin,staff');
+    Route::get('/subscribers/export', [SubscriberController::class, 'export'])->name('subscribers.export')->middleware('role:admin');
+    Route::patch('/subscribers/{subscriber}/toggle', [SubscriberController::class, 'toggle'])->name('subscribers.toggle')->middleware('role:admin,staff');
+    Route::delete('/subscribers/{subscriber}', [SubscriberController::class, 'destroy'])->name('subscribers.destroy')->middleware('role:admin');
 
     // Traffic & Visitor Intelligence
     Route::get('/traffic', [TrafficController::class, 'index'])->name('traffic.index');
     Route::get('/traffic/snapshot', [TrafficController::class, 'snapshot'])->middleware('throttle:30,1,traffic-snapshot:')->name('traffic.snapshot');
     Route::get('/traffic/visitors', [TrafficController::class, 'visitors'])->name('traffic.visitors');
-    Route::get('/traffic/export', [TrafficController::class, 'export'])->name('traffic.export')->middleware('role:super_admin,admin');
-    Route::post('/traffic/purge', [TrafficController::class, 'purge'])->name('traffic.purge')->middleware('role:super_admin,admin');
-    Route::post('/traffic/rights/access', [TrafficController::class, 'rightsAccess'])->name('traffic.rights.access')->middleware('role:super_admin,admin');
-    Route::post('/traffic/rights/delete', [TrafficController::class, 'rightsErase'])->name('traffic.rights.delete')->middleware('role:super_admin,admin');
+    Route::get('/traffic/export', [TrafficController::class, 'export'])->name('traffic.export')->middleware('role:admin');
+    Route::post('/traffic/purge', [TrafficController::class, 'purge'])->name('traffic.purge')->middleware('role:admin');
+    Route::post('/traffic/rights/access', [TrafficController::class, 'rightsAccess'])->name('traffic.rights.access')->middleware('role:admin');
+    Route::post('/traffic/rights/delete', [TrafficController::class, 'rightsErase'])->name('traffic.rights.delete')->middleware('role:admin');
 
     // Activity Logs & Audit Trail
     Route::get('/logs/activity', [LogController::class, 'activityLogs'])->name('logs.activity');
-    Route::get('/logs/activity/export', [LogController::class, 'exportActivityLogs'])->name('logs.activity.export')->middleware('role:super_admin,admin');
+    Route::get('/logs/activity/export', [LogController::class, 'exportActivityLogs'])->name('logs.activity.export')->middleware('role:admin');
 
     // System Logs (Laravel Log Viewer) & IP Security
-    Route::middleware(['role:super_admin,admin'])->group(function () {
+    Route::middleware(['role:admin'])->group(function () {
         Route::get('/logs/login-history', [\App\Http\Controllers\Admin\IpSecurityController::class, 'index'])->name('logs.login-history');
         Route::post('/security/ip-rules', [\App\Http\Controllers\Admin\IpSecurityController::class, 'storeRule'])->name('security.ip-rules.store');
         Route::delete('/security/ip-rules/{ipRule}', [\App\Http\Controllers\Admin\IpSecurityController::class, 'destroyRule'])->name('security.ip-rules.destroy');
@@ -369,8 +314,8 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
         Route::post('/logs/system/clear', [LogController::class, 'clearSystemLogs'])->name('logs.system.clear');
     });
 
-    // User Governance & RBAC (Admin / Super Admin only)
-    Route::middleware(['role:super_admin,admin'])->group(function () {
+    // User Governance & RBAC (Admin only)
+    Route::middleware(['role:admin'])->group(function () {
         Route::get('/governance/runbook', [WorkspaceOperationsController::class, 'runbook'])->name('governance.runbook');
         Route::post('/governance/backups/verify', [WorkspaceOperationsController::class, 'verifyBackup'])->name('governance.backups.verify');
         Route::post('/files', [WorkspaceOperationsController::class, 'uploadFile'])->name('files.upload');
@@ -398,7 +343,12 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
             ->name('connections.disconnect');
     });
 
-    // God Settings (Feature 12 — Designated Owners Only)
+    Route::middleware('can:manage-god-settings')->controller(\App\Http\Controllers\Admin\GodModeController::class)->group(function () {
+        Route::get('/god-mode', 'index')->name('god-mode.index');
+        Route::patch('/god-mode', 'update')->name('god-mode.update');
+    });
+
+    // God Settings (Feature 12 — Admin only)
     Route::middleware('can:manage-god-settings')->prefix('god-settings')->name('god-settings.')->group(function () {
         Route::get('/reauth', [GodSettingsController::class, 'reauthForm'])->name('reauth');
         Route::post('/reauth', [GodSettingsController::class, 'reauthVerify'])->middleware('throttle:admin-reauth')->name('reauth.verify');
@@ -421,7 +371,7 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
     Route::patch('/profile/one-ip', [ProfileController::class, 'updateOneIpLock'])->name('profile.one-ip');
 
     // Staff and Role Management
-    Route::middleware('role:super_admin,admin')->prefix('staff')->name('staff.')->group(function () {
+    Route::middleware('role:admin')->prefix('staff')->name('staff.')->group(function () {
         Route::get('/', [StaffController::class, 'index'])->name('index');
         Route::get('/invite', [StaffController::class, 'invite'])->name('invite');
         Route::post('/invite', [StaffController::class, 'storeInvite'])->middleware('throttle:staff-invite')->name('store-invite');
@@ -429,7 +379,7 @@ Route::middleware(['role'])->prefix('admin')->name('admin.')->group(function () 
         Route::post('/{user}/revoke', [StaffController::class, 'revoke'])->name('revoke');
         Route::post('/{user}/suspend', [StaffController::class, 'suspend'])->name('suspend');
         Route::post('/{user}/restore', [StaffController::class, 'restore'])->name('restore');
-        Route::post('/{user}/temporary-access', [StaffController::class, 'grantTemporaryAccess'])->name('temporary-access');
+        Route::patch('/{user}/pages', [StaffController::class, 'updatePages'])->name('pages');
         Route::post('/{user}/apply-role-changes', [StaffController::class, 'applyRoleChanges'])->name('apply-role-changes');
         Route::post('/{user}/sessions/terminate-all', [StaffController::class, 'terminateAllSessions'])->name('sessions.terminate-all');
         Route::post('/{user}/sessions/{sessionRecord}/terminate', [StaffController::class, 'terminateSession'])->whereUuid('sessionRecord')->name('sessions.terminate');
@@ -447,26 +397,29 @@ Route::get('/about', function () {
 
 Route::get('/privacy', fn () => view('legal.privacy'))->name('legal.privacy');
 Route::get('/terms', fn () => view('legal.terms'))->name('legal.terms');
-Route::get('/cookie-preferences', fn () => view('legal.cookies'))->name('legal.cookies');
+Route::get('/cookie-preferences', fn () => response()->view('legal.cookies')
+    ->header('Cache-Control', 'no-store, private'))->name('legal.cookies');
 
 Route::get('/contact', [InquiryController::class, 'showContact'])->name('contact');
 Route::post('/contact', [InquiryController::class, 'storeStrategyCall'])->middleware('throttle:public-forms')->name('contact.store');
 
-Route::get('/creators', [InquiryController::class, 'showCreators'])->name('creators');
-Route::post('/creators', [InquiryController::class, 'storeCreatorApplication'])->middleware('throttle:public-forms')->name('creators.store');
+Route::get('/creators', fn () => redirect()->route('creators', [], 301))->name('creators.redirect');
+Route::get('/collaboration', [InquiryController::class, 'showCollaboration'])->name('creators');
+Route::middleware('throttle:public-forms')->group(function () {
+    Route::post('/collaboration/creator', [InquiryController::class, 'storeCreatorApplication'])->name('creators.store');
+    Route::post('/collaboration/brand', [InquiryController::class, 'storeStrategyCall'])->name('collaboration.brand');
+    // Let an application already open before the change finish submitting.
+    Route::post('/creators', [InquiryController::class, 'storeCreatorApplication'])->name('creators.legacy');
+});
 
 Route::post('/subscribe', [NewsletterController::class, 'store'])->middleware('throttle:public-forms')->name('newsletter.store');
 Route::get('/invoices/shared/{token}', [InvoiceLifecycleController::class, 'showShared'])
     ->where('token', '[A-Za-z0-9]{32,64}')
     ->name('invoices.shared');
 
-Route::get('/forms/{slug}', [PublicFormController::class, 'show'])->name('forms.public.show');
-Route::post('/forms/{slug}/submit', [PublicFormController::class, 'submit'])
-    ->middleware('throttle:20,1,form-submit:')
-    ->name('forms.public.submit');
-Route::get('/documents/shared/{token}', [DocumentController::class, 'showShared'])
-    ->where('token', '[A-Za-z0-9]{20,64}')
-    ->name('documents.shared');
+Route::get('/privacy/analytics-preference', [AnalyticsPreferenceController::class, 'status'])
+    ->withoutMiddleware(TrackVisitorTraffic::class)
+    ->name('privacy.analytics-status');
 Route::post('/privacy/analytics-preference', AnalyticsPreferenceController::class)
     ->withoutMiddleware(TrackVisitorTraffic::class)
     ->name('privacy.analytics-preference');
