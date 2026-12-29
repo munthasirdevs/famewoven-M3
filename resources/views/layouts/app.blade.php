@@ -1,8 +1,12 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en" class="scroll-smooth" @if(request()->routeIs('home')) data-type="service" @endif>
 
 <head>
   <meta charset="UTF-8">
+  @if(request()->routeIs('home'))
+  <meta name="page-type" content="service">
+  <meta name="site-kind" content="other">
+  @endif
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   @php
     $pageTitle = html_entity_decode($__env->yieldContent('title', 'Famewoven'), ENT_QUOTES | ENT_HTML5, 'UTF-8');
@@ -45,7 +49,7 @@
   ])
   @endif
 
-  <link rel="stylesheet" href="{{ asset('css/site.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/site.css') }}?v={{ filemtime(public_path('css/site.css')) }}">
   <link rel="preload" href="{{ asset('fonts/space-grotesk-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ asset('css/fonts.css') }}">
 
@@ -54,6 +58,9 @@
 
 <body class="bg-[#080A07] text-[#F2F5EC] relative overflow-x-hidden selection:bg-[#D4F54F] selection:text-[#101210]">
 
+  <!-- Branded Loading Screen -->
+  @include('components.loader')
+
   <!-- Noise Grain Overlay -->
   <div class="grain-overlay"></div>
 
@@ -61,6 +68,7 @@
   <div id="custom-cursor-dot" aria-hidden="true"></div>
   <div id="custom-cursor-ring" aria-hidden="true"></div>
 
+  <a class="site-skip" href="#main-content">Skip to content</a>
   <!-- Header Navigation -->
   @include('components.header')
 
@@ -68,20 +76,20 @@
   @include('components.mobile-drawer')
 
   <!-- Main Content -->
-  <main class="relative z-10">
+  <main id="main-content" tabindex="-1" @class(['relative z-10','fw-detail' => request()->routeIs('services.show', 'insights.show', 'work.show', 'work.case-study')])>
     @yield('content')
   </main>
 
   <!-- Global Footer -->
   @include('components.footer')
 
-  <!-- Cookie Consent & Privacy Transparency Modal -->
+  <!-- First-visit link to cookie preferences -->
   @include('components.cookie-banner')
 
   <!-- Scripts -->
-  <script defer src="{{ asset('js/header.js') }}"></script>
+  <script defer src="{{ asset('js/header.js') }}?v={{ filemtime(public_path('js/header.js')) }}"></script>
   @stack('page-scripts')
-  <script defer src="{{ asset('js/scroll.js') }}"></script>
+  <script defer src="{{ asset('js/scroll.js') }}?v={{ filemtime(public_path('js/scroll.js')) }}"></script>
   
   <script>
     document.addEventListener('DOMContentLoaded', function () {
