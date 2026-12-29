@@ -2,6 +2,8 @@
 @import './theme.css';
 @import '../../public/css/glass.css';
 @import '../../public/css/style.css';
+@import './launch.css';
+@import './inside.css';
 
 @source '../views/*.blade.php';
 @source '../views/components';
@@ -11,7 +13,6 @@
 @source '../views/legal';
 @source '../views/services';
 @source '../views/work';
-@source '../../public/js/brand-video.js';
 @source '../../public/js/header.js';
 @source '../../public/js/home-scroll.js';
 @source '../../public/js/scroll.js';
