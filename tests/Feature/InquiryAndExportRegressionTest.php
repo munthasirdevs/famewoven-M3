@@ -38,8 +38,8 @@ class InquiryAndExportRegressionTest extends TestCase
             'name' => 'Alpha', 'handle' => 'alpha', 'email' => 'alpha@example.test', 'preferred_contact' => 'Email',
             'follower_count' => 30000, 'submission_id' => (string) Str::uuid(),
         ];
-        $id = $this->postJson('/creators', $creator)->assertOk()->json('application_id');
-        $this->postJson('/creators', $creator)->assertOk()->assertJsonPath('application_id', $id);
+        $id = $this->postJson('/collaboration/creator', $creator)->assertOk()->json('application_id');
+        $this->postJson('/collaboration/creator', $creator)->assertOk()->assertJsonPath('application_id', $id);
         $this->assertDatabaseCount('creator_applications', 1);
         $this->assertDatabaseCount('activity_logs', 3);
     }
@@ -66,7 +66,7 @@ class InquiryAndExportRegressionTest extends TestCase
 
     public function test_all_three_csv_exports_follow_the_list_filters_without_pagination(): void
     {
-        $this->actingAsWithMfa(User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']));
+        $this->actingAsWithMfa(User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']));
         foreach (['alpha', 'beta'] as $name) {
             $common = ['name' => $name, 'email' => $name.'@example.test'];
             StrategyCall::create($common + $this->inquiry());

@@ -55,7 +55,7 @@ class PublicPagesAndLinksTest extends TestCase
 
     public function test_admin_system_log_routes_and_presence_settings_do_not_error(): void
     {
-        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->actingAsWithMfa($admin);
         $temporaryLog = $this->useTemporaryLog();
         file_put_contents($temporaryLog, 'Local log fixture');

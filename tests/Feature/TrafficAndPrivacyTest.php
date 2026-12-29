@@ -38,7 +38,7 @@ class TrafficAndPrivacyTest extends TestCase
             'name' => 'Traffic Viewer',
             'email' => 'traffic.viewer@famewoven.com',
             'password' => Hash::make('Secret123!'),
-            'role' => User::ROLE_VIEWER,
+            'role' => 'viewer',
             'status' => 'active',
         ]);
     }
@@ -422,16 +422,44 @@ class TrafficAndPrivacyTest extends TestCase
         $this->assertSame('Google Chrome', $row['Browser']);
     }
 
-    public function test_public_pages_render_footer_cookie_button_and_transparency_modal(): void
+    public function test_the_compact_cookie_link_only_appears_until_a_choice_is_saved(): void
     {
-        $response = $this->get('/');
-        $response->assertStatus(200);
+        $this->get('/')->assertOk()
+            ->assertSee('id="cookie-open-details"', false)
+            ->assertSee('href="'.route('legal.cookies').'"', false)
+            ->assertDontSee('cookie-consent-modal')
+            ->assertDontSee('scroll-progress')
+            ->assertDontSee('weave-thread-path')
+            ->assertDontSee('cta-pill');
+        $this->get(route('legal.cookies'))->assertOk()
+            ->assertDontSee('id="cookie-open-details"', false)
+            ->assertSee('Essential cookies')
+            ->assertSee('Optional analytics');
+        $this->get('/', ['DNT' => '1'])->assertDontSee('id="cookie-open-details"', false);
+        $this->getJson(route('privacy.analytics-status'))->assertOk()
+            ->assertJsonPath('choice', null)->assertJsonPath('blocked', false);
 
-        // Check footer button
-        $response->assertSee('Cookie Preferences');
+        foreach (AnalyticsConsent::CHOICES as $choice) {
+            $this->saveAnalyticsChoice($choice);
+            $this->getJson(route('privacy.analytics-status'))->assertOk()
+                ->assertHeader('Cache-Control', 'no-store, private')
+                ->assertJsonPath('choice', $choice);
+            $this->get('/')->assertOk()->assertDontSee('id="cookie-open-details"', false)
+                ->assertSee('id="cookie-page-link"', false);
+        }
+        $this->getJson(route('privacy.analytics-status'), ['Sec-GPC' => '1'])
+            ->assertJsonPath('blocked', true);
+    }
 
-        $response->assertSee('Essential cookies', false);
-        $response->assertSee('cookie-toggle-analytics', false);
+    public function test_erase_before_a_visitor_id_exists_also_withdraws_analytics(): void
+    {
+        $this->saveAnalyticsChoice('analytics');
+        $response = $this->postJson(route('privacy.analytics-delete'))->assertOk()
+            ->assertJsonPath('status', 'fulfilled')->assertJsonPath('records_deleted', 0)
+            ->assertCookieExpired(AnalyticsConsent::VISITOR_COOKIE);
+        $this->withUnencryptedCookie(AnalyticsConsent::COOKIE_NAME, $response->getCookie(AnalyticsConsent::COOKIE_NAME, false)->getValue());
+        $this->getJson(route('privacy.analytics-status'))->assertJsonPath('choice', 'essential');
+        $this->get('/')->assertCookieMissing(AnalyticsConsent::VISITOR_COOKIE);
     }
 
     private function saveAnalyticsChoice(string $choice): TestResponse

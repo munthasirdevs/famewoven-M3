@@ -183,13 +183,13 @@ class TrafficIngestionAndBotsTest extends TestCase
         ]);
         $this->actingAsInPortal($staff, Portal::Admin);
         $this->withHeaders(['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0) Chrome/131.0.0.0'])
-            ->get('/creators')->assertOk();
+            ->get('/collaboration')->assertOk();
 
         $this->assertTrue($staff->fresh()->isActive());
         $this->assertDatabaseHas('visitor_traffic', ['path' => '/', 'traffic_classification' => VisitorTraffic::CLASS_HUMAN, 'is_bot' => false]);
         $this->assertDatabaseHas('visitor_traffic', ['path' => '/about', 'traffic_classification' => VisitorTraffic::CLASS_KNOWN_BOT, 'is_bot' => true]);
         $this->assertDatabaseHas('visitor_traffic', ['path' => '/work', 'traffic_classification' => VisitorTraffic::CLASS_UNCERTAIN, 'is_bot' => false]);
-        $this->assertDatabaseHas('visitor_traffic', ['path' => '/creators', 'traffic_classification' => VisitorTraffic::CLASS_INTERNAL, 'is_bot' => false]);
+        $this->assertDatabaseHas('visitor_traffic', ['path' => '/collaboration', 'traffic_classification' => VisitorTraffic::CLASS_INTERNAL, 'is_bot' => false]);
         $this->assertSame(6, VisitorTraffic::verifiedHumans()->count());
         $this->assertSame(1, VisitorTraffic::knownBots()->count());
         $this->assertSame(1, VisitorTraffic::uncertain()->count());

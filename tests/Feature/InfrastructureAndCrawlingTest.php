@@ -9,7 +9,7 @@ class InfrastructureAndCrawlingTest extends TestCase
     /** @return list<string> */
     private function expectedPublicUrls(): array
     {
-        $paths = ['/', '/services', '/work', '/work/case-study', '/insights', '/creators',
+        $paths = ['/', '/services', '/work', '/work/case-study', '/insights', '/collaboration',
             '/about', '/contact', '/privacy', '/terms'];
         foreach (['services' => 'service_catalog', 'insights' => 'insights', 'work' => 'case_studies'] as $prefix => $catalog) {
             foreach (array_keys(config($catalog)) as $slug) {

@@ -39,13 +39,13 @@ class TrafficNetworkPrivacyTest extends TestCase
             'LegacyFixtureBrowser', 'LegacyFixtureOS', '127.0.0.xxx',
         ];
 
-        $viewer = $this->staff(User::ROLE_VIEWER);
+        $viewer = $this->staff('viewer');
         $admin = $this->staff(User::ROLE_ADMIN);
         $exportUrl = route('admin.traffic.export');
         $this->actingAsInPortal($viewer);
         $this->get($exportUrl)->assertForbidden();
         foreach ([$viewer, $admin] as $user) {
-            $user->isViewer() ? $this->actingAsInPortal($user) : $this->actingAsWithMfa($user);
+            ! $user->isAdmin() ? $this->actingAsInPortal($user) : $this->actingAsWithMfa($user);
             $overview = $this->get(route('admin.traffic.index'))->assertOk();
             $details = $this->get(route('admin.traffic.visitors'))->assertOk();
             foreach ([$overview, $details] as $page) {

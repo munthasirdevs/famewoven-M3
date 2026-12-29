@@ -25,7 +25,7 @@ class TrafficEventMetadataTest extends TestCase
             $this->travel(2)->seconds();
         });
         $this->choose(AnalyticsConsent::ANALYTICS);
-        $staff = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'active']);
+        $staff = User::factory()->create(['role' => 'viewer', 'status' => 'active']);
         $this->actingAsInPortal($staff);
         $this->get('http://request-alias.example.test/about?email=target-query-marker%40example.test', [
             'Referer' => 'https://canonical.example.test:8443/private-referrer-path?token=referrer-query-marker#referrer-fragment-marker',
@@ -89,7 +89,7 @@ class TrafficEventMetadataTest extends TestCase
     {
         $this->choose(AnalyticsConsent::ANALYTICS);
         $this->postJson('/contact', [])->assertUnprocessable()->assertCookieMissing(AnalyticsConsent::VISITOR_COOKIE);
-        $this->from('/creators')->post('/creators', [])->assertRedirect('/creators')->assertSessionHasErrors('email')
+        $this->from('/collaboration')->post('/collaboration/creator', [])->assertRedirect('/collaboration')->assertSessionHasErrors('email')
             ->assertCookieMissing(AnalyticsConsent::VISITOR_COOKIE);
         $this->assertDatabaseCount('strategy_calls', 0);
         $this->assertDatabaseCount('creator_applications', 0);
@@ -106,7 +106,7 @@ class TrafficEventMetadataTest extends TestCase
             'name' => 'Synthetic creator applicant', 'email' => 'creator-application@example.test', 'platform' => 'synthetic-network',
             'handle' => '@creator-fixture', 'niche' => 'synthetic specialization', 'audience_size' => 'fictional size band',
         ];
-        $this->post('/creators', $creator)->assertRedirect(route('creators'))->assertCookie(AnalyticsConsent::VISITOR_COOKIE);
+        $this->post('/collaboration/creator', $creator)->assertRedirect(route('portal.influencer.signup'))->assertCookie(AnalyticsConsent::VISITOR_COOKIE);
         $this->assertDatabaseHas('creator_applications', ['email' => $creator['email'], 'handle' => $creator['handle']]);
 
         $this->postJson('/subscribe', ['email' => 'analytics-excluded-newsletter@example.test'])
@@ -116,7 +116,7 @@ class TrafficEventMetadataTest extends TestCase
         $events = VisitorTraffic::query()->get()->keyBy('path');
         $this->assertCount(2, $events->pluck('event_id')->unique());
         $inquiryEvent = $events->get('/contact')->getRawOriginal();
-        $creatorEvent = $events->get('/creators')->getRawOriginal();
+        $creatorEvent = $events->get('/collaboration')->getRawOriginal();
         $this->assertMetadata($inquiryEvent, 'inquiry_submitted');
         $this->assertMetadata($creatorEvent, 'creator_application_submitted');
         $this->assertSame('external_referral', $inquiryEvent['source_category']);

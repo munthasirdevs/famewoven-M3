@@ -39,7 +39,7 @@ class TrafficRetentionAndRightsTest extends TestCase
             'name' => 'Read Only Viewer',
             'email' => 'retention.viewer@famewoven.com',
             'password' => Hash::make('Secret123!'),
-            'role' => User::ROLE_VIEWER,
+            'role' => 'viewer',
             'status' => 'active',
         ]);
     }

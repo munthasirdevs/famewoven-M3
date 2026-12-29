@@ -15,7 +15,7 @@ class InternalLinksValidationTest extends TestCase
         '/',
         '/about',
         '/contact',
-        '/creators',
+        '/collaboration',
         '/services',
         '/services/creator-seeding',
         '/services/custom-x-campaigns',
@@ -173,21 +173,21 @@ class InternalLinksValidationTest extends TestCase
         $serviceDetail = $this->get('/services/influencer-outreach');
         $serviceDetail->assertStatus(200);
         $serviceDetail->assertSee('Influencer Outreach', false);
-        $serviceDetail->assertSee('Start brief', false);
+        $serviceDetail->assertSee('Start a brief', false);
 
         $contact = $this->get('/contact');
         $contact->assertStatus(200);
         $contact->assertSee('Book a Strategy Call', false);
 
         // Journey 2: Home -> Creators Page -> Apply CTA
-        $creators = $this->get('/creators');
+        $creators = $this->get('/collaboration');
         $creators->assertStatus(200);
-        $creators->assertSee('Creators', false);
+        $creators->assertSee('For creators', false);
 
         // Journey 3: Home -> Work Portfolio -> Specific Case Study
         $work = $this->get('/work');
         $work->assertStatus(200);
-        $work->assertSee('Results, not reach', false);
+        $work->assertSee('Campaign <em>results</em>', false);
 
         $caseStudy = $this->get('/work/case-study');
         $caseStudy->assertStatus(200);

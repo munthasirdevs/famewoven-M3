@@ -17,7 +17,7 @@ class InquiryTest extends TestCase
     {
         $response = $this->get('/contact');
         $response->assertStatus(200);
-        $response->assertSee('Tell us what you want to move', false);
+        $response->assertSee('What should your campaign achieve?', false);
         foreach (['Not Sure Yet', 'Under $2K', '$2K to $5K', '$5K to $10K', '$10K to $20K', '$20K+'] as $budget) {
             $response->assertSee($budget, false);
         }
@@ -61,25 +61,37 @@ class InquiryTest extends TestCase
 
     public function test_creators_page_renders_successfully(): void
     {
-        $response = $this->get('/creators');
+        $response = $this->get('/collaboration');
         $response->assertStatus(200);
-        $response->assertSee('Vetted Network Architecture', false);
-        $response->assertSee('Join the creator network', false);
-        $response->assertSee('Your name or creator name', false);
-        $response->assertSee('02 / How we reach you', false);
-        $response->assertSee('03 / Formats and rates', false);
-
-        $html = $response->getContent();
-        $this->assertLessThan(strpos($html, 'id="toggle-brands"'), strpos($html, 'id="toggle-creators"'));
-        $this->assertStringContainsString('id="audience-creators-view" class="transition-opacity duration-300"', $html);
-        $this->assertStringContainsString('id="audience-brands-view" class="hidden transition-opacity duration-300"', $html);
+        $response->assertSeeInOrder(['For creators', 'For brands', 'Your creator profile',
+            'Your name or creator name', 'How we reach you', 'Formats and rates'], false)
+            ->assertSee(route('creators.store'), false)
+            ->assertSee(route('portal.influencer.login'), false)
+            ->assertDontSee('id="brand-brief-form"', false);
+        $this->get('/creators')->assertStatus(301)->assertRedirect('/collaboration');
+        $this->get('/collaboration?for=brands')->assertOk()
+            ->assertSee('id="brand-brief-form"', false)->assertSee(route('portal.client.login'), false)
+            ->assertDontSee('id="creator-apply-form"', false);
     }
 
     public function test_creator_application_submission_validates_required_fields(): void
     {
-        $response = $this->postJson('/creators', []);
+        $response = $this->postJson('/collaboration/creator', []);
         $response->assertStatus(422);
         $response->assertJsonValidationErrors(['name', 'handle', 'follower_count', 'email', 'preferred_contact']);
+    }
+
+    public function test_creator_can_combine_listed_and_custom_topics_without_an_extra_checkbox(): void
+    {
+        $payload = [
+            'name' => 'Sample creator', 'email' => 'topics@example.test', 'handle' => '@topics',
+            'follower_count' => 1250, 'preferred_contact' => 'Email',
+            'topics' => ['AI', 'SaaS'], 'topics_other' => 'Developer tools',
+        ];
+        $this->postJson('/collaboration/creator', $payload)->assertOk();
+        $record = CreatorApplication::where('email', $payload['email'])->sole();
+        $this->assertSame(['AI', 'SaaS', 'Other: Developer tools'], $record->topics);
+        $this->assertSame('Under 3k', $record->audience_size);
     }
 
     public function test_creator_application_submission_saves_to_database(): void
@@ -104,7 +116,7 @@ class InquiryTest extends TestCase
             'rate_notes' => '5-post thread + quote boost',
         ];
 
-        $response = $this->postJson('/creators', $payload);
+        $response = $this->postJson('/collaboration/creator', $payload);
         $response->assertStatus(200);
         $response->assertJson([
             'success' => true,
