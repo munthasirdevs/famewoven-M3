@@ -27,7 +27,7 @@ class DashboardDateRangeTest extends TestCase
         try {
             $this->seedDates();
             $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
-            $otherStaff = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'active']);
+            $otherStaff = User::factory()->create(['role' => 'viewer', 'status' => 'active']);
             $otherStaff->created_at = '2024-01-01 00:00:00';
             $otherStaff->save();
             $this->actingAsWithMfa($admin);
@@ -119,7 +119,7 @@ class DashboardDateRangeTest extends TestCase
         $this->recordStrategyCall('First included call', '2026-02-24 12:00:00', 'pending');
         $this->recordStrategyCall('Second included call', '2026-03-02 12:00:00', 'pending');
         $this->recordStrategyCall('Earlier call', '2026-02-23 12:00:00', 'pending');
-        $editor = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $editor = User::factory()->create(['role' => 'editor', 'status' => 'active']);
         $this->actingAsInPortal($editor);
 
         $range = [
@@ -183,14 +183,14 @@ class DashboardDateRangeTest extends TestCase
     #[DataProvider('invalidRanges')]
     public function test_invalid_date_ranges_return_validation_errors(array $query, string $field): void
     {
-        $viewer = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'active']);
+        $viewer = User::factory()->create(['role' => 'viewer', 'status' => 'active']);
         $this->actingAsInPortal($viewer)->getJson(route('admin.dashboard', $query))
             ->assertUnprocessable()->assertJsonValidationErrors($field);
     }
 
     public function test_invalid_date_range_without_a_referrer_returns_to_the_dashboard(): void
     {
-        $viewer = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'active']);
+        $viewer = User::factory()->create(['role' => 'viewer', 'status' => 'active']);
         $this->actingAsInPortal($viewer)->get(route('admin.dashboard', [
             'dashboard_date_range' => 'custom',
             'dashboard_from' => '2026-03-02',

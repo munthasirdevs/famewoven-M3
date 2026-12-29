@@ -27,8 +27,8 @@ class DashboardPreferencesTest extends TestCase
 
     public function test_card_order_and_saved_dates_remain_personal_with_a_non_persistent_bypass(): void
     {
-        $first = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'active']);
-        $second = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'active']);
+        $first = User::factory()->create(['role' => 'viewer', 'status' => 'active']);
+        $second = User::factory()->create(['role' => 'viewer', 'status' => 'active']);
         $this->recordCall('2026-03-02 12:00:00');
         $this->recordCall('2026-03-05 12:00:00');
         $this->recordCall('2026-03-05 13:00:00');
@@ -83,7 +83,7 @@ class DashboardPreferencesTest extends TestCase
     {
         $beforeMidnight = Carbon::parse('2026-03-02 23:59:59', config('app.timezone'));
         $this->travelTo($beforeMidnight);
-        $editor = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $editor = User::factory()->create(['role' => 'editor', 'status' => 'active']);
         $this->actingAsInPortal($editor);
         $this->saveFilterFromDashboard(['dashboard_date_range' => 'last_7_days']);
         $this->assertDatabaseHas('dashboard_preferences', ['user_id' => $editor->id, 'date_preset' => 'last_7_days', 'date_from' => null, 'date_to' => null]);
@@ -101,7 +101,7 @@ class DashboardPreferencesTest extends TestCase
 
     public function test_invalid_or_unapproved_preference_changes_do_not_change_a_saved_layout(): void
     {
-        $editor = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $editor = User::factory()->create(['role' => 'editor', 'status' => 'active']);
         $this->actingAsInPortal($editor);
         $preferences = route('admin.dashboard.preferences');
         $this->post($preferences, ['operation' => 'move', 'key' => 'creator-review', 'direction' => 'up'])->assertRedirect();
@@ -123,7 +123,7 @@ class DashboardPreferencesTest extends TestCase
     {
         config(['session.driver' => 'database', 'session.connection' => null]);
         $administrator = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->useBrowser()->actingAsWithMfa($administrator);
         $this->app['auth']->guard('web')->login($administrator);
         session()->save();
@@ -136,9 +136,9 @@ class DashboardPreferencesTest extends TestCase
 
         $directory = route('admin.users.index');
         $this->useBrowser()->actingAsWithMfa($owner)->from($directory)->patch(route('admin.users.update', $administrator), [
-            'role' => User::ROLE_EDITOR, 'status' => 'active',
+            'role' => 'staff', 'status' => 'active',
         ])->assertRedirect($directory)->assertSessionDoesntHaveErrors();
-        $this->assertSame(['creator-review', 'strategy-review'], $this->savedOrder($administrator));
+        $this->assertSame(['traffic-today'], $this->savedOrder($administrator));
         $this->assertDatabaseHas('dashboard_preferences', [
             'user_id' => $administrator->id, 'date_preset' => 'custom', 'date_from' => '2026-03-02', 'date_to' => '2026-03-03',
         ]);
@@ -147,9 +147,8 @@ class DashboardPreferencesTest extends TestCase
         $this->useBrowser()->post(route('admin.login.submit'), ['email' => $administrator->email, 'password' => 'password'])
             ->assertRedirect(route('admin.dashboard'));
         $editorCookie = session()->getId();
-        $freshDashboard = $this->useBrowser($editorCookie)->get(route('admin.dashboard'))->assertOk()->assertViewHas('dashboardMode', 'editor');
-        $this->assertOrder(['creator-review', 'strategy-review'], $freshDashboard);
-        $this->assertRange($freshDashboard, self::FIRST_RANGE);
+        $this->useBrowser($editorCookie)->get(route('admin.dashboard'))->assertOk()->assertViewIs('admin.staff.home');
+        $this->useBrowser($editorCookie)->getJson(route('admin.dashboard.metrics'))->assertForbidden();
     }
 
     public function test_preferences_post_requires_the_current_csrf_token(): void
@@ -161,7 +160,7 @@ class DashboardPreferencesTest extends TestCase
                 return false;
             }
         });
-        $editor = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $editor = User::factory()->create(['role' => 'editor', 'status' => 'active']);
         $this->actingAsInPortal($editor);
         $preferences = route('admin.dashboard.preferences');
         $move = ['operation' => 'move', 'key' => 'creator-review', 'direction' => 'up'];
@@ -174,8 +173,8 @@ class DashboardPreferencesTest extends TestCase
 
     public function test_preferences_setup_does_not_block_the_dashboard_or_staff_role_changes(): void
     {
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
-        $editor = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
+        $editor = User::factory()->create(['role' => 'editor', 'status' => 'active']);
         $this->actingAsWithMfa($owner);
         Schema::rename('dashboard_preferences', 'dashboard_preferences_setup_fixture');
         try {
@@ -183,9 +182,9 @@ class DashboardPreferencesTest extends TestCase
                 ->assertViewHas('dashboardPreferenceState', 'setup');
 
             $directory = route('admin.users.index');
-            $this->from($directory)->patch(route('admin.users.update', $editor), ['role' => User::ROLE_VIEWER, 'status' => 'active'])
+            $this->from($directory)->patch(route('admin.users.update', $editor), ['role' => 'staff', 'status' => 'active'])
                 ->assertRedirect($directory)->assertSessionDoesntHaveErrors();
-            $this->assertSame(User::ROLE_VIEWER, $editor->fresh()->staffRole());
+            $this->assertSame('staff', $editor->fresh()->staffRole());
         } finally {
             Schema::rename('dashboard_preferences_setup_fixture', 'dashboard_preferences');
         }

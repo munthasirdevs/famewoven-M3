@@ -52,8 +52,8 @@ class GeneralSettingsTest extends TestCase
 
     public function test_unauthorized_staff_cannot_access_or_mutate_general_settings(): void
     {
-        $editor = $this->makeStaff(User::ROLE_EDITOR);
-        $viewer = $this->makeStaff(User::ROLE_VIEWER);
+        $editor = $this->makeStaff('editor');
+        $viewer = $this->makeStaff('viewer');
         $admin = $this->makeStaff(User::ROLE_ADMIN);
 
         foreach ([$editor, $viewer] as $user) {
@@ -124,7 +124,7 @@ class GeneralSettingsTest extends TestCase
 
     public function test_org_address_and_invoice_defaults_affect_future_drafts_only_leaving_issued_invoices_untouched(): void
     {
-        $admin = $this->makeStaff(User::ROLE_SUPER_ADMIN);
+        $admin = $this->makeStaff(User::ROLE_ADMIN);
         $wsId = Workspace::defaultId();
 
         $issuedInvoiceId = DB::table('invoices')->insertGetId([

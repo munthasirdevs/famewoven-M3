@@ -24,10 +24,10 @@ class DashboardSearchTest extends TestCase
     public static function staffRoles(): array
     {
         return [
-            'super admin' => [User::ROLE_SUPER_ADMIN, false],
+            'super admin' => [User::ROLE_ADMIN, false],
             'admin' => [User::ROLE_ADMIN, false],
-            'editor' => [User::ROLE_EDITOR, true],
-            'viewer' => [User::ROLE_VIEWER, false],
+            'editor' => ['editor', true],
+            'viewer' => ['viewer', false],
         ];
     }
 
@@ -78,7 +78,7 @@ class DashboardSearchTest extends TestCase
 
     public function test_search_uses_literal_terms_and_caps_each_source(): void
     {
-        $this->actingAsInPortal(User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'active']));
+        $this->actingAsInPortal(User::factory()->create(['role' => 'viewer', 'status' => 'active']));
         for ($index = 1; $index <= 6; $index++) {
             $this->strategy(['company_name' => "Team_10%! {$index}"]);
             $this->creator(['name' => "Team_10%! {$index}"]);
@@ -94,7 +94,7 @@ class DashboardSearchTest extends TestCase
 
     public function test_validation_ignores_terms_in_the_url_and_does_not_flash_the_body(): void
     {
-        $this->actingAsInPortal(User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'active']));
+        $this->actingAsInPortal(User::factory()->create(['role' => 'viewer', 'status' => 'active']));
 
         $this->postJson(route('admin.dashboard.search', ['dashboard_query' => 'query-only fixture']), [])
             ->assertUnprocessable()->assertJsonValidationErrors('dashboard_query')->assertDontSee('query-only fixture');
@@ -122,7 +122,7 @@ class DashboardSearchTest extends TestCase
                 return false;
             }
         });
-        $this->actingAsInPortal(User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']));
+        $this->actingAsInPortal(User::factory()->create(['role' => 'editor', 'status' => 'active']));
         $record = $this->strategy(['company_name' => 'Orchid Agency']);
         $this->post($endpoint, ['dashboard_query' => 'ORCHID'])->assertStatus(419);
         $this->post($endpoint, ['dashboard_query' => 'ORCHID', '_token' => session()->token()])
@@ -133,7 +133,7 @@ class DashboardSearchTest extends TestCase
 
     public function test_native_search_shows_the_available_source_during_a_partial_outage(): void
     {
-        $this->actingAsInPortal(User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']));
+        $this->actingAsInPortal(User::factory()->create(['role' => 'editor', 'status' => 'active']));
         $application = $this->creator(['name' => 'Orchid creator fixture']);
         Schema::rename('strategy_calls', 'strategy_calls_outage_fixture');
         try {
@@ -164,7 +164,7 @@ class DashboardSearchTest extends TestCase
         $this->assertDatabaseCount('onboarding_requests', 0);
         $this->assertDatabaseMissing('activity_logs', ['event' => 'onboarding.requested']);
 
-        foreach ([User::ROLE_EDITOR, User::ROLE_VIEWER] as $role) {
+        foreach (['editor', 'viewer'] as $role) {
             $this->actingAsInPortal(User::factory()->create(['role' => $role, 'status' => 'active']));
             $this->get($dashboardUrl)->assertOk()->assertDontSee('action=invite', false);
         }

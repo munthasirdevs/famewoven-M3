@@ -20,10 +20,10 @@ class WorkspaceShellTest extends TestCase
     public static function staffRoles(): array
     {
         return [
-            'super admin' => [User::ROLE_SUPER_ADMIN, true],
+            'super admin' => [User::ROLE_ADMIN, true],
             'admin' => [User::ROLE_ADMIN, true],
-            'editor' => [User::ROLE_EDITOR, false],
-            'viewer' => [User::ROLE_VIEWER, false],
+            'editor' => ['editor', false],
+            'viewer' => ['viewer', false],
         ];
     }
 
@@ -42,7 +42,7 @@ class WorkspaceShellTest extends TestCase
         foreach (['logs.system', 'users.index', 'onboarding.index'] as $action) {
             $this->assertCount($canManage ? 1 : 0, $xpath->query(self::NAV_LINKS.'[@href="'.route("admin.{$action}").'"]'), $action);
         }
-        $this->assertCount($role === User::ROLE_SUPER_ADMIN ? 1 : 0, $xpath->query(self::NAV_LINKS.'[@href="'.route('admin.invoices.index').'"]'));
+        $this->assertCount($role === User::ROLE_ADMIN ? 1 : 0, $xpath->query(self::NAV_LINKS.'[@href="'.route('admin.invoices.index').'"]'));
 
         $this->assertCount(1, $xpath->query(self::NAV_LINKS.'[@href="'.route('admin.dashboard').'" and @aria-current="page"]'));
         $refreshControls = '//ul[li/button[@data-dashboard-refresh-metrics] and li/a[@data-dashboard-refresh] and li/a[@data-dashboard-sign-in]]';
@@ -80,7 +80,7 @@ class WorkspaceShellTest extends TestCase
 
     public function test_strategy_call_list_has_a_labelled_search_and_keyboard_accessible_results(): void
     {
-        $staff = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'active']);
+        $staff = User::factory()->create(['role' => 'viewer', 'status' => 'active']);
         $this->actingAsInPortal($staff);
 
         $response = $this->get(route('admin.strategy-calls.index'))->assertOk()->assertSeeText('No strategy calls yet.');

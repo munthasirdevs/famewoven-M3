@@ -125,10 +125,10 @@ class SecurityHardeningTest extends TestCase
 
     public function test_admin_can_view_and_terminate_user_active_sessions_with_role_boundaries(): void
     {
-        $superAdmin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $superAdmin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
-        $viewer = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'active']);
-        $staff = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $viewer = User::factory()->create(['role' => 'viewer', 'status' => 'active']);
+        $staff = User::factory()->create(['role' => 'editor', 'status' => 'active']);
 
         // Staff signs in on a browser
         $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.77'])
@@ -147,13 +147,13 @@ class SecurityHardeningTest extends TestCase
             ->post(route('admin.staff.sessions.terminate', ['user' => $staff->id, 'sessionRecord' => $staffRecord->id]))
             ->assertForbidden();
 
-        // Admin cannot terminate Super Admin session
+        // Administrators can end another administrator session
         $this->actingAsWithMfa($superAdmin);
         $superRecord = PortalSessionRecord::query()->where('user_id', $superAdmin->id)->sole();
         $this->resetBrowserState();
         $this->actingAsWithMfa($admin)
             ->post(route('admin.staff.sessions.terminate', ['user' => $superAdmin->id, 'sessionRecord' => $superRecord->id]))
-            ->assertForbidden();
+            ->assertRedirect()->assertSessionHas('status');
 
         // Admin views staff access-review with session IP & terminates it
         $this->get(route('admin.staff.access-review', $staff))
@@ -198,7 +198,7 @@ class SecurityHardeningTest extends TestCase
             'security.suspicious_ip.distinct_email_threshold' => 3,
         ]);
 
-        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $attackerIp = '203.0.113.99';
 
         // Trigger credential stuffing / brute force failures from single IP
@@ -312,9 +312,8 @@ class SecurityHardeningTest extends TestCase
 
         config(['security.rate_limits.admin_reauth_per_minute' => 2]);
         $owner = User::factory()->create([
-            'role' => User::ROLE_SUPER_ADMIN,
+            'role' => User::ROLE_ADMIN,
             'status' => 'active',
-            'is_designated_owner' => true,
             'password' => Hash::make('OwnerPassphrase!12345'),
         ]);
         $this->actingAsWithMfa($owner);
@@ -347,7 +346,6 @@ class SecurityHardeningTest extends TestCase
             'password' => Hash::make('StrongPassphrase!123'),
             'role' => 'client',
             'status' => 'active',
-            'is_designated_owner' => true,
             'last_login_at' => now(),
             'last_login_ip' => '1.2.3.4',
         ]);
@@ -357,7 +355,7 @@ class SecurityHardeningTest extends TestCase
         $this->assertNull($created->last_login_ip);
 
         // Password update requires >= 15 characters
-        $staff = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $staff = User::factory()->create(['role' => 'editor', 'status' => 'active']);
         $this->actingAsInPortal($staff)
             ->from(route('admin.profile'))
             ->patch(route('admin.profile.password'), [
@@ -368,25 +366,25 @@ class SecurityHardeningTest extends TestCase
             ->assertSessionHasErrors('password');
 
         // Upload requires an existing entity in the workspace; download sanitizes Content-Disposition
-        $admin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->actingAsWithMfa($admin);
         $cleanPdf = UploadedFile::fake()->createWithContent('evil";filename="x.exe.pdf', "%PDF-1.4\n%Safe payload\n%%EOF");
 
         $this->post(route('admin.files.upload'), [
-            'entity_type' => 'document',
+            'entity_type' => 'finance_expense',
             'entity_id' => (string) Str::uuid(),
             'file' => $cleanPdf,
         ])->assertNotFound();
 
-        $docId = app(\App\Services\DocumentService::class)->createDocument($admin, 'Security Runbook', '<p>Test</p>')->id;
+        $expenseId = app(\App\Services\FinanceService::class)->createExpense($admin, ['vendor_name' => 'Test vendor', 'amount' => '25.00'])->id;
 
         $this->post(route('admin.files.upload'), [
-            'entity_type' => 'document',
-            'entity_id' => $docId,
+            'entity_type' => 'finance_expense',
+            'entity_id' => $expenseId,
             'file' => $cleanPdf,
         ])->assertRedirect();
 
-        $stored = DB::table('workspace_files')->where('entity_id', $docId)->first();
+        $stored = DB::table('workspace_files')->where('entity_id', $expenseId)->first();
         $this->assertNotNull($stored);
 
         $download = $this->get(route('admin.files.download', $stored->id))->assertOk();

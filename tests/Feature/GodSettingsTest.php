@@ -23,7 +23,6 @@ class GodSettingsTest extends TestCase
         return User::factory()->create([
             'role' => $role,
             'status' => 'active',
-            'is_designated_owner' => $owner,
             'password' => 'OwnerSecret!234',
         ]);
     }
@@ -38,12 +37,10 @@ class GodSettingsTest extends TestCase
             ->assertJsonPath('status', 'reauthenticated');
     }
 
-    public function test_ordinary_admin_and_non_owner_super_admin_receive_403_on_god_settings(): void
+    public function test_staff_cannot_access_advanced_settings(): void
     {
-        $ordinaryAdmin = $this->makeUser(User::ROLE_ADMIN, false);
-        $nonOwnerSuper = $this->makeUser(User::ROLE_SUPER_ADMIN, false);
-
-        foreach ([$ordinaryAdmin, $nonOwnerSuper] as $user) {
+        foreach (['staff', 'editor'] as $role) {
+            $user = $this->makeUser($role);
             $this->actingAsWithMfa($user)
                 ->get(route('admin.god-settings.index'))
                 ->assertForbidden();
@@ -63,9 +60,9 @@ class GodSettingsTest extends TestCase
         }
     }
 
-    public function test_owner_access_requires_fresh_password_reauthentication_within_five_minutes(): void
+    public function test_admin_access_requires_fresh_password_reauthentication_within_five_minutes(): void
     {
-        $owner = $this->makeUser(User::ROLE_SUPER_ADMIN, true);
+        $owner = $this->makeUser(User::ROLE_ADMIN, true);
 
         // No fresh reauth -> redirect to reauth / 423 JSON
         $this->actingAsWithMfa($owner)
@@ -107,10 +104,10 @@ class GodSettingsTest extends TestCase
             ->assertStatus(423);
     }
 
-    public function test_dual_owner_proposal_hash_lock_blocks_tampered_apply_and_enforces_safe_minimums(): void
+    public function test_two_admin_proposal_hash_lock_blocks_tampered_apply_and_enforces_safe_minimums(): void
     {
-        $ownerA = $this->makeUser(User::ROLE_SUPER_ADMIN, true);
-        $ownerB = $this->makeUser(User::ROLE_SUPER_ADMIN, true);
+        $ownerA = $this->makeUser(User::ROLE_ADMIN, true);
+        $ownerB = $this->makeUser(User::ROLE_ADMIN, true);
 
         // Non-disableable minimums rejected
         $this->unlockGodSession($ownerA);
@@ -170,9 +167,9 @@ class GodSettingsTest extends TestCase
         $this->assertSame('480', app(GodSettingsService::class)->policyValues()['max_session_lifetime_minutes']);
     }
 
-    public function test_last_designated_owner_cannot_be_removed(): void
+    public function test_removed_owner_action_cannot_demote_the_last_admin(): void
     {
-        $soleOwner = $this->makeUser(User::ROLE_SUPER_ADMIN, true);
+        $soleOwner = $this->makeUser(User::ROLE_ADMIN, true);
         $this->unlockGodSession($soleOwner);
 
         $this->actingAsWithMfa($soleOwner)
@@ -185,13 +182,13 @@ class GodSettingsTest extends TestCase
             ])
             ->assertStatus(422);
 
-        $this->assertTrue($soleOwner->fresh()->isDesignatedOwner());
-        $this->assertSame(1, User::designatedOwnersCount());
+        $this->assertTrue($soleOwner->fresh()->isAdmin());
+        $this->assertSame(1, User::activeAdministrators()->count());
     }
 
     public function test_secret_rotation_masks_secrets_and_never_exposes_raw_value_in_logs_or_exports(): void
     {
-        $owner = $this->makeUser(User::ROLE_SUPER_ADMIN, true);
+        $owner = $this->makeUser(User::ROLE_ADMIN, true);
         $this->unlockGodSession($owner);
 
         $rawSecret = 'whsec_famewoven_production_top_secret_9876';
@@ -231,9 +228,9 @@ class GodSettingsTest extends TestCase
         }
     }
 
-    public function test_failed_change_enters_recoverable_state_and_scoped_maintenance_preserves_owner_access(): void
+    public function test_failed_change_enters_recoverable_state_and_scoped_maintenance_preserves_admin_access(): void
     {
-        $owner = $this->makeUser(User::ROLE_SUPER_ADMIN, true);
+        $owner = $this->makeUser(User::ROLE_ADMIN, true);
         $this->unlockGodSession($owner);
 
         // Simulated mid-execution failure enters failed_recoverable cleanly
@@ -280,7 +277,7 @@ class GodSettingsTest extends TestCase
 
     public function test_restore_dry_run_verifies_snapshot_without_duplicating_invoices_or_payments(): void
     {
-        $owner = $this->makeUser(User::ROLE_SUPER_ADMIN, true);
+        $owner = $this->makeUser(User::ROLE_ADMIN, true);
         $wsId = Workspace::defaultId();
 
         $invoiceId = DB::table('invoices')->insertGetId([
@@ -333,7 +330,7 @@ class GodSettingsTest extends TestCase
 
     public function test_tampering_with_audit_event_triggers_unmistakable_tamper_alert(): void
     {
-        $owner = $this->makeUser(User::ROLE_SUPER_ADMIN, true);
+        $owner = $this->makeUser(User::ROLE_ADMIN, true);
         $this->unlockGodSession($owner);
 
         // Ensure at least 2 chained events exist

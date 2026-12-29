@@ -40,7 +40,7 @@ class DashboardMetricsTest extends TestCase
     public function test_refresh_reports_each_sources_last_check_and_retains_a_valid_zero_after_recovery(): void
     {
         $initial = $this->freezeSecond();
-        $viewer = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'active']);
+        $viewer = User::factory()->create(['role' => 'viewer', 'status' => 'active']);
         $this->actingAsInPortal($viewer);
 
         $recorded = $initial->copy()->subMinutes(2);
@@ -86,7 +86,7 @@ class DashboardMetricsTest extends TestCase
 
     public function test_empty_filtered_and_unavailable_previews_give_distinct_feedback(): void
     {
-        $viewer = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'active']);
+        $viewer = User::factory()->create(['role' => 'viewer', 'status' => 'active']);
         $this->actingAsInPortal($viewer);
         $dashboard = route('admin.dashboard');
         $this->get($dashboard)->assertOk()->assertSeeText('No strategy inquiries have been submitted yet.');

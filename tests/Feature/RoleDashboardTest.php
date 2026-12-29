@@ -39,10 +39,10 @@ class RoleDashboardTest extends TestCase
         ];
 
         return [
-            'super admin' => [User::ROLE_SUPER_ADMIN, 'administrator', $administratorCards],
+            'super admin' => [User::ROLE_ADMIN, 'administrator', $administratorCards],
             'admin' => [User::ROLE_ADMIN, 'administrator', $administratorCards],
-            'editor' => [User::ROLE_EDITOR, 'editor', $reviewCards],
-            'viewer' => [User::ROLE_VIEWER, 'viewer', [
+            'editor' => ['editor', 'editor', $reviewCards],
+            'viewer' => ['viewer', 'viewer', [
                 'strategy-total' => [2, 'admin.strategy-calls.index', []],
                 'creator-total' => [2, 'admin.creators.index', []],
                 'subscriber-active' => [1, 'admin.subscribers.index', ['status' => 'subscribed']],
@@ -129,12 +129,12 @@ class RoleDashboardTest extends TestCase
         $directoryFilter = ['status' => 'active', ...$dates];
 
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
-        $longstandingStaff = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $longstandingStaff = User::factory()->create(['role' => 'editor', 'status' => 'active']);
         $longstandingStaff->created_at = $beforeMidnight->copy()->subYear();
         $longstandingStaff->save();
-        $longstandingStaff->grantWorkspaceRole(User::ROLE_VIEWER);
-        $staff = User::factory()->count(19)->create(['role' => User::ROLE_VIEWER, 'status' => 'active']);
-        $suspended = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'suspended']);
+        $longstandingStaff->grantWorkspaceRole('viewer');
+        $staff = User::factory()->count(19)->create(['role' => 'viewer', 'status' => 'active']);
+        $suspended = User::factory()->create(['role' => 'viewer', 'status' => 'suspended']);
         User::factory()->create(['role' => 'client', 'status' => 'active']);
         $otherWorkspace = Workspace::query()->create(['name' => 'Separate staff workspace', 'slug' => 'separate-staff-workspace']);
         $elsewhere = User::factory()->create(['role' => 'client', 'status' => 'active']);
@@ -223,7 +223,7 @@ class RoleDashboardTest extends TestCase
     public function test_viewer_refresh_ignores_requested_governance_and_finance_cards(): void
     {
         config(['session.driver' => 'database', 'session.connection' => null]);
-        $viewer = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'active']);
+        $viewer = User::factory()->create(['role' => 'viewer', 'status' => 'active']);
         $this->accessRequest(['name' => 'Private governance applicant fixture']);
         $this->useBrowser()->post(route('admin.login.submit'), ['email' => $viewer->email, 'password' => 'password'])
             ->assertRedirect(route('admin.dashboard'));
@@ -254,7 +254,7 @@ class RoleDashboardTest extends TestCase
             'security.single_device_login' => false,
         ]);
         $administrator = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $this->accessRequest(['name' => 'Private governance applicant fixture']);
 
         $refreshCookie = $this->persistAdministratorBrowser($administrator);
@@ -286,9 +286,10 @@ class RoleDashboardTest extends TestCase
 
         $directory = route('admin.users.index');
         $this->useBrowser()->actingAsWithMfa($owner)->from($directory)
-            ->patch(route('admin.users.update', $administrator), ['role' => User::ROLE_VIEWER, 'status' => 'active'])
+            ->patch(route('admin.users.update', $administrator), ['role' => 'staff', 'status' => 'active'])
             ->assertRedirect($directory)->assertSessionDoesntHaveErrors();
-        $this->assertSame(User::ROLE_VIEWER, $administrator->fresh()->staffRole());
+        $this->assertSame('staff', $administrator->fresh()->staffRole());
+        $this->patch(route('admin.staff.pages', $administrator), ['pages' => ['dashboard', 'clients', 'applications', 'subscribers', 'traffic']])->assertRedirect();
 
         $this->useBrowser($refreshCookie)->get($refreshUrl)->assertRedirect(route('admin.login'));
         $this->assertGuest();
@@ -361,9 +362,9 @@ class RoleDashboardTest extends TestCase
     {
         $this->travel(-1)->days();
         $workspace = Workspace::query()->create(['name' => 'Another Workspace', 'slug' => 'another-workspace']);
-        $activeStaff = User::factory()->create(['role' => User::ROLE_VIEWER, 'status' => 'active']);
-        $activeStaff->grantWorkspaceRole(User::ROLE_EDITOR);
-        User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'suspended']);
+        $activeStaff = User::factory()->create(['role' => 'viewer', 'status' => 'active']);
+        $activeStaff->grantWorkspaceRole('editor');
+        User::factory()->create(['role' => 'editor', 'status' => 'suspended']);
         $external = User::factory()->create(['role' => 'client', 'status' => 'active']);
         $external->memberships()->create(['workspace_id' => $workspace->id, 'role' => User::ROLE_ADMIN]);
         $this->accessRequest(['expires_at' => now()->addDays(2)]);

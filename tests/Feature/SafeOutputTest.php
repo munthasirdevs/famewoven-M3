@@ -29,13 +29,13 @@ class SafeOutputTest extends TestCase
         $application = $this->application(['name' => $name, 'handle' => $handle, 'niche' => $niche]);
 
         $this->post('/contact', $inquiry)->assertRedirect('/contact');
-        $this->post('/creators', $application)->assertRedirect('/creators');
+        $this->post('/collaboration/creator', $application)->assertRedirect('/influencer/signup');
         $call = StrategyCall::query()->where('email', $inquiry['email'])->sole();
         $creator = CreatorApplication::query()->where('email', $application['email'])->sole();
         $this->assertSame($details, $call->details);
         $this->assertSame($handle, $creator->handle);
 
-        $this->actingAsInPortal(User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']));
+        $this->actingAsInPortal(User::factory()->create(['role' => 'editor', 'status' => 'active']));
         $this->patch(route('admin.strategy-calls.update', $call), ['status' => 'reviewed', 'notes' => $notes])->assertRedirect();
         $this->patch(route('admin.creators.update', $creator), ['status' => 'accepted', 'notes' => $notes])->assertRedirect();
 
@@ -61,7 +61,7 @@ class SafeOutputTest extends TestCase
             MARKDOWN;
         $call = StrategyCall::query()->create($this->inquiry(['notes' => $notes]));
         $creator = CreatorApplication::query()->create($this->application(['notes' => $notes]));
-        $this->actingAsInPortal(User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']));
+        $this->actingAsInPortal(User::factory()->create(['role' => 'editor', 'status' => 'active']));
 
         foreach ([route('admin.strategy-calls.show', $call), route('admin.creators.show', $creator)] as $url) {
             $response = $this->get($url)->assertOk()->assertSee($notes);
@@ -146,7 +146,7 @@ class SafeOutputTest extends TestCase
 
     public function test_audit_csv_neutralizes_user_supplied_text_without_altering_ordinary_payloads(): void
     {
-        $actor = User::factory()->create(['name' => '-Literal actor', 'role' => User::ROLE_VIEWER]);
+        $actor = User::factory()->create(['name' => '-Literal actor', 'role' => 'viewer']);
         $properties = ['label' => 'A comma, and "quotes"'];
         $log = ActivityLog::query()->create([
             'user_id' => $actor->id,

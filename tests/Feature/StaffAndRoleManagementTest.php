@@ -19,13 +19,13 @@ class StaffAndRoleManagementTest extends TestCase
 
     public function test_directory_access_preview_does_not_mutate_and_prevents_role_escalation(): void
     {
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active', 'is_designated_owner' => true]);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $admin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
-        $editor = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $editor = User::factory()->create(['role' => 'editor', 'status' => 'active']);
 
         // Staff directory & filters render cleanly in dark UI
         $this->actingAsWithMfa($owner)
-            ->get(route('admin.staff.index', ['role' => User::ROLE_EDITOR, 'state' => 'active']))
+            ->get(route('admin.staff.index', ['role' => 'staff', 'state' => 'active']))
             ->assertOk()
             ->assertSee($editor->email);
 
@@ -33,37 +33,37 @@ class StaffAndRoleManagementTest extends TestCase
         $this->actingAsWithMfa($owner)
             ->get(route('admin.staff.access-review', $editor))
             ->assertOk()
-            ->assertSee('Delta if granted');
-        $this->assertSame(User::ROLE_EDITOR, $editor->fresh()->staffRole());
+            ->assertSee('Page access');
+        $this->assertSame('staff', $editor->fresh()->staffRole());
 
         // Editor cannot invite anyone or view staff directory
         $this->actingAsWithMfa($editor)
             ->get(route('admin.staff.index'))
             ->assertForbidden();
         $this->actingAsWithMfa($editor)
-            ->post(route('admin.staff.store-invite'), ['name' => 'Bad', 'email' => 'bad@example.test', 'role' => User::ROLE_VIEWER])
+            ->post(route('admin.staff.store-invite'), ['name' => 'Bad', 'email' => 'bad@example.test', 'role' => 'viewer'])
             ->assertForbidden();
 
-        // Admin cannot escalate self or promote anyone to Super Admin
-        $this->actingAsWithMfa($admin)
+        // Staff cannot promote themselves. Administrators cannot change their own access.
+        $this->actingAsWithMfa($editor)
             ->post(route('admin.staff.apply-role-changes', $editor), [
-                'roles' => [User::ROLE_SUPER_ADMIN],
+                'roles' => [User::ROLE_ADMIN],
                 'reason' => 'Privilege escalation attempt',
             ])
             ->assertForbidden();
         $this->actingAsWithMfa($admin)
             ->post(route('admin.staff.apply-role-changes', $admin), [
-                'roles' => [User::ROLE_SUPER_ADMIN],
+                'roles' => [User::ROLE_ADMIN],
                 'reason' => 'Self escalation attempt',
             ])
             ->assertForbidden();
-        $this->assertSame(User::ROLE_EDITOR, $editor->fresh()->staffRole());
+        $this->assertSame('staff', $editor->fresh()->staffRole());
     }
 
     public function test_overlapping_roles_effective_permissions_match_actual_gates_and_prevent_record_id_guessing(): void
     {
-        $hybridStaff = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
-        $hybridStaff->grantWorkspaceRole(User::ROLE_VIEWER);
+        $hybridStaff = User::factory()->create(['role' => 'editor', 'status' => 'active']);
+        $hybridStaff->grantWorkspaceRole('client');
 
         $effective = $hybridStaff->effectivePermissions();
         $this->assertTrue($effective['view-work'] ?? false);
@@ -74,7 +74,7 @@ class StaffAndRoleManagementTest extends TestCase
         $this->assertFalse(Gate::forUser($hybridStaff)->allows('manage-god-settings'));
 
         // Cross-scope ID-guessing check on private project & invoice
-        $otherAdmin = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $otherAdmin = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $wsId = Workspace::defaultId();
         $privateProjectId = (string) Str::uuid();
         DB::table('work_projects')->insert([
@@ -96,20 +96,17 @@ class StaffAndRoleManagementTest extends TestCase
 
     public function test_temporary_access_expiry_takes_effect_without_silent_renewal(): void
     {
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active', 'is_designated_owner' => true]);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $user = User::factory()->create(['role' => 'client', 'status' => 'active']);
 
-        // Grant temporary editor access for 2 hours
-        $this->actingAsWithMfa($owner)
-            ->post(route('admin.staff.temporary-access', $user), [
-                'role' => User::ROLE_EDITOR,
-                'expires_hours' => 2,
-                'reason' => 'Short audit window',
-            ])
-            ->assertRedirect();
-
-        $user = $user->fresh();
-        $this->assertTrue($user->hasRole(User::ROLE_EDITOR));
+        // Existing time-limited staff grants still expire after migration.
+        $user->grantWorkspaceRole(User::ROLE_STAFF);
+        $user->forceFill(['staff_pages' => ['projects']])->save();
+        $user->temporaryAccessGrants()->create([
+            'workspace_id' => Workspace::defaultId(), 'role' => User::ROLE_STAFF,
+            'expires_at' => now()->addHours(2), 'granted_by' => $owner->id, 'reason' => 'Audit window',
+        ]);
+        $this->assertTrue($user->hasRole('staff'));
 
         // User accesses Work workspace while temporary grant is active
         $this->actingAsWithMfa($user)
@@ -120,7 +117,7 @@ class StaffAndRoleManagementTest extends TestCase
         $this->travel(3)->hours();
         $this->artisan('access:check-expired')->assertExitCode(0);
 
-        $this->assertFalse($user->fresh()->hasRole(User::ROLE_EDITOR));
+        $this->assertFalse($user->fresh()->hasRole('staff'));
         $this->assertDatabaseHas('activity_logs', ['event' => 'staff.temporary_access.expired']);
 
         // Signed-in session loses access immediately on next request
@@ -130,8 +127,8 @@ class StaffAndRoleManagementTest extends TestCase
     public function test_revocation_invalidates_signed_in_staff_session_on_next_request(): void
     {
         config(['session.driver' => 'database', 'session.connection' => null]);
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active', 'is_designated_owner' => true]);
-        $staff = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
+        $staff = User::factory()->create(['role' => 'editor', 'status' => 'active']);
 
         // Staff starts an open Work session
         $this->actingAsWithMfa($staff);
@@ -161,10 +158,10 @@ class StaffAndRoleManagementTest extends TestCase
             ->assertUnauthorized();
     }
 
-    public function test_safe_suspension_reassigns_active_work_preserves_financial_history_and_protects_last_owner(): void
+    public function test_safe_suspension_reassigns_active_work_preserves_financial_history_and_protects_last_admin(): void
     {
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active', 'is_designated_owner' => true]);
-        $departing = User::factory()->create(['role' => User::ROLE_EDITOR, 'status' => 'active']);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
+        $departing = User::factory()->create(['role' => 'editor', 'status' => 'active']);
         $wsId = Workspace::defaultId();
 
         // Last owner cannot be suspended, revoked, or demoted
@@ -175,7 +172,7 @@ class StaffAndRoleManagementTest extends TestCase
             ->post(route('admin.staff.revoke', $owner), ['reason' => 'Cannot lock out platform'])
             ->assertStatus(409);
         $this->actingAsWithMfa($owner)
-            ->post(route('admin.staff.apply-role-changes', $owner), ['roles' => [User::ROLE_VIEWER], 'reason' => 'Cannot demote sole owner'])
+            ->post(route('admin.staff.apply-role-changes', $owner), ['roles' => ['staff'], 'reason' => 'Cannot demote sole owner'])
             ->assertStatus(409);
 
         // Seed active project + active task + completed task + invoice history under departing user

@@ -21,7 +21,7 @@ class DashboardFeatureCompletionTest extends TestCase
         $wsId = Workspace::defaultId();
 
         $financeGranted = true;
-        Gate::define('access-finance', static function (User $user) use ($admin, &$financeGranted): bool {
+        Gate::define('view-staff-invoices', static function (User $user) use ($admin, &$financeGranted): bool {
             return $financeGranted && $user->is($admin);
         });
 
@@ -91,7 +91,7 @@ class DashboardFeatureCompletionTest extends TestCase
         $now = CarbonImmutable::parse('2026-12-01 15:00:00', 'UTC');
         $this->travelTo($now);
 
-        $owner = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $owner = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $wsId = Workspace::defaultId();
 
         $projectId = (string) Str::uuid();

@@ -26,7 +26,7 @@ class DashboardNotificationTest extends TestCase
         Notification::fake();
         Mail::fake();
         $administrator = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
-        $otherAdministrator = User::factory()->create(['role' => User::ROLE_SUPER_ADMIN, 'status' => 'active']);
+        $otherAdministrator = User::factory()->create(['role' => User::ROLE_ADMIN, 'status' => 'active']);
         $otherWorkspace = Workspace::query()->create(['name' => 'Independent notification workspace', 'slug' => 'notification-other-workspace']);
         $first = $this->requestFor('first');
         $second = $this->requestFor('second');
@@ -99,7 +99,7 @@ class DashboardNotificationTest extends TestCase
         $this->post($read)->assertRedirect(route('admin.login'));
 
         $portals = [
-            User::ROLE_EDITOR => Portal::Admin, User::ROLE_VIEWER => Portal::Admin,
+            'editor' => Portal::Admin, 'viewer' => Portal::Admin,
             'client' => Portal::Client, 'business_partner' => Portal::Partner, 'influencer' => Portal::Influencer,
         ];
         foreach ($portals as $role => $portal) {
