@@ -6,7 +6,7 @@
 @section('content')
 <div class="pt-36 pb-24 px-6 sm:px-10 lg:px-16 max-w-[1280px] mx-auto">
 <div class="mb-6 flex items-center gap-2 text-xs font-mono text-[#9AA391]">
-      <a href="{{ route('services.index') }}" class="inline-flex items-center min-h-[44px] py-1 hover:text-[#D4F54F] transition-colors">Services</a>
+      @if (\App\Support\PageAccess::visible('services.index'))<a href="{{ route('services.index') }}" class="inline-flex items-center min-h-[44px] py-1 hover:text-[#D4F54F] transition-colors">Services</a>@endif
       <span>/</span>
       <span class="text-[#D4F54F]">Partnerships & Growth</span>
     </div>
@@ -21,12 +21,12 @@
         Finding creators, negotiating terms and onboarding them. Stop spending 40 hours a week chasing unread DMs—let our established creator relationships do the heavy lifting.
       </p>
       <div class="flex flex-wrap items-center gap-4">
-        <a href="{{ route('contact', ['service' => $serviceSlug]) }}" class="btn-swap glass glass--lime glass--pill px-8 py-4 text-xs font-mono font-bold uppercase tracking-wider text-[#101210] shadow-xl">
-          <span class="btn-text-wrap"><span class="btn-text-primary">Start brief</span><span class="btn-text-clone">Start brief</span></span>
-        </a>
-        <a href="{{ route('services.index') }}" class="glass glass--pill px-6 py-4 text-xs font-mono uppercase tracking-wider text-[#F2F5EC] hover:text-[#D4F54F] transition-colors">
+        @if (\App\Support\PageAccess::visible('contact'))<a href="{{ route('contact', ['service' => $serviceSlug]) }}" class="btn-swap glass glass--lime glass--pill px-8 py-4 text-xs font-mono font-bold uppercase tracking-wider text-[#101210] shadow-xl">
+          <span class="btn-text-wrap"><span class="btn-text-primary">Start a brief</span><span class="btn-text-clone">Start a brief</span></span>
+        </a>@endif
+        @if (\App\Support\PageAccess::visible('services.index'))<a href="{{ route('services.index') }}" class="glass glass--pill px-6 py-4 text-xs font-mono uppercase tracking-wider text-[#F2F5EC] hover:text-[#D4F54F] transition-colors">
           ← All Services
-        </a>
+        </a>@endif
       </div>
     </div>
 
@@ -100,9 +100,9 @@
     <div class="glass glass--lime p-7 sm:p-14 rounded-3xl text-center">
       <h2 class="font-head text-3xl sm:text-5xl font-bold text-[#101210] mb-3">Delegate creator outreach</h2>
       <p class="text-sm sm:text-base text-[#101210]/80 mb-6 max-w-lg mx-auto">Get booked, onboarded creator talent ready to deploy without the administrative grind.</p>
-      <a href="{{ route('contact', ['service' => $serviceSlug]) }}" class="btn-swap inline-flex px-8 py-3.5 bg-[#101210] text-[#F2F5EC] rounded-full text-xs font-mono font-bold uppercase tracking-wider">
-        <span class="btn-text-wrap"><span class="btn-text-primary">Start brief</span><span class="btn-text-clone">Start brief</span></span>
-      </a>
+      @if (\App\Support\PageAccess::visible('contact'))<a href="{{ route('contact', ['service' => $serviceSlug]) }}" class="btn-swap inline-flex px-8 py-3.5 bg-[#101210] text-[#F2F5EC] rounded-full text-xs font-mono font-bold uppercase tracking-wider">
+        <span class="btn-text-wrap"><span class="btn-text-primary">Start a brief</span><span class="btn-text-clone">Start a brief</span></span>
+      </a>@endif
     </div>
 </div>
 @endsection
