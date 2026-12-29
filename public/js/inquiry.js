@@ -1,10 +1,10 @@
 (() => {
   const contact = document.getElementById('strategy-call-form');
-  const form = contact || document.getElementById('creator-apply-form');
+  const form = contact || document.querySelector('[data-collaboration-form]');
   if (!form || !window.fetch || !window.FormData || !window.AbortController) return;
 
-  const fields = contact || document.getElementById('creator-form-inner');
-  const prefix = contact ? 'strategy-call' : 'creator-form';
+  const fields = form;
+  const prefix = contact ? 'strategy-call' : form.dataset.collaborationForm;
   const errors = document.getElementById(prefix + '-errors');
   const success = document.getElementById(prefix + '-success');
   const button = form.querySelector('button[type="submit"]');
@@ -23,6 +23,8 @@
     pending = true;
     button.disabled = true;
     errors.classList.add('hidden');
+    for (const field of form.querySelectorAll('[aria-invalid]')) field.removeAttribute('aria-invalid');
+    for (const hint of form.querySelectorAll('[data-field-error]')) hint.textContent = '';
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 30000);
 
@@ -39,6 +41,9 @@
         if (ticket && data.ticket) ticket.textContent = 'Ticket: ' + data.ticket;
         fields.classList.add('hidden');
         announce(success);
+        if (!contact && data.next && new URL(data.next, location.href).origin === location.origin) {
+          location.assign(data.next);
+        }
         const check = document.getElementById('success-check-path');
         if (check && window.gsap) {
           const length = check.getTotalLength();
@@ -49,6 +54,13 @@
       }
 
       if (response.status === 422) {
+        for (const [name, messages] of Object.entries(data.errors || {})) {
+          const hint = document.getElementById('error-' + name);
+          if (hint) {
+            hint.textContent = messages.join(' ');
+            form.elements.namedItem(name)?.setAttribute?.('aria-invalid', 'true');
+          }
+        }
         errors.textContent = Object.values(data.errors || {}).flat().join(' ') || 'Please check your answers and try again.';
       } else if (response.status === 429) {
         errors.textContent = 'Too many attempts. Wait a minute, then try again.';
