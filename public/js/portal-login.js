@@ -9,14 +9,26 @@ if (loginForm) {
   const buttonLabel = submitLabel.textContent;
   let submitting = false;
 
+  const warning = loginForm.querySelector('[data-caps-warning]');
+  if (warning) {
+    const checkCaps = event => { warning.hidden = !event.getModifierState('CapsLock'); };
+    password.addEventListener('keydown', checkCaps);
+    password.addEventListener('keyup', checkCaps);
+    password.addEventListener('blur', () => { warning.hidden = true; });
+  }
+  function reveal(show) {
+    password.type = show ? 'text' : 'password';
+    toggle.textContent = show ? 'Hide' : 'Show';
+    toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  }
+  reveal(false);
   toggle.hidden = false;
   toggle.addEventListener('click', () => {
-    const showPassword = password.type === 'password';
-    password.type = showPassword ? 'text' : 'password';
-    toggle.textContent = showPassword ? 'Hide' : 'Show';
+    reveal(password.type === 'password');
   });
 
   loginForm.addEventListener('submit', (event) => {
+    if (event.defaultPrevented) return;
     if (submitting) {
       event.preventDefault();
       return;
@@ -35,7 +47,7 @@ if (loginForm) {
     submitButton.disabled = false;
     submitLabel.textContent = buttonLabel;
     status.textContent = '';
-    password.type = 'password';
-    toggle.textContent = 'Show';
+    reveal(false);
+    if (warning) warning.hidden = true;
   });
 }

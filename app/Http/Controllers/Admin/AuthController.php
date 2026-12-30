@@ -168,7 +168,12 @@ class AuthController extends Controller
     {
         $response = $request->expectsJson()
             ? response()->json(['message' => $message], $status)
-            : response()->view('admin.auth.login', ['portal' => $portal->viewData(), 'signInNotice' => $message], $status);
+            : response()->view('admin.auth.login', [
+                'portal' => $portal->viewData(),
+                'signInNotice' => $message,
+                'retryEmail' => $request->input('email'),
+                'retryRemember' => $request->boolean('remember'),
+            ], $status);
 
         return $response->header('Retry-After', (string) $seconds)->header('Cache-Control', 'no-store, private');
     }

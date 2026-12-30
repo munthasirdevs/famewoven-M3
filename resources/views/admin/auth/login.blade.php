@@ -46,7 +46,7 @@
               type="email"
               id="email"
               name="email" maxlength="255"
-              value="{{ is_string(old('email')) ? old('email') : '' }}"
+              value="{{ $retryEmail ?? (is_string(old('email')) ? old('email') : '') }}"
               placeholder="you@company.com"
               autocomplete="username"
               autocapitalize="none"
@@ -76,7 +76,7 @@
 
         <p data-caps-warning role="status" hidden>Caps Lock is on.</p>
         <label class="fw-login-remember">
-          <input type="checkbox" name="remember" value="1" @checked(old('remember'))>
+          <input type="checkbox" name="remember" value="1" @checked($retryRemember ?? old('remember'))>
           Remember me for 30 days
         </label>
 
