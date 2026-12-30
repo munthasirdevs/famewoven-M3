@@ -15,6 +15,16 @@ if (PHP_SAPI !== 'cli' || ! isset($users['admin'], $users['client'])
 
 $workspace = Workspace::defaultId();
 $admin = $users['admin']->id;
+foreach ([[0, '1000', '4000', '300'], [1, '1000', '4000', '100'], [0, '5000', '1000', '50']] as [$months, $debit, $credit, $amount]) {
+    app(\App\Services\FinanceService::class)->postBalancedJournal($users['admin'], [
+        'entry_date' => now()->subMonthsNoOverflow($months)->toDateString(),
+        'original_currency' => 'USD', 'reporting_currency' => 'USD',
+        'lines' => [
+            ['account_code' => $debit, 'debit' => $amount, 'credit' => '0'],
+            ['account_code' => $credit, 'debit' => '0', 'credit' => $amount],
+        ],
+    ]);
+}
 $client = $users['client'];
 $timestamps = ['created_at' => now(), 'updated_at' => now()];
 $project = (string) Str::uuid();

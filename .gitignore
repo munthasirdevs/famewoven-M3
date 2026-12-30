@@ -32,6 +32,10 @@
 !/tests/Browser/records.php
 !/tests/Browser/responsive-pages.mjs
 !/tests/Browser/google-auth.mjs
+!/tests/Browser/collaboration.mjs
+!/tests/Browser/creator-workspace.mjs
+!/tests/Browser/collaboration-layout.mjs
+!/tests/Browser/landing-motion.mjs
 !/tests/Browser/render.php
 !/tests/Unit/
 !/tests/Feature/
