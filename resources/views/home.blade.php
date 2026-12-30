@@ -232,5 +232,8 @@
       @endif
     </section>
   @endif
+  @if (\App\Support\PageAccess::state('contact.store') === 'live')
+    @include('components.launch-inquiry')
+  @endif
 </div>
 @endsection
