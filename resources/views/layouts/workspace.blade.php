@@ -94,6 +94,9 @@
   <link rel="stylesheet" href="{{ asset('css/workspace.css') }}">
   @if ($workspaceIsAdmin)
     <link rel="stylesheet" href="{{ asset('css/admin-dashboard.css') }}">
+    @if (request()->routeIs('admin.dashboard', 'admin.traffic.index', 'admin.finance.*'))
+      <link rel="stylesheet" href="{{ asset('css/chart-inspector.css') }}?v={{ filemtime(public_path('css/chart-inspector.css')) }}">
+    @endif
   @endif
   @if ($useBillingLayout)
     <link rel="stylesheet" href="{{ asset('css/finance-dashboard.css') }}">
@@ -102,6 +105,8 @@
   @if ($workspaceIsAdmin)
     <link rel="stylesheet" href="{{ asset('css/god-mode.css') }}">
   @endif
+  <link rel="stylesheet" href="{{ asset('css/transitions.css') }}?v={{ filemtime(public_path('css/transitions.css')) }}">
+  <script src="{{ asset('js/page-transitions.js') }}?v={{ filemtime(public_path('js/page-transitions.js')) }}" defer></script>
 </head>
 
 <body class="workspace-body {{ $godEnabled || $godScreen ? 'gm-active' : '' }} bg-[#080A07] text-[#F2F5EC] min-h-screen selection:bg-[#D4F54F] selection:text-[#101210]">
@@ -167,6 +172,9 @@
   <script src="{{ asset('js/workspace-navigation.js') }}" defer></script>
   @if ($useBillingLayout)
     <script src="{{ asset('js/finance-dashboard.js') }}" defer></script>
+  @endif
+  @if ($workspaceIsAdmin && request()->routeIs('admin.dashboard', 'admin.traffic.index', 'admin.finance.*'))
+    <script src="{{ asset('js/chart-inspector.js') }}?v={{ filemtime(public_path('js/chart-inspector.js')) }}" defer></script>
   @endif
   @stack('scripts')
 </body>

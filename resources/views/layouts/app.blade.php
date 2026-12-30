@@ -53,13 +53,20 @@
   <link rel="preload" href="{{ asset('fonts/space-grotesk-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{{ asset('css/fonts.css') }}">
 
+  @if (request()->routeIs('home', 'about', 'contact'))
+    <script defer src="{{ asset('js/woven-ribbon.js') }}?v={{ filemtime(public_path('js/woven-ribbon.js')) }}"></script>
+  @endif
   @stack('styles')
+  <link rel="stylesheet" href="{{ asset('css/transitions.css') }}?v={{ filemtime(public_path('css/transitions.css')) }}">
+  <script src="{{ asset('js/page-transitions.js') }}?v={{ filemtime(public_path('js/page-transitions.js')) }}" defer></script>
 </head>
 
 <body class="bg-[#080A07] text-[#F2F5EC] relative overflow-x-hidden selection:bg-[#D4F54F] selection:text-[#101210]">
 
   <!-- Branded Loading Screen -->
-  @include('components.loader')
+  @if (request()->routeIs('home', 'contact'))
+    @include('components.loader')
+  @endif
 
   <!-- Noise Grain Overlay -->
   <div class="grain-overlay"></div>

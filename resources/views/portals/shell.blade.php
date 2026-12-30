@@ -13,6 +13,8 @@
     <link rel="stylesheet" href="{{ asset('css/portal.css') }}">
   @endif
   @stack('head')
+  <link rel="stylesheet" href="{{ asset('css/transitions.css') }}?v={{ filemtime(public_path('css/transitions.css')) }}">
+  <script src="{{ asset('js/page-transitions.js') }}?v={{ filemtime(public_path('js/page-transitions.js')) }}" defer></script>
 </head>
 @hasSection('custom_body')
   @yield('custom_body')

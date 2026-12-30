@@ -1,0 +1,11 @@
+@keyframes fw-page-in { from { opacity:0; } to { opacity:1; } }
+@keyframes fw-page-out { from { opacity:1; } to { opacity:.05; } }
+@media (prefers-reduced-motion:no-preference) {
+  body:not(:has(#site-loader)) main { animation:fw-page-in .23s ease-out; }
+  body.fw-leaving main { animation:fw-page-out .18s ease-in both; }
+  :is(.brief-sent,.portal-notice,.workspace-notice,.newsletter-status,[role=status]:not(:empty),[role=alert]:not(:empty)) {
+    animation:fw-page-in .22s ease-out both;
+  }
+  form button[type=submit] { transition:background-color .18s,opacity .18s,transform .18s; }
+  form button[type=submit]:disabled { opacity:.68; }
+}
