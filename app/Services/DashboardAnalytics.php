@@ -297,6 +297,8 @@ class DashboardAnalytics
                 'x' => round($x, 1),
                 'y' => round($zeroY - (($pVal / $maxVal) * $plotH), 1),
                 'val' => $pVal,
+                'creators' => $creatorSeries[$i] ?? 0,
+                'inquiries' => $strategySeries[$i] ?? 0,
                 'label' => $labels[$i],
             ];
             $trafficPoints[] = [

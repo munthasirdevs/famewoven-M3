@@ -1,0 +1,17 @@
+[data-series], [data-pie], [data-spark-values] { cursor:crosshair; touch-action:pan-y; }
+[data-series]:focus-visible, [data-pie]:focus-visible { outline:2px solid #d4f54f; outline-offset:3px; }
+.chart-readout {
+  position:fixed; z-index:1000; pointer-events:none; width:max-content; max-width:min(19rem,calc(100vw - 16px));
+  color:#f1f5ed; background:#11170ff7; border-radius:.9rem; border:1px solid #4a573d;
+  box-shadow:0 12px 35px #0005; padding:.85rem 1rem; font:500 .84rem/1.55 Inter,sans-serif;
+  overflow-wrap:anywhere; font-variant-numeric:tabular-nums;
+}
+.chart-readout[hidden] { display:none; }
+.chart-readout strong { display:block; color:#d4f54f; margin-bottom:.25rem; }
+.chart-readout div { display:flex; justify-content:space-between; gap:1.35rem; color:#c7d0c1; }
+.chart-readout b { color:white; text-align:right; }
+.chart-guide { stroke:#d4f54f94; stroke-dasharray:3 4; pointer-events:none; }
+.chart-guide:not([x1]) { display:none; }
+.chart-current circle { stroke-width:3; filter:drop-shadow(0 0 4px #e4f3d66b); }
+.finance-pie-legend .chart-current { background:#d4f54f14; outline:1px solid #d4f54f4a; border-radius:.4rem; }
+[data-series] text { fill:#a5b29c; }

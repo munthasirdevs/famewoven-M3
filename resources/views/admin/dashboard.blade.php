@@ -155,7 +155,7 @@
               </strong>
               <span class="fw-kpi-card__delta" data-dashboard-spark-7d>7d: {{ number_format($spark['total7d']) }}</span>
             </div>
-            <svg class="fw-kpi-spark" viewBox="0 0 72 28" fill="none" aria-hidden="true">
+            <svg data-spark-values="{{ json_encode($spark['values'] ?? []) }}" class="fw-kpi-spark" viewBox="0 0 72 28" fill="none" aria-hidden="true">
               <path data-dashboard-spark-path d="{{ $spark['path'] }}" stroke="#D4F54F" stroke-width="2" stroke-linecap="round"/>
             </svg>
           </div>
@@ -202,7 +202,7 @@
                 </strong>
                 <span class="fw-kpi-card__delta">7d: {{ number_format($spark['total7d']) }}</span>
               </div>
-              <svg class="fw-kpi-spark" viewBox="0 0 72 28" fill="none" aria-hidden="true">
+              <svg data-spark-values="{{ json_encode($spark['values'] ?? []) }}" class="fw-kpi-spark" viewBox="0 0 72 28" fill="none" aria-hidden="true">
                 <path d="{{ $spark['path'] }}" stroke="#7CB83A" stroke-width="2" stroke-linecap="round"/>
               </svg>
             </div>
@@ -240,12 +240,12 @@
               <span class="fw-legend-item"><span class="fw-legend-dot fw-legend-dot--lime"></span>Pipeline</span>
               <span class="fw-legend-item"><span class="fw-legend-dot fw-legend-dot--green"></span>Traffic</span>
             </div>
-            <span class="fw-chart-tooltip" data-activity-tooltip hidden></span>
+
           </div>
         </div>
 
         <div class="fw-chart-wrap">
-          <svg class="fw-activity-svg" viewBox="0 0 640 205" fill="none" role="img" aria-label="Real-time 14-day activity chart">
+          <svg class="fw-activity-svg" viewBox="0 0 640 205" fill="none" data-series="activity" aria-label="Daily inquiries and traffic">
             <defs>
               <linearGradient id="fwAreaLime" x1="0" y1="18" x2="0" y2="175" gradientUnits="userSpaceOnUse">
                 <stop stop-color="#D4F54F" stop-opacity="0.28"/>
@@ -277,9 +277,9 @@
 
             @foreach ($activityChart['pipelinePoints'] as $idx => $pt)
               @php($tPt = $activityChart['trafficPoints'][$idx] ?? ['val' => 0, 'y' => $activityChart['zeroY']])
-              <g data-activity-point tabindex="0"
+              <g data-activity-point data-series-point
                  data-label="{{ $pt['label'] }}"
-                 data-pipeline="{{ $pt['val'] }}"
+                 data-pipeline="{{ $pt['val'] }}" data-creators="{{ $pt['creators'] ?? 0 }}" data-inquiries="{{ $pt['inquiries'] ?? 0 }}"
                  data-traffic="{{ $tPt['val'] }}">
                 <circle cx="{{ $pt['x'] }}" cy="{{ $pt['y'] }}" r="3.5" fill="#D4F54F" stroke="#080A07" stroke-width="1.5"/>
                 <circle cx="{{ $pt['x'] }}" cy="{{ $tPt['y'] }}" r="2.8" fill="#7CB83A" stroke="#080A07" stroke-width="1.2"/>
@@ -484,5 +484,5 @@
 @endsection
 
 @push('scripts')
-  <script src="{{ asset('js/dashboard-metrics.js') }}" defer></script>
+  <script src="{{ asset('js/dashboard-metrics.js') }}?v={{ filemtime(public_path('js/dashboard-metrics.js')) }}" defer></script>
 @endpush

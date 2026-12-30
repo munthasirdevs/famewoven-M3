@@ -41,7 +41,7 @@
         <p class="finance-empty finance-pie-empty">No posted {{ strtolower($title) }} yet.</p>
       @else
         <figure class="finance-pie-figure">
-          <div class="finance-pie" style="--finance-pie-fill: conic-gradient({{ implode(', ', $stops) }})">
+          <div class="finance-pie" data-pie="{{ $title }}" data-currency="{{ $currency }}" aria-label="{{ $title }} by month" style="--finance-pie-fill: conic-gradient({{ implode(', ', $stops) }})">
             <div class="finance-pie-total">
               <span>{{ (float) $chart['adjustments'] > 0 ? 'Gross total' : 'Posted total' }}</span>
               <strong>{{ number_format($chart['total'], 2) }}</strong>
@@ -50,7 +50,7 @@
           </div>
           <ul class="finance-list finance-pie-legend" aria-label="{{ $title }} by month" role="list">
             @foreach ($slices as $month => $amount)
-              <li>
+              <li data-slice="{{ $amount }}">
                 <span class="finance-pie-swatch" style="--finance-pie-color: {{ $colors[$loop->index] }}" aria-hidden="true"></span>
                 <span>{{ $month === 'other' ? 'Other months' : $monthLabel($month) }}</span>
                 <strong>{{ number_format($amount, 2) }}</strong>

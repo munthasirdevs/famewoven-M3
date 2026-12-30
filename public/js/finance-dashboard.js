@@ -227,7 +227,7 @@
         const right = x + 8;
         const above = y - tooltip.offsetHeight - 10;
         tooltip.style.left = Math.max(4, right + tooltip.offsetWidth <= width - 4 ? right : x - tooltip.offsetWidth - 8) + 'px';
-        tooltip.style.top = (above >= 4 ? above : y + 10) + 'px';
+        tooltip.style.top = Math.max(4, Math.min(height - tooltip.offsetHeight - 4, above >= 4 ? above : y + 10)) + 'px';
     }
 
     function resize() {
@@ -244,7 +244,7 @@
         const x = event.clientX - canvas.getBoundingClientRect().left;
         const first = coordinates[0][0];
         const last = coordinates.at(-1)[0];
-        const index = Math.max(0, Math.min(points.length - 1, Math.round((x - first) / (last - first) * (points.length - 1))));
+        const index = first === last ? 0 : Math.max(0, Math.min(points.length - 1, Math.round((x - first) / (last - first) * (points.length - 1))));
         if (index === active) return;
 
         active = index;

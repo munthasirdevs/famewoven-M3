@@ -228,7 +228,7 @@
     @if(count($chartData) > 0)
     <div class="w-full overflow-x-auto pb-2">
       <div class="min-w-[640px]">
-        <svg viewBox="0 0 {{ $svgWidth }} {{ $svgHeight }}" class="w-full h-auto overflow-visible select-none" xmlns="http://www.w3.org/2000/svg">
+        <svg data-series="traffic" aria-label="Pageviews and unique visitors" viewBox="0 0 {{ $svgWidth }} {{ $svgHeight }}" class="w-full h-auto overflow-visible select-none" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <!-- Pageviews Area Gradient (Lime) -->
             <linearGradient id="viewsGradient" x1="0" y1="0" x2="0" y2="1">
@@ -277,31 +277,18 @@
             <path d="{{ $viewsSvg['line'] }}" fill="none" stroke="#D4F54F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowLime)" />
           @endif
 
-          <!-- Nodes & Tooltips: Pageviews -->
-          @foreach($viewsPoints as $pt)
-            <g class="group cursor-pointer">
-              <circle cx="{{ $pt['x'] }}" cy="{{ $pt['y'] }}" r="4" fill="#080A07" stroke="#D4F54F" stroke-width="2.5" class="transition-all group-hover:r-6" />
-              <!-- X Axis Label -->
-              <text x="{{ $pt['x'] }}" y="235" text-anchor="middle" fill="#9AA391" font-size="9" font-family="'JetBrains Mono', monospace" class="group-hover:fill-white font-medium">
-                {{ $pt['label'] }}
-              </text>
-              <!-- Hover Pill -->
-              <g class="opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
-                <rect x="{{ $pt['x'] - 55 }}" y="{{ max(4, $pt['y'] - 38) }}" width="110" height="28" rx="6" fill="#101210" stroke="rgba(212,245,79,0.4)" stroke-width="1" />
-                <text x="{{ $pt['x'] }}" y="{{ max(4, $pt['y'] - 38) + 18 }}" text-anchor="middle" fill="#D4F54F" font-size="10" font-family="'JetBrains Mono', monospace" font-weight="bold">
-                  {{ number_format($pt['val']) }} events
-                </text>
-              </g>
+          @foreach($viewsPoints as $idx => $pt)
+            @php
+              $unique = $uniquesPoints[$idx];
+            @endphp
+            <g data-series-point data-label="{{ $pt['date'] }}" data-views="{{ $pt['val'] }}" data-unique="{{ $unique['val'] }}">
+              <circle cx="{{ $pt['x'] }}" cy="{{ $pt['y'] }}" r="4" fill="#080A07" stroke="#D4F54F" stroke-width="2.5"/>
+              <circle cx="{{ $pt['x'] }}" cy="{{ $unique['y'] }}" r="3" fill="#080A07" stroke="#22D3EE" stroke-width="2"/>
+              @if ($idx % max(1, (int) ceil(count($viewsPoints) / 10)) === 0)
+                <text x="{{ $pt['x'] }}" y="235" text-anchor="middle" fill="#b1bda9" font-size="11">{{ $pt['label'] }}</text>
+              @endif
             </g>
           @endforeach
-
-          <!-- Nodes & Tooltips: Unique Visitors -->
-          @foreach($uniquesPoints as $pt)
-            <g class="group cursor-pointer">
-              <circle cx="{{ $pt['x'] }}" cy="{{ $pt['y'] }}" r="3" fill="#080A07" stroke="#22D3EE" stroke-width="2" class="transition-all group-hover:r-5" />
-            </g>
-          @endforeach
-
         </svg>
       </div>
     </div>
