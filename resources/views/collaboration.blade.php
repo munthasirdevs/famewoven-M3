@@ -9,7 +9,7 @@
   $signup = \App\Support\PageAccess::state($portal->routeName('signup')) === 'live';
 @endphp
 <div class="fw-home fw-inside">
-  <div class="fw-block brief-layout {{ $brand ? '' : 'creator-layout' }}">
+  <div class="fw-block brief-layout collaboration-layout {{ $brand ? '' : 'creator-layout' }}">
     <header class="brief-lead" data-enter>
       <p class="fw-eyebrow">Collaboration</p>
       <nav class="brief-switch" aria-label="Choose how to collaborate">
@@ -17,8 +17,8 @@
         <a id="toggle-brands" href="{{ route('creators', ['for' => 'brands']) }}" @if ($brand) aria-current="page" @endif>For brands</a>
       </nav>
       @if ($brand)
-        <h1>Find creators for <em>your product.</em></h1>
-        <p>Tell us what you’re building, who you want to reach and what a good result looks like. We’ll use your brief to suggest a campaign.</p>
+        <h1>Launch with <em>creators.</em></h1>
+        <p>Tell us about your product and audience. We’ll suggest a campaign that fits your goals.</p>
       @else
         <h1>Create for <em>AI brands.</em></h1>
         <p>Tell us what you write about on X and who reads your posts. Set your own prices for posts, threads, quotes and reposts.</p>
