@@ -4,7 +4,7 @@
 @section('description', 'Learn how Famewoven connects AI, SaaS, and technology brands with credible creators through a structured, measurable campaign process.')
 
 @push('styles')
-  <link rel="stylesheet" href="{{ asset('css/about.css') }}">
+  <link rel="stylesheet" href="{{ asset('css/about.css') }}?v={{ filemtime(public_path('css/about.css')) }}">
 @endpush
 
 @section('content')
@@ -53,6 +53,8 @@
       </article>
     </div>
   </section>
+
+  @include('components.milestones')
 
   <section id="about-approach" class="about-approach" aria-labelledby="about-approach-title">
     <div class="about-container about-approach__layout">
