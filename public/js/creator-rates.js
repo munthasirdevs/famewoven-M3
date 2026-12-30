@@ -45,7 +45,7 @@
       amount.value = slider.value;
       paint();
     });
-    slider.addEventListener('change', () => sync(true));
+    slider.addEventListener('change', () => sync());
     amount.addEventListener('input', () => sync());
     amount.addEventListener('change', () => sync(true));
     currency.addEventListener('input', paint);
