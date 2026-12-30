@@ -4,6 +4,7 @@
 @import '../../public/css/style.css';
 @import './launch.css';
 @import './inside.css';
+@import './inquiry.css';
 
 @source '../views/*.blade.php';
 @source '../views/components';
