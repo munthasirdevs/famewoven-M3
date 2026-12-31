@@ -14,8 +14,8 @@
   toggle.addEventListener('click', () => { paused = !paused; update(); });
   document.addEventListener('visibilitychange', update);
   reduced.addEventListener('change', update);
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
+  new IntersectionObserver(entries => {
+    visible = entries[entries.length - 1].isIntersecting;
     update();
   }).observe(banner);
   update();
