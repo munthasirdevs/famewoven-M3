@@ -38,7 +38,7 @@ class CorePagesTest extends TestCase
             $this->get($path)->assertOk()->assertDontSee('id="site-loader"', false);
         }
         $this->get('/about')->assertSee('data-woven-ribbon="timeline"', false)
-            ->assertSeeInOrder(['Dhaka', '500+', '30+', '18.4M+'], false);
+            ->assertSeeInOrder(['Dhaka', '500+', 'HeyGen', 'Higgsfield', 'ImagineArt', 'Flot.ai', '30+', '18.4M+'], false);
     }
 
     public function test_404_page_is_rendered_for_unknown_routes(): void

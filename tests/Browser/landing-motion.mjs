@@ -2,6 +2,49 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import { withLocalSite, localResources } from './local-fixture.mjs';
 
+// A fast resize can queue both an exit and a re-entry in one observer callback.
+// Exercise that ordering separately from the real scrolling checks.
+async function checkVisibilityBatches(browser) {
+  const preview = await browser.newPage({ reducedMotion: 'no-preference' });
+  try {
+    await preview.setContent('<svg data-woven-ribbon="timeline" width="640" height="100"></svg><ol><li>Test</li></ol><div class="fw-foot-banner"><button class="fw-wave-toggle"></button></div>');
+    await preview.evaluate(() => {
+      const observers = [];
+      window.IntersectionObserver = class {
+        constructor(callback) { this.callback = callback; }
+        observe(target) { observers.push({target, callback:this.callback}); }
+      };
+      window.reportVisibility = (...states) => {
+        for (const {target,callback} of observers) callback(states.map(isIntersecting=>({target,isIntersecting})));
+      };
+    });
+    for (const file of ['woven-ribbon','footer-light']) {
+      await preview.addScriptTag({path:resolve('public/js/' + file + '.js')});
+    }
+    await preview.waitForFunction(() => document.querySelector('svg path[d]'));
+    const state = await preview.evaluate(async () => {
+      const path = document.querySelector('svg path');
+      const running = () => document.querySelector('.fw-foot-banner').classList.contains('wave-running');
+      const frames = async () => {
+        const start = performance.now();
+        do { await new Promise(resolve=>requestAnimationFrame(resolve)); } while (performance.now()-start < 220);
+      };
+      const initial = path.getAttribute('d');
+      window.reportVisibility(false, true);
+      await frames();
+      const visible = path.getAttribute('d');
+      const started = running();
+      window.reportVisibility(true, false);
+      await frames();
+      return {ribbonStarted:visible !== initial, footerStarted:started, ribbonStopped:path.getAttribute('d') === visible, footerStopped:!running()};
+    });
+    assert.deepEqual(state, {ribbonStarted:true, footerStarted:true, ribbonStopped:true, footerStopped:true});
+    console.log('Ribbon and footer follow the latest visibility change after rapid resizing.');
+  } finally {
+    await preview.close();
+  }
+}
+
 await withLocalSite(async ({browser,root}) => {
   const page = await browser.newPage({viewport:{width:1440,height:900}, locale:'en-US', reducedMotion:'no-preference'});
   page.setDefaultTimeout(75000);
@@ -73,7 +116,7 @@ await withLocalSite(async ({browser,root}) => {
         const overflow=await track.evaluate(el=>el.scrollWidth - el.clientWidth);
         if (width >= 768) {
           assert.ok(overflow > 50);
-          await page.getByRole('button',{name:'Next milestone'}).click();
+          await track.press('ArrowRight');
           await page.waitForFunction(()=>document.querySelector('#story-timeline').scrollLeft>20);
           await track.press('End');
           await page.waitForFunction(()=>{const el=document.querySelector('#story-timeline');return el.scrollLeft+el.clientWidth>=el.scrollWidth-2;});
@@ -84,18 +127,24 @@ await withLocalSite(async ({browser,root}) => {
             await page.locator(selector).screenshot({path:resolve(process.env.FW_SHOTS,'timeline-820-end.jpg'),quality:87});
           }
           await track.press('Home');
-          await page.waitForFunction(()=>document.querySelector('#story-timeline').scrollLeft<2);
+          await page.waitForFunction(()=>document.querySelector('#story-timeline').scrollLeft===0);
           if (width === 1440) {
-            const box = await track.boundingBox();
-            await page.mouse.move(box.x + 640, box.y + 65);
-            await page.mouse.down();
-            await page.mouse.move(box.x + 280, box.y + 65, {steps:10});
-            await page.mouse.up();
-            assert.ok(await track.evaluate(el=>el.scrollLeft>100));
-            await track.evaluate(el=>el.scrollTo({left:0,behavior:'instant'}));
+            const railStyle = await track.evaluate(el => {
+              const style = getComputedStyle(el);
+              return { cursor: style.cursor, userSelect: style.userSelect };
+            });
+            assert.notEqual(railStyle.cursor, 'grab');
+            assert.notEqual(railStyle.cursor, 'grabbing');
+            assert.notEqual(railStyle.userSelect, 'none');
             await track.blur();
           }
           if (width === 1024 || width === 820) {
+            // Outside the pin, a horizontal gesture must leave page scroll alone.
+            // Inside it, the page offset and rail intentionally move together.
+            await page.locator(selector).evaluate(el => {
+              const pin = parseFloat(getComputedStyle(el).top);
+              window.scrollBy({top:el.parentElement.getBoundingClientRect().top - pin - 64,behavior:'instant'});
+            });
             const box = await track.boundingBox();
             const x = Math.round(box.x + box.width * .8);
             const y = Math.round(box.y + box.height * .5);
@@ -122,13 +171,13 @@ await withLocalSite(async ({browser,root}) => {
             assert.equal(await page.evaluate(() => scrollY), top);
             console.log(width === 1024 ? 'Horizontal wheel passed.' : 'Tablet swipe passed.');
             await track.press('Home');
-            await page.waitForFunction(()=>document.querySelector('#story-timeline').scrollLeft<2);
+            await page.waitForFunction(()=>document.querySelector('#story-timeline').scrollLeft===0);
           }
           console.log(width+'px horizontal timeline navigation passed.');
         } else {
           assert.equal(overflow,0);
           assert.equal(await track.getAttribute('tabindex'), null);
-          assert.ok(await page.locator('[data-timeline-step]').first().isHidden());
+          assert.equal(await page.locator('.milestones-controls').count(), 0);
         }
       }
       if ([1440,390].includes(width)) {
@@ -136,7 +185,8 @@ await withLocalSite(async ({browser,root}) => {
         await page.waitForTimeout(200);
         if (name === 'timeline' && width === 390 && process.env.FW_SHOTS) {
           // Include the full vertical story in the preview after testing at phone height.
-          await page.setViewportSize({width,height:1250});
+          const sectionHeight = (await page.locator(selector).boundingBox()).height;
+          await page.setViewportSize({width,height:Math.ceil(sectionHeight) + 240});
           await page.locator(selector).evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
           await page.waitForTimeout(450);
           await page.locator(selector).screenshot({path:resolve(process.env.FW_SHOTS,'timeline-390.jpg'),quality:87});
@@ -148,10 +198,18 @@ await withLocalSite(async ({browser,root}) => {
   async function checkVerticalWheel(width, height) {
     await page.setViewportSize({width, height});
     const panel = page.locator('.milestones');
-    await panel.evaluate(el => {
-      window.scrollBy({top:el.getBoundingClientRect().top - innerHeight * .34, behavior:'instant'});
+    assert.ok(await panel.locator('li').count() >= 8);
+    const start = await panel.evaluate(async el => {
+      // Wait for the resize and the timeline's layout observer before measuring.
+      await document.fonts.ready;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      // Approach the sticky boundary from 16px above, even after a resize.
+      const path = el.closest('.milestones-path');
+      const top = parseFloat(getComputedStyle(el).top) || 0;
+      window.scrollBy({top:path.getBoundingClientRect().top - top - 16, behavior:'instant'});
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return {top, travel:path.offsetHeight - el.offsetHeight};
     });
-    // The pointer can be outside the ribbon or even in the page margin.
     await page.mouse.move(8, Math.round(height / 2));
     const read = () => panel.evaluate(el => {
       const rail = el.querySelector('#story-timeline');
@@ -164,40 +222,87 @@ await withLocalSite(async ({browser,root}) => {
       };
     });
     const wheel = async delta => {
-      const y = await page.evaluate(() => scrollY);
+      // Arm the sampler before sending the wheel event. A browser round trip
+      // after scrolling can miss the first frames on a busy test machine.
+      await panel.evaluate(el => {
+        const rail = el.querySelector('#story-timeline');
+        const xs = [rail.scrollLeft];
+        window.wheelSamples = new Promise(resolve => {
+          window.addEventListener('scroll', () => {
+            let movedAt = performance.now();
+            const sample = () => {
+              if (rail.scrollLeft !== xs.at(-1)) movedAt = performance.now();
+              xs.push(rail.scrollLeft);
+              if (xs.length >= 6 && performance.now() - movedAt >= 90) resolve(xs);
+              else requestAnimationFrame(sample);
+            };
+            requestAnimationFrame(sample);
+          }, {once:true, passive:true});
+        });
+      });
       await page.mouse.wheel(0, delta);
-      await page.waitForFunction(before => scrollY !== before, y, {timeout:3000});
-      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(resolve)));
-      return read();
+      const samples = await page.evaluate(() => Promise.race([
+        window.wheelSamples,
+        new Promise((_,reject) => setTimeout(() => reject(new Error('Wheel scroll did not settle')), 5000))
+      ]));
+      for (let i = 1; i < samples.length; i++) {
+        assert.ok((samples[i] - samples[i-1]) * delta >= 0, 'The rail must not bounce back');
+      }
+      return {...await read(), samples};
     };
-    const start = await read();
-    const first = await wheel(90);
     if (width < 768) {
-      assert.equal(first.left, 0);
-      assert.ok(first.top < start.top - 50);
+      const before = await read();
+      const after = await wheel(90);
+      assert.equal(start.travel, 0);
+      assert.equal(after.max, 0);
+      assert.ok(after.top < before.top - 80);
       console.log(width + 'px phone scroll remained vertical.');
       return;
     }
-    assert.equal(first.left, 0);
-    let state = first;
-    for (let i = 0; i < 8 && state.left === 0; i++) state = await wheel(90);
-    assert.ok(state.left > 0 && state.left < state.max, 'Vertical wheel should advance the timeline');
-    const pinnedTop = state.top;
-    for (let i = 0; i < 18 && state.left < state.max - 1; i++) {
-      const previous = state.left;
-      state = await wheel(Math.min(90, state.max - previous));
-      assert.ok(state.left > previous, 'The rail must move forward on every wheel step');
-      if (state.left < state.max - 1) assert.ok(Math.abs(state.top - pinnedTop) < 2, 'Section moved before the end');
-    }
-    assert.ok(state.left >= state.max - 1 && state.lastVisible, 'Last milestone must be fully visible');
+    await page.waitForFunction(()=>document.querySelector('#story-timeline').scrollLeft===0);
+    const first = await wheel(48);
+    assert.ok(Math.abs(first.top - start.top) < 2, 'Panel should settle at the pin');
+    assert.ok(first.left > 0 && first.left < 12, 'First 32px should ease into motion');
+    const middle = await wheel(240);
+    const step = await wheel(100);
+    assert.ok(new Set(step.samples).size > 2, 'Wheel motion should use multiple frames');
+    const speed = step.left - middle.left;
+    assert.ok(speed >= 78 && speed <= 82, 'Expected about 80px of movement per 100px of wheel travel');
+    assert.ok(Math.abs(step.top - start.top) < 2);
+    const nearEnd = await wheel(start.travel - 32 - 240 - 100 - 32);
+    assert.ok(Math.abs(nearEnd.top - start.top) < 2, 'Panel should stay pinned');
+    assert.ok(nearEnd.max - nearEnd.left > 0 && nearEnd.max - nearEnd.left < 12, 'Last 32px should ease out');
+    const last = await wheel(32);
+    assert.ok(Math.abs(last.top - start.top) < 2 && last.left === last.max && last.lastVisible);
     await shot('pinned-' + width);
     const below = await wheel(120);
-    assert.ok(below.top < state.top - 80, 'Page should resume after the last milestone');
+    assert.ok(Math.abs(below.top - last.top + 120) < 2 && below.left === last.left, 'Release must preserve vertical travel');
     const back = await wheel(-230);
-    assert.ok(back.left < state.max && Math.abs(back.top - pinnedTop) < 2, 'Reverse scrolling should retrace the timeline');
-    const above = await wheel(-2000);
-    assert.ok(above.top > pinnedTop && above.left === 0, 'Page should release above the first milestone');
-    console.log(width + 'px wheel pin, last milestone, release and reverse passed.');
+    assert.ok(back.left < last.max && Math.abs(back.top - start.top) < 2, 'Reverse scrolling should retrace the timeline');
+    if (width === 1440) {
+      await page.locator('#story-timeline').press('ArrowRight');
+      await page.waitForFunction(() => {
+        const el = document.querySelector('#story-timeline');
+        return el.scrollLeft + el.clientWidth >= el.scrollWidth - 2;
+      }, null, {timeout:3000});
+      assert.ok(Math.abs((await read()).top - start.top) < 2);
+      const afterKey = await wheel(120);
+      assert.ok(afterKey.left >= last.max - 1 && afterKey.top < start.top - 80);
+      console.log('Keyboard navigation to vertical wheel handoff passed.');
+    }
+    const above = await wheel(-start.travel - 360);
+    assert.ok(above.top > start.top && above.left === 0, 'Page should release above the first milestone');
+    if (width === 1440) {
+      // Advance before the section pins. The following wheel gesture
+      // should continue from that card, with no rewind to the start.
+      await page.locator('#story-timeline').press('ArrowRight');
+      await page.waitForFunction(()=>document.querySelector('#story-timeline').scrollLeft > 350,null,{timeout:3000});
+      const selected = await read();
+      const enter = await wheel(Math.round(selected.top - start.top) + 60);
+      assert.ok(Math.abs(enter.top - start.top) < 2 && enter.left >= selected.left);
+      console.log('Pre-pin navigation kept the selected milestone.');
+    }
+    console.log(width + 'px wheel pin and release passed. Entry ' + first.left + 'px, middle ' + speed + 'px per 100px, exit ' + (nearEnd.max - nearEnd.left) + 'px.');
   }
 
   await visit('/');
@@ -219,19 +324,55 @@ await withLocalSite(async ({browser,root}) => {
   slow=false;
   await visit('/about');
   await widths('.milestones','timeline');
-  const path=page.locator('[data-woven-ribbon=timeline] path').first();
+  // The ribbon suspends off screen and when the tab is hidden. Confirm actual
+  // frame updates once it is visible, even on a busy browser test worker.
+  await page.bringToFront();
+  const ribbon = page.locator('[data-woven-ribbon=timeline]');
+  await ribbon.evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
+  const path = ribbon.locator('path').first();
   const d = await path.getAttribute('d');
-  await page.waitForTimeout(320);
-  assert.notEqual(await path.getAttribute('d'),d);
-  await page.locator('[data-weave-toggle]').click();
-  await page.waitForTimeout(100);
-  const stopped=await path.getAttribute('d');
-  await page.waitForTimeout(300);
-  assert.equal(await path.getAttribute('d'),stopped);
+  await page.waitForFunction(before => !document.hidden &&
+    document.querySelector('[data-woven-ribbon=timeline] path').getAttribute('d') !== before, d, {timeout:3000});
+  assert.equal(await page.locator('[data-weave-toggle]').count(), 0);
+  assert.equal(await page.locator('.milestones-controls').count(), 0);
+  await page.setViewportSize({width:1440,height:900});
+  const fullScreen = await page.locator('.milestones').evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const railStyle = getComputedStyle(el.querySelector('#story-timeline'));
+    return {
+      left: Math.round(rect.left),
+      width: Math.round(rect.width),
+      height: Math.round(rect.height),
+      innerWidth,
+      innerHeight,
+      scrollbarWidth: railStyle.scrollbarWidth,
+    };
+  });
+  assert.equal(fullScreen.left, 0);
+  assert.equal(fullScreen.width, fullScreen.innerWidth);
+  assert.ok(fullScreen.height >= fullScreen.innerHeight);
+  assert.equal(fullScreen.scrollbarWidth, 'none');
   for (const [width,height] of [[1440,900],[1366,768],[1024,700],[820,1180],[768,900],[390,844],[320,690]]) {
     await checkVerticalWheel(width,height);
   }
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:1024,height:768});
+  const panel = page.locator('.milestones');
+  await panel.evaluate(async el => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    el.scrollIntoView({block:'center',behavior:'instant'});
+  });
+  const before = (await panel.boundingBox()).y;
+  await page.mouse.wheel(0, 160);
+  await page.waitForFunction(y=>document.querySelector('.milestones').getBoundingClientRect().top < y-120,before,{timeout:3000});
+  assert.equal(await page.locator('#story-timeline').evaluate(el=>el.scrollLeft),0);
+  await page.locator('#story-timeline').press('ArrowRight');
+  await page.waitForFunction(()=>document.querySelector('#story-timeline').scrollLeft>100,null,{timeout:3000});
+  assert.ok(await page.locator('#story-timeline').evaluate(el=>el.scrollLeft>100));
+  console.log('Reduced motion keeps manual navigation and ordinary vertical scrolling.');
+  await page.emulateMedia({reducedMotion:'no-preference'});
   await visit('/collaboration');
   assert.deepEqual(errors,[]);
-  console.log('Moving fabric, pause control, page selection and lift verified.');
+  console.log('Moving fabric, full-screen milestones, page selection and lift verified.');
+  await checkVisibilityBatches(browser);
 }, {sessionDriver:'file'});
